@@ -9,3 +9,4 @@ icon-512.png
 __pycache__/
 *.idsig
 *.zip
+/*.png
