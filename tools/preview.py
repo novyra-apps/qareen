@@ -22,7 +22,7 @@ def render(idx,t,u,v,path):
     din,dout=L['doorU']-L['dh'],L['doorU']+L['dh']
     ax1,ax2=axis+din*halfW,axis+dout*halfW; bx1,bx2=axis-dout*halfW,axis-din*halfW
     for seg in [(0,bx1),(bx2,ax1),(ax2,W)]:
-        d.line([seg[0],topPad,seg[1],topPad], fill=(255,255,255,51), width=3)
+        d.line([seg[0],topPad,seg[1],topPad], fill=(255,255,255,85), width=3)
     for x,col in ((axis+L['doorU']*halfW,COL_A),(axis-L['doorU']*halfW,COL_B)):
         near=abs(u-L['doorU'])<=L['dh']; base=0x8A if near else 0x40
         h=fieldH*0.13; bands=7; bh=h/bands
@@ -39,7 +39,7 @@ def render(idx,t,u,v,path):
             cx=axis+side*ou*halfW; cy=yOf(ov); hw=o['w']*halfW/2; hh=o['h']*fieldH/2
             box=[cx-hw,cy-hh,cx+hw,cy+hh]; rad=min(hw,hh)*0.55
             if opened: d.rounded_rectangle(box,radius=rad,outline=(255,111,165,48),width=2)
-            else: d.rounded_rectangle(box,radius=rad,fill=(22,28,38,255),outline=(46,58,80,255),width=3)
+            else: d.rounded_rectangle(box,radius=rad,fill=(27,34,48,255),outline=(59,74,99,255),width=3)
     for x,col in ((axis+u*halfW,COL_A),(axis-u*halfW,COL_B)):
         g=Image.new('RGBA',(W,H),(0,0,0,0)); gd=ImageDraw.Draw(g)
         for i in range(18,0,-1):
@@ -51,6 +51,6 @@ def render(idx,t,u,v,path):
     img.save(path)
 render(0,0.0,0.5,0.055,'/downloads/tawam/prev_L1_start.png')
 render(4,0.0,0.30,0.20,'/downloads/tawam/prev_L5.png')
-render(7,1.5,0.50,0.55,'/downloads/tawam/prev_L8_blink.png')
-render(11,0.6,0.26,0.62,'/downloads/tawam/prev_L12.png')
+render(7,1.5,0.50,0.50,'/downloads/tawam/prev_L8_blink.png')
+render(11,0.6,0.26,0.44,'/downloads/tawam/prev_L12.png')
 print("rendered")
