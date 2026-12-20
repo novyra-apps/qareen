@@ -7,3 +7,4 @@ prev_*.png
 preview_sheet.png
 icon-512.png
 __pycache__/
+*.idsig
