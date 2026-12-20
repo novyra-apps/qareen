@@ -1,0 +1,9 @@
+build/
+keys/
+*.apk
+*.jks
+*.keystore
+prev_*.png
+preview_sheet.png
+icon-512.png
+__pycache__/
