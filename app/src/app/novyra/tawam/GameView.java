@@ -100,6 +100,8 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         if (t != null) { try { t.join(400); } catch (InterruptedException e) { } }
     }
 
+    private boolean isCurrentThread() { return Thread.currentThread() == thread; }
+
     @Override public void surfaceCreated(SurfaceHolder h) {
         if (getWidth() > 0) layout(getWidth(), getHeight());
         start();
@@ -119,7 +121,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     @Override
     public void run() {
         long last = System.nanoTime();
-        while (running) {
+        while (running && isCurrentThread()) {
             long now = System.nanoTime();
             float dt = (now - last) / 1e9f;
             last = now;
