@@ -36,6 +36,12 @@ public class MainActivity extends Activity {
         if (has) hideUi();
     }
 
+    @Override
+    public void onBackPressed() {
+        if (view != null && view.handleBack()) return;
+        super.onBackPressed();
+    }
+
     @Override protected void onResume() { super.onResume(); if (view != null) view.start(); }
     @Override protected void onPause() { super.onPause(); if (view != null) view.stop(); }
 }

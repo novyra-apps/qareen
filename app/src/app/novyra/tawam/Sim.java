@@ -98,7 +98,7 @@ final class Sim {
             float ou = o.u, ov = o.v;
             if (o.kind == 1) ou += o.amp * (float) Math.sin(6.2831853 * time / o.period + o.phase);
             else if (o.kind == 2) ov += o.amp * (float) Math.sin(6.2831853 * time / o.period + o.phase);
-            else if (o.kind == 3 && (float) Math.sin(6.2831853 * time / o.period + o.phase) <= 0f) continue;
+            else if (o.kind == 3 && (float) Math.sin(6.2831853 * time / o.period + o.phase) <= 0.30f) continue;
             if (hitsOne(ou, ov, o)) return true;
         }
         return false;

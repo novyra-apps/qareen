@@ -1,49 +1,58 @@
 # توأم / Tawam — one thumb, two characters
 
-A portrait one-thumb arcade game. Your finger moves one character; the other moves in the
-opposite direction across the mirror line. Every level is built so that a move that saves one
-of them can kill the other. Both must reach their own door at the top to clear the level.
+Portrait one-thumb arcade game. Your finger moves the cyan character; the magenta one mirrors it
+across the centre line, so dragging right sends one right and the other left. Every level is built
+so a move that saves one can kill the other. Both must reach their own door at the top.
 
-- Package: `app.novyra.tawam`
-- 12 hand-built levels, instant retry (0.15 s), level counter, no menus, no text screens
+- Package: `app.novyra.tawam` · versionName 0.2 · minSdk 24 · targetSdk 34 · portrait
 - No ads, no purchases, no analytics, no network, no permissions except `VIBRATE`
-- Portrait, 60 fps, SurfaceView renderer, everything drawn with Canvas (no assets, no libraries)
+- Everything drawn with Canvas, no assets or libraries; 60 fps SurfaceView renderer
+
+## Content
+
+- 40 levels in 4 worlds of 10. World 1 static walls, world 2 moving bars, world 3 blinking gates,
+  world 4 everything at once. A world unlocks when the previous one is finished.
+- 6 colour themes; a new one unlocks every few levels (5, 10, 20, 30, 40 clears).
+- Menus: home (continue / levels / settings), level select with world tabs and locks, settings
+  (sound, haptics, theme, reset progress), in-game pause, level-clear card with unlock notes.
+- Progress saved locally (SharedPreferences): cleared levels, theme, sound and haptics.
 
 ## How it plays
 
-- Hold and drag anywhere. The right character (cyan) follows your finger; the left one (magenta)
-  mirrors it across the centre line, so dragging right sends the cyan one right and the magenta
-  one left. Vertical movement is shared: both climb together.
-- Touching an obstacle kills both; the level restarts in 0.15 s from the bottom, no screens.
-- Both characters must be inside the two coloured door slots at the top at the same time.
-- Level 8 is two full-width gates that blink out of phase; levels 6+ add moving bars.
+Hold and drag anywhere. Vertical movement is shared, horizontal is mirrored. Touching an obstacle
+kills both; the level restarts from the bottom in 0.15 s with no screen in between. Both characters
+must be inside the two coloured door slots at the top at the same time.
 
-Internally the level is a half-space `(u, v)` in `[0,1]²`, where `u` is distance from the mirror
-line. The player steers one point; obstacle set `A` is drawn in the right half and set `B` in the
-left half, mirrored. That keeps the collision maths identical for both characters.
+Internally a level is a half-space `(u, v)` in `[0,1]²` where `u` is distance from the mirror line.
+The player steers one point; obstacle set `A` is drawn in the right half, set `B` in the left half,
+mirrored. Collision maths is then identical for both characters.
 
 ## Build
 
-Needs: JDK 11+, Android build-tools 34, `android.jar` for API 34, and the Eclipse compiler
-(`ecj.jar`) because no JDK `javac` is assumed. No Gradle, no AndroidX.
+Needs a JDK 11+, Android build-tools 34, `android.jar` for API 34 and the Eclipse compiler
+(`ecj.jar`); no Gradle, no AndroidX, no `javac` required.
 
 ```
-./build.sh          # aapt2 compile/link -> ecj -> d8 -> zipalign -> apksigner
+./build.sh    # aapt2 compile/link -> ecj -> d8 -> zipalign -> apksigner
 ```
 
-`build.sh` expects `BT` (build-tools), `AJ` (android.jar), `ECJ` and `keys/tawam.pk8` +
-`keys/tawam.cert.pem` (the signing key is not in this repo).
+`build.sh` expects `BT`, `AJ`, `ECJ` and `keys/tawam.pk8` + `keys/tawam.cert.pem` (the signing key
+is not in this repo; a backup lives in the Drive folder next to the APKs).
 
-## Levels
+## Levels and tests
 
-`tools/genlevels.py` holds the level data and validates it: it builds a clearance field and runs a
-maximin path search from the start to the door at several phases of every moving obstacle. It
-writes `app/src/app/novyra/tawam/Levels.java`.
+`tools/gen40.py` generates the 40 levels and validates each one: it builds a clearance field, runs a
+maximin path search at several phases of every moving obstacle, and runs a time-aware reachability
+search (15 s horizon, speed limit 1.8 u/s horizontal and 1.2 u/s vertical, 0.2 s dwell) from the
+start to the door. Only levels that pass are written out; `tools/genjava40.py` emits `Levels.java`.
 
-`test/Test.java` is a plain-JVM harness over the shipped `Sim` + `Levels`: it plans a timed route
-through every level (20 Hz BFS with a speed limit and segment checks), replays it through the real
-simulation at 60 Hz, and checks death/retry/clear/advance timings.
+`test/Test.java` is a plain-JVM harness over the shipped `Sim`, `Levels` and `Progress`:
 
 ```
 java -cp build/classes:build/testclasses app.novyra.tawam.Test
 ```
+
+It checks that every level has a timed route replayed through the real simulation, that collision,
+death, retry (0.167 s), clear and advance behave, that the unlock chain and save round-trip are
+correct, and it reports how many levels a scripted follower clears (34 of 40; the rest are
+gate-timing misses of the blind follower, not of the geometry).

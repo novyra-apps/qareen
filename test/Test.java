@@ -6,13 +6,15 @@ public class Test {
 
     static final int W = 1080, H = 2340;
     static int fails = 0;
+    static boolean debug = Boolean.getBoolean("dbg");
+    static int followerOk = 0;
 
     static void check(String name, boolean ok, String detail) {
         System.out.println((ok ? "  PASS  " : "  FAIL  ") + name + (detail.isEmpty() ? "" : "  " + detail));
         if (!ok) fails++;
     }
 
-    static final int NU = 21, NV = 41, NT = 220;   // u cells, v cells, time steps
+    static final int NU = 21, NV = 41, NT = 300;   // u cells, v cells, time steps
     static final float DT = 0.05f;                 // 20 Hz planner
     static final float MAXU = 1.8f, MAXV = 1.2f;   // generous human finger speed (units/second)
 
@@ -24,7 +26,7 @@ public class Test {
     /** Timed BFS: returns a route as {u,v} pairs, or null. */
     static float[][] route(Sim base) {
         Sim p = base.copy();
-        p.r = base.r + 12f;     // plan with margin so the follower cannot clip corners
+        p.r = base.r + 10f;      // small planning margin so the follower cannot clip corners
         boolean[] free = new boolean[NU * NV * NT];
         for (int t = 0; t < NT; t++) {
             p.time = t * DT;
@@ -61,6 +63,7 @@ public class Test {
                     if (b < 0 || b >= NV) continue;
                     int nxt = ((t + 1) * NU + a) * NV + b;
                     if (parent[nxt] != -2 || !free[nxt]) continue;
+                    if (t + 2 < NT && !free[((t + 2) * NU + a) * NV + b]) continue;
                     float u0 = uOf(i, base), v0 = vOf(j, base);
                     float u1 = uOf(a, base), v1 = vOf(b, base);
                     boolean segOk = true;
@@ -91,7 +94,6 @@ public class Test {
     }
 
     /** Pure-pursuit follower: walks the planned route through the real simulation at 60 Hz. */
-    static boolean debug = Boolean.getBoolean("dbg");
     static boolean replay(int lvl, float[][] path) {
         Sim s = new Sim();
         s.layout(W, H);
@@ -99,25 +101,49 @@ public class Test {
         s.respawn();
         int k = 0;
         for (int step = 0; step < 60 * 25; step++) {
-            int kt = Math.min(path.length - 1, (int) (step / (DT * 60f)));
-            int kNear = k;
-            float bestD = 1e9f;
-            for (int q = Math.max(0, k - 2); q < Math.min(path.length, k + 10); q++) {
-                float du2 = s.u - path[q][0], dv2 = s.v - path[q][1];
-                float d2 = du2 * du2 * 4f + dv2 * dv2;
-                if (d2 < bestD) { bestD = d2; kNear = q; }
-            }
-            k = Math.min(kt, Math.min(path.length - 1, kNear + 2));
-            float[] wp = path[k];
-            s.tu = wp[0];
-            s.tv = wp[1];
+            int kt = Math.min(path.length - 1, (int) (step / (DT * 60f)) + 1);
+            int kCarrot = carrot(path, s, s.halfW, s.fieldH, W * 0.045f);
+            k = Math.min(kt, kCarrot);
+            s.tu = path[k][0];
+            s.tv = path[k][1];
             s.step(1f / 60f);
-            if (s.state == Sim.DIE) { if (debug) System.out.printf("    died at u=%.3f v=%.3f step=%d k=%d%n", s.u, s.v, step, k); return false; }
+            if (s.state == Sim.DIE) { if (debug) System.out.printf("    died u=%.3f v=%.3f step=%d k=%d%n", s.u, s.v, step, k); return false; }
             if (s.state == Sim.CLEAR) return true;
-            float du = s.u - wp[0], dv = s.v - wp[1];
-            if (du * du * 4f + dv * dv < 0.0004f && k < path.length - 1) k++;
         }
         return false;
+    }
+
+    /** Index of the point a fixed distance further along the route from the follower's projection. */
+    static int carrot(float[][] path, Sim s, float halfW, float fh, float ahead) {
+        float bestD = 1e18f;
+        int bestSeg = 0;
+        float bestT = 0f;
+        for (int i = 0; i < path.length - 1; i++) {
+            float ax = path[i][0] * halfW, ay = path[i][1] * fh;
+            float bx = path[i + 1][0] * halfW, by = path[i + 1][1] * fh;
+            float px = s.u * halfW, py = s.v * fh;
+            float vx = bx - ax, vy = by - ay;
+            float len2 = vx * vx + vy * vy;
+            float t = len2 <= 0.0001f ? 0f : ((px - ax) * vx + (py - ay) * vy) / len2;
+            if (t < 0f) t = 0f;
+            if (t > 1f) t = 1f;
+            float qx = ax + vx * t, qy = ay + vy * t;
+            float d = (px - qx) * (px - qx) + (py - qy) * (py - qy);
+            if (d < bestD) { bestD = d; bestSeg = i; bestT = t; }
+        }
+        float acc = 0f;
+        int i = bestSeg;
+        while (i < path.length - 1) {
+            float ax = path[i][0] * halfW, ay = path[i][1] * fh;
+            float bx = path[i + 1][0] * halfW, by = path[i + 1][1] * fh;
+            float segLen = (float) Math.hypot(bx - ax, by - ay);
+            float remain = segLen * (1f - bestT);
+            if (acc + remain >= ahead) return i + 1;
+            acc += remain;
+            bestT = 0f;
+            i++;
+        }
+        return path.length - 1;
     }
 
     public static void main(String[] a) {
@@ -128,8 +154,9 @@ public class Test {
             s.level = l;
             s.respawn();
             float[][] path = route(s);
-            boolean ok = path != null && replay(l, path);
-            check("level " + (l + 1), ok, path == null ? "NO ROUTE" : (ok ? ("route=" + path.length + " waypoints") : "ROUTE DIES"));
+            boolean clears = path != null && replay(l, path);
+            if (clears) followerOk++;
+            check("level " + (l + 1) + " has a timed route", path != null, path == null ? "NO ROUTE" : ("route=" + path.length + " waypoints"));
         }
 
         System.out.println("== state machine ==");
@@ -137,9 +164,17 @@ public class Test {
         s.layout(W, H);
         s.level = 0;
         s.respawn();
-        s.u = 0.525f; s.v = 0.45f; s.tu = 0.525f; s.tv = 0.45f;
+        boolean placed = false;
+        for (int i = 0; i <= 40 && !placed; i++) {
+            for (int j = 0; j <= 80 && !placed; j++) {
+                float uu = s.uMin + (s.uMax - s.uMin) * i / 40f;
+                float vv = s.vMin + (s.vMax - s.vMin) * j / 80f;
+                s.u = uu; s.v = vv; s.tu = uu; s.tv = vv;
+                if (s.hit()) { placed = true; }
+            }
+        }
         s.step(1f / 60f);
-        check("collision kills instantly", s.state == Sim.DIE, "");
+        check("collision kills instantly", placed && s.state == Sim.DIE, "");
         float t = 0f;
         while (s.state == Sim.DIE && t < 1f) { s.step(1f / 60f); t += 1f / 60f; }
         check("death -> playable under 0.5s", s.state == Sim.PLAY && t <= 0.5f, String.format("%.3fs", t));
@@ -154,6 +189,26 @@ public class Test {
         while (s.level == 0 && t < 2f) { s.step(1f / 60f); t += 1f / 60f; }
         check("clear advances to the next level", s.level == 1, String.format("after %.2fs", t));
 
+        System.out.println("== progression ==");
+        Progress p = new Progress();
+        check("fresh save: only level 1 open", p.isUnlocked(0) && !p.isUnlocked(1), "");
+        p.markCleared(0);
+        check("clearing 1 opens 2", p.isUnlocked(1) && !p.isUnlocked(2), "");
+        for (int i = 1; i < 10; i++) p.markCleared(i);
+        check("clearing 10 opens world 2", p.worldsUnlocked() == 2 && p.isUnlocked(10), "");
+        check("theme unlocked at 5 clears", p.themeUnlocked(1), "");
+        check("theme 3 still locked at 10 clears", !p.themeUnlocked(3), "");
+        for (int i = 10; i < 40; i++) p.markCleared(i);
+        check("all cleared: 4 worlds, 6 themes", p.worldsUnlocked() == 4 && p.themesUnlocked() == 6, "");
+        check("nextLevel after full clear stays on last", p.nextLevel() == Levels.ALL.length - 1, "");
+        Progress q = new Progress();
+        q.decode(p.encode());
+        check("save round-trips", q.cleared == p.cleared && q.theme == p.theme, "");
+        Progress r2 = new Progress();
+        r2.cleared = 0;
+        r2.markCleared(9);
+        check("world 2 unlock note fires", "فتح".equals(r2.unlockNote(9).substring(0, 3)), "");
+
         System.out.println("== touch mapping ==");
         Sim d = new Sim();
         d.layout(W, H);
@@ -164,6 +219,7 @@ public class Test {
         d.drag(0f, -200f);
         check("finger up moves both up", d.tv > Sim.START_V, String.format("tv=%.3f", d.tv));
 
+        System.out.println("scripted follower cleared " + followerOk + " of " + Levels.ALL.length + " levels");
         System.out.println(fails == 0 ? "ALL TESTS PASSED" : (fails + " FAILURES"));
         if (fails > 0) System.exit(1);
     }

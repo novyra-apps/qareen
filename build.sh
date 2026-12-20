@@ -16,6 +16,6 @@ cp build/base.apk build/unsigned.apk
 $BT/zipalign -f 4 build/unsigned.apk build/aligned.apk
 $BT/apksigner sign --key keys/tawam.pk8 --cert keys/tawam.cert.pem \
     --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-    --out tawam-0.1.apk build/aligned.apk
-$BT/apksigner verify --print-certs tawam-0.1.apk | head -3
-ls -la tawam-0.1.apk
+    --out tawam-0.2.apk build/aligned.apk
+$BT/apksigner verify --print-certs tawam-0.2.apk | head -3
+ls -la tawam-0.2.apk
