@@ -9,6 +9,28 @@ so a move that saves one can kill the other. Both must reach their own door at t
 - Everything is drawn with Canvas (no images, no libraries) at 60 fps on a SurfaceView.
 - Arabic UI, right-to-left.
 
+## بالعربي
+
+لعبة توأم: إصبع واحد يحرّك شخصيتين، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
+
+- الإصدار **١٫٠**، versionName `1.0`، versionCode `10`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
+- ٥٠ مرحلة في ٥ عوالم، كل مرحلة ثلاث شاشات، جدران بفتحتين متقابلتين، عقبات متحركة، مفتاح وحاجز ذهبي، ٣ قطع، وأرضية صاعدة تطاردك.
+- ثلاث مهمات لكل مرحلة: القطع الثلاث، الوقت، وبلا موت. المهمات تعطي نجوم، والنجوم تفتح الألوان.
+- الشاشات: الرئيسية، الخريطة، بطاقة المرحلة، اللعب، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، الإعدادات، طريقة اللعب.
+- تحديات يومية (٣) وأسبوعية (١) على مراحل موجودة مع تعديل واحد، ولا تغيّر تقدمك.
+- بدون إعلانات، بدون شراء، بدون إنترنت. الصلاحية الوحيدة: الاهتزاز.
+
+**البناء** (بدون Gradle): يحتاج JDK ١١+، build-tools 34، ملف `android.jar` لـ API 34، ومترجم `ecj.jar`:
+
+```
+BT=/path/to/build-tools/34.0.0 AJ=/path/to/android-34/android.jar ECJ=/path/to/ecj.jar \
+PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
+```
+
+مفتاح التوقيع وملف APK غير موجودين في المستودع. الخطوات بالتفصيل في القسم الإنجليزي تحت.
+
+**الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
+
 ## What is in 1.0
 
 - **50 levels in 5 worlds**, three screens tall, camera follows the pair. Every row is a wall with two
