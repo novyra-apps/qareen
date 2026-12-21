@@ -3,6 +3,7 @@ package app.novyra.tawam;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -15,9 +16,8 @@ import android.view.SurfaceView;
 
 public class GameView extends SurfaceView implements SurfaceHolder.Callback, Runnable {
 
-    // ---------- screens ----------
     static final int SCR_MENU = 0, SCR_LEVELS = 1, SCR_SETTINGS = 2, SCR_PLAY = 3;
-    static final int OV_NONE = 0, OV_PAUSE = 1, OV_CLEAR = 2, OV_RESET = 3;
+    static final int OV_NONE = 0, OV_PAUSE = 1, OV_CLEAR = 2, OV_RESET = 3, OV_WORLD = 4, OV_END = 5;
 
     static final int BG = 0xFF090B10;
     static final int CARD = 0xFF121722;
@@ -26,10 +26,13 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     static final int TXT = 0xFFF2F5FA;
     static final int TXT_DIM = 0xFF8C97A8;
     static final int DANGER = 0xFFFF5A6E;
+    static final int GOLD = 0xFFFFC94A;
+    static final int SILVER = 0xFFC6D0DE;
+    static final int BRONZE = 0xFFC08A5A;
 
-    static final int[] TH_A = {0xFF25E3D3, 0xFFFF9F45, 0xFF7BE86B, 0xFF7FD8FF, 0xFFFF5A3C, 0xFFFFD166};
-    static final int[] TH_B = {0xFFFF3D8B, 0xFFA66BFF, 0xFF21C7C7, 0xFFEAF6FF, 0xFFFFC93C, 0xFFF4F1EA};
-    static final String[] TH_NAME = {"نيون", "غروب", "غابة", "جليد", "نار", "ذهب"};
+    static final int[] TH_A = {0xFF25E3D3, 0xFFFF9F45, 0xFF7BE86B, 0xFF7FD8FF, 0xFFFF5A3C, 0xFFFFD166, 0xFFB98CFF};
+    static final int[] TH_B = {0xFFFF3D8B, 0xFFA66BFF, 0xFF21C7C7, 0xFFEAF6FF, 0xFFFFC93C, 0xFFF4F1EA, 0xFFFF7AD9};
+    static final String[] TH_NAME = {"نيون", "غروب", "غابة", "جليد", "نار", "ذهب", "بنفسج"};
 
     private static final char[] AR = {'\u0660','\u0661','\u0662','\u0663','\u0664','\u0665','\u0666','\u0667','\u0668','\u0669'};
 
@@ -49,11 +52,14 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private int screen = SCR_MENU, overlay = OV_NONE, tab = 0;
     private int colA = TH_A[0], colB = TH_B[0];
     private float uiTime = 0f;
+    private boolean taMode = false;
+    private int worldDone = 0;
 
-    // fx
     private float appear = 1f, dieFlash = 0f, shake = 0f, hitstop = 0f, clearT = 0f, levelIn = 0f, hint = 1f;
     private boolean touched = false;
     private String clearNote = null;
+    private float clearTime = 0f;
+    private boolean clearBest = false;
     private float toastT = 0f;
     private String toast = null;
     private int pressedId = -1;
@@ -74,15 +80,15 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private final Paint pStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pText = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path pPath = new Path();
     private Shader glowA, glowB;
 
-    // button rects
-    private final RectF bContinue = new RectF(), bLevelsBtn = new RectF(), bSettingsBtn = new RectF();
+    private final RectF bContinue = new RectF(), bLevelsBtn = new RectF(), bTimeBtn = new RectF(), bSettingsBtn = new RectF();
     private final RectF bBack = new RectF(), bPause = new RectF();
-    private final RectF[] bTab = {new RectF(), new RectF(), new RectF(), new RectF()};
+    private final RectF[] bTab = {new RectF(), new RectF(), new RectF(), new RectF(), new RectF()};
     private final RectF[] bCell = new RectF[10];
     private final RectF bSound = new RectF(), bHaptics = new RectF(), bReset = new RectF();
-    private final RectF[] bSw = {new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF()};
+    private final RectF[] bSw = {new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF()};
     private final RectF bNext = new RectF(), bToMenu = new RectF(), bResume = new RectF(),
             bRestart = new RectF(), bPauseMenu = new RectF(), bYes = new RectF(), bNo = new RectF();
     private final RectF rTmp = new RectF();
@@ -113,7 +119,6 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         glowB = new RadialGradient(0f, 0f, Math.max(1f, sim.r * 3.0f), (colB & 0x00FFFFFF) | 0x7A000000, colB & 0x00FFFFFF, Shader.TileMode.CLAMP);
     }
 
-    // ---------- lifecycle ----------
     public void start() {
         if (thread == null) {
             running = true;
@@ -147,13 +152,14 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private void buildUi() {
         float m = W * 0.07f;
         float bw = W - 2 * m;
-        bContinue.set(m, H * 0.500f, m + bw, H * 0.585f);
-        bLevelsBtn.set(m, H * 0.610f, m + bw, H * 0.685f);
-        bSettingsBtn.set(m, H * 0.710f, m + bw, H * 0.785f);
+        bContinue.set(m, H * 0.420f, m + bw, H * 0.497f);
+        bLevelsBtn.set(m, H * 0.512f, m + bw, H * 0.583f);
+        bTimeBtn.set(m, H * 0.598f, m + bw, H * 0.669f);
+        bSettingsBtn.set(m, H * 0.684f, m + bw, H * 0.755f);
 
         bBack.set(W - m - W * 0.20f, H * 0.040f, W - m, H * 0.092f);
-        float tw = (bw - 3 * W * 0.02f) / 4f;
-        for (int i = 0; i < 4; i++) {
+        float tw = (bw - 4 * W * 0.02f) / 5f;
+        for (int i = 0; i < 5; i++) {
             float x = m + i * (tw + W * 0.02f);
             bTab[i].set(x, H * 0.125f, x + tw, H * 0.180f);
         }
@@ -168,19 +174,19 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
 
         bSound.set(W - m - W * 0.20f, H * 0.175f, W - m, H * 0.235f);
         bHaptics.set(W - m - W * 0.20f, H * 0.265f, W - m, H * 0.325f);
-        float sw = (bw - 2 * W * 0.025f) / 3f;
-        for (int i = 0; i < 6; i++) {
-            int cx = i % 3, cy = i / 3;
-            float x = m + cx * (sw + W * 0.025f);
-            float y = H * 0.430f + cy * (H * 0.105f);
-            bSw[i].set(x, y, x + sw, y + H * 0.085f);
+        float sw = (bw - 3 * W * 0.020f) / 4f;
+        for (int i = 0; i < 7; i++) {
+            int cx = i % 4, cy = i / 4;
+            float x = m + cx * (sw + W * 0.020f);
+            float y = H * 0.430f + cy * (H * 0.100f);
+            bSw[i].set(x, y, x + sw, y + H * 0.080f);
         }
         bReset.set(m + bw * 0.2f, H * 0.760f, m + bw * 0.8f, H * 0.815f);
 
         bPause.set(W - m - W * 0.085f, H * 0.018f, W - m, H * 0.068f);
 
-        bNext.set(W * 0.20f, H * 0.520f, W * 0.80f, H * 0.590f);
-        bToMenu.set(W * 0.30f, H * 0.605f, W * 0.70f, H * 0.650f);
+        bNext.set(W * 0.20f, H * 0.560f, W * 0.80f, H * 0.626f);
+        bToMenu.set(W * 0.30f, H * 0.640f, W * 0.70f, H * 0.684f);
         bResume.set(W * 0.18f, H * 0.400f, W * 0.82f, H * 0.468f);
         bRestart.set(W * 0.18f, H * 0.482f, W * 0.82f, H * 0.550f);
         bPauseMenu.set(W * 0.18f, H * 0.564f, W * 0.82f, H * 0.632f);
@@ -188,7 +194,6 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         bNo.set(W * 0.53f, H * 0.520f, W * 0.82f, H * 0.588f);
     }
 
-    // ---------- loop ----------
     @Override
     public void run() {
         long last = System.nanoTime();
@@ -228,7 +233,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
 
         if (overlay == OV_CLEAR) {
             clearT += dt;
-            if (clearNote == null && clearT > 1.6f) { advance(); }
+            if (clearNote == null && clearT > 1.8f) advance();
             return;
         }
         if (overlay != OV_NONE) return;
@@ -252,8 +257,11 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             burst(axis - lv.doorU * sim.halfW, sim.topPad, colB, 24, 0.8f);
             if (prog.haptics) buzzClear();
             if (prog.sound && sfx != null) sfx.clear();
+            clearTime = sim.time;
+            clearBest = false;
+            if (taMode) clearBest = prog.recordTime(sim.level, clearTime);
             prog.markCleared(sim.level);
-            clearNote = prog.unlockNote(sim.level);
+            clearNote = taMode ? null : prog.unlockNote(sim.level);
             if (clearNote != null) { if (prog.sound && sfx != null) sfx.unlock(); if (prog.haptics) buzzClear(); }
             prefs.save(prog);
             overlay = OV_CLEAR;
@@ -269,10 +277,8 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         if (trN < TRAIL) trN++;
     }
 
-    // ---------- actions ----------
     private void startLevel(int i) {
-        sim.level = Math.max(0, Math.min(Levels.ALL.length - 1, i));
-        sim.respawn();
+        sim.setLevel(Math.max(0, Math.min(Levels.ALL.length - 1, i)));
         sim.time = 0f;
         screen = SCR_PLAY; overlay = OV_NONE;
         levelIn = 0f; appear = 1f; hint = 1f; touched = false; pn = 0; trN = 0; trI = 0;
@@ -281,16 +287,23 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
 
     private void advance() {
         int nxt = sim.level + 1;
-        overlay = OV_NONE;
-        if (nxt >= Levels.ALL.length) { screen = SCR_MENU; toast("خلصت كل المراحل"); return; }
+        if (nxt >= Levels.ALL.length) { overlay = OV_END; return; }
+        if (nxt % Levels.PER_WORLD == 0) { worldDone = nxt / Levels.PER_WORLD - 1; overlay = OV_WORLD; return; }
         startLevel(nxt);
     }
 
-    private void toMenu() { screen = SCR_MENU; overlay = OV_NONE; }
+    private void afterWorld() {
+        int nxt = sim.level + 1;
+        if (nxt >= Levels.ALL.length) { overlay = OV_END; return; }
+        startLevel(nxt);
+    }
+
+    private void toMenu() { screen = SCR_MENU; overlay = OV_NONE; taMode = false; }
     private void toast(String s) { toast = s; toastT = 2.0f; }
 
     public boolean handleBack() {
         if (overlay == OV_RESET) { overlay = OV_NONE; return true; }
+        if (overlay == OV_WORLD || overlay == OV_END) { toMenu(); return true; }
         if (overlay == OV_CLEAR) { toMenu(); return true; }
         if (overlay == OV_PAUSE) { overlay = OV_NONE; return true; }
         if (screen == SCR_PLAY) { overlay = OV_PAUSE; return true; }
@@ -298,7 +311,9 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         return false;
     }
 
-    // ---------- input ----------
+    private float lastX, lastY;
+    private boolean dragging = false;
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         float x = e.getX(), y = e.getY();
@@ -328,17 +343,20 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         return true;
     }
 
-    private float lastX, lastY;
-    private boolean dragging = false;
-
     private boolean tapUi(float x, float y) {
-        // overlays first
         if (overlay == OV_CLEAR) {
-            if (bNext.contains(x, y) || bToMenu.contains(x, y)) {
-                if (bToMenu.contains(x, y)) { toMenu(); return true; }
-                advance(); return true;
-            }
+            if (bToMenu.contains(x, y)) { toMenu(); return true; }
+            if (bNext.contains(x, y)) { advance(); return true; }
             if (clearNote == null) { advance(); return true; }
+            return true;
+        }
+        if (overlay == OV_WORLD) {
+            if (bToMenu.contains(x, y)) { toMenu(); return true; }
+            if (bNext.contains(x, y)) { afterWorld(); return true; }
+            return true;
+        }
+        if (overlay == OV_END) {
+            if (bNext.contains(x, y) || bToMenu.contains(x, y)) { toMenu(); return true; }
             return true;
         }
         if (overlay == OV_PAUSE) {
@@ -348,19 +366,28 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             return true;
         }
         if (overlay == OV_RESET) {
-            if (bYes.contains(x, y)) { prog.cleared = 0; prog.theme = 0; applyTheme(); prefs.save(prog); overlay = OV_NONE; toast("انصفّر التقدم"); return true; }
+            if (bYes.contains(x, y)) {
+                prog.cleared = 0;
+                prog.theme = 0;
+                for (int i = 0; i < prog.best.length; i++) prog.best[i] = 0f;
+                applyTheme(); prefs.save(prog); overlay = OV_NONE; toast("انصفّر التقدم"); return true;
+            }
             if (bNo.contains(x, y)) { overlay = OV_NONE; return true; }
             return true;
         }
         if (screen == SCR_MENU) {
-            if (bContinue.contains(x, y)) { press(10); startLevel(prog.nextLevel()); return true; }
-            if (bLevelsBtn.contains(x, y)) { press(11); screen = SCR_LEVELS; tab = prog.worldOf(prog.nextLevel()); return true; }
+            if (bContinue.contains(x, y)) { press(10); taMode = false; startLevel(prog.nextLevel()); return true; }
+            if (bLevelsBtn.contains(x, y)) { press(11); taMode = false; screen = SCR_LEVELS; tab = prog.worldOf(prog.nextLevel()); return true; }
+            if (bTimeBtn.contains(x, y)) {
+                if (prog.clearedCount() == 0) { toast("أكمل مستوى أول"); return true; }
+                press(13); taMode = true; screen = SCR_LEVELS; tab = prog.worldOf(prog.nextLevel()); return true;
+            }
             if (bSettingsBtn.contains(x, y)) { press(12); screen = SCR_SETTINGS; return true; }
             return false;
         }
         if (screen == SCR_LEVELS) {
             if (bBack.contains(x, y)) { press(20); toMenu(); return true; }
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 5; i++) {
                 if (bTab[i].contains(x, y)) {
                     if (!prog.worldUnlocked(i)) { toast("أكمل العالم السابق أول"); return true; }
                     tab = i; press(30 + i); return true;
@@ -370,6 +397,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
                 if (bCell[i].contains(x, y)) {
                     int lvl = tab * Levels.PER_WORLD + i;
                     if (!prog.isUnlocked(lvl)) { toast("أكمل اللي قبلو أول"); return true; }
+                    if (taMode && !prog.isCleared(lvl)) { toast("ضد الساعة بس عالمراحل المكتملة"); return true; }
                     press(40 + i);
                     startLevel(lvl);
                     return true;
@@ -381,7 +409,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             if (bBack.contains(x, y)) { press(20); toMenu(); return true; }
             if (bSound.contains(x, y)) { prog.sound = !prog.sound; prefs.save(prog); press(50); return true; }
             if (bHaptics.contains(x, y)) { prog.haptics = !prog.haptics; prefs.save(prog); press(51); if (prog.haptics) buzz(12); return true; }
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 7; i++) {
                 if (bSw[i].contains(x, y)) {
                     if (!prog.themeUnlocked(i)) { toast("أكمل " + ar(prog.themeNeededFor(i)) + " مراحل"); return true; }
                     prog.theme = i; applyTheme(); prefs.save(prog); press(60 + i); return true;
@@ -395,7 +423,6 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
 
     private void press(int id) { pressedId = id; pressedT = 0.12f; if (prog.haptics) buzz(8); }
 
-    // ---------- haptics ----------
     private void buzz(long ms) {
         if (vib == null || !vib.hasVibrator()) return;
         try {
@@ -412,7 +439,6 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         } catch (Throwable t) { }
     }
 
-    // ---------- particles ----------
     private void burst(float x, float y, int col, int n, float spd) {
         for (int i = 0; i < n && pn < PMAX; i++) {
             int k = pn++;
@@ -485,6 +511,20 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
+    private void star(Canvas c, float cx, float cy, float rad, int color) {
+        pPath.reset();
+        for (int i = 0; i < 10; i++) {
+            double a = -Math.PI / 2 + i * Math.PI / 5;
+            float rr = (i % 2 == 0) ? rad : rad * 0.45f;
+            float px = cx + (float) Math.cos(a) * rr;
+            float py = cy + (float) Math.sin(a) * rr;
+            if (i == 0) pPath.moveTo(px, py); else pPath.lineTo(px, py);
+        }
+        pPath.close();
+        pFill.setColor(color);
+        c.drawPath(pPath, pFill);
+    }
+
     private void lockIcon(Canvas c, float cx, float cy, float s, int color) {
         pStroke.setColor(color); pStroke.setStrokeWidth(s * 0.13f);
         rTmp.set(cx - s * 0.30f, cy - s * 0.10f, cx + s * 0.30f, cy + s * 0.42f);
@@ -492,13 +532,6 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         c.drawRoundRect(rTmp, s * 0.10f, s * 0.10f, pFill);
         RectF a = new RectF(cx - s * 0.20f, cy - s * 0.44f, cx + s * 0.20f, cy + s * 0.02f);
         c.drawArc(a, 180f, 180f, false, pStroke);
-    }
-
-    private void tick(Canvas c, float cx, float cy, float s, int color) {
-        pStroke.setColor(color); pStroke.setStrokeWidth(s * 0.16f); pStroke.setStrokeCap(Paint.Cap.ROUND);
-        c.drawLine(cx - s * 0.32f, cy, cx - s * 0.06f, cy + s * 0.26f, pStroke);
-        c.drawLine(cx - s * 0.06f, cy + s * 0.26f, cx + s * 0.34f, cy - s * 0.26f, pStroke);
-        pStroke.setStrokeCap(Paint.Cap.BUTT);
     }
 
     private String ar(int n) {
@@ -511,6 +544,22 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         return b.toString();
     }
 
+    /** Seconds as Arabic digits, one decimal; minutes when long. */
+    private String fmt(float t) {
+        if (t <= 0f) return "—";
+        if (t < 60f) {
+            int whole = (int) t;
+            int dec = (int) Math.round((t - whole) * 10);
+            if (dec == 10) { whole++; dec = 0; }
+            return ar(whole) + "٫" + ar(dec);
+        }
+        int mins = (int) (t / 60f);
+        int secs = (int) (t - mins * 60f);
+        return ar(mins) + ":" + (secs < 10 ? "٠" : "") + ar(secs);
+    }
+
+    private static int medalColor(int m) { return m == 3 ? GOLD : (m == 2 ? SILVER : BRONZE); }
+
     // ---------- render ----------
     private void render(Canvas c) {
         c.drawColor(BG);
@@ -522,10 +571,12 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         if (overlay == OV_PAUSE) drawPause(c);
         else if (overlay == OV_CLEAR) drawClear(c);
         else if (overlay == OV_RESET) drawReset(c);
+        else if (overlay == OV_WORLD) drawWorld(c);
+        else if (overlay == OV_END) drawEnd(c);
 
         if (toastT > 0f && toast != null) {
             float a = Math.min(1f, toastT / 0.4f);
-            float w = Math.min(W * 0.86f, toast.length() * W * 0.042f + W * 0.10f);
+            float w = Math.min(W * 0.88f, toast.length() * W * 0.042f + W * 0.10f);
             rTmp.set(axis - w / 2, H * 0.90f, axis + w / 2, H * 0.90f + H * 0.055f);
             pFill.setColor(((int) (a * 0xEE) << 24) | 0x00141A24);
             c.drawRoundRect(rTmp, H * 0.014f, H * 0.014f, pFill);
@@ -534,30 +585,39 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     }
 
     private void dim(Canvas c) {
-        pFill.setColor(0xC406080C);
+        pFill.setColor(0xD406080C);
         c.drawRect(0, 0, W, H, pFill);
     }
 
     private void drawMenu(Canvas c) {
-        // drifting pair
         float ph = uiTime * 0.6f;
         float ux = 0.5f + 0.16f * (float) Math.sin(ph);
-        float uy = 0.62f + 0.04f * (float) Math.sin(ph * 1.7f);
+        float uy = 0.72f + 0.04f * (float) Math.sin(ph * 1.7f);
         float x1 = axis + ux * sim.halfW, x2 = axis - ux * sim.halfW, yy = sim.topPad + (1 - uy) * sim.fieldH;
         drawGlowDot(c, x1, yy, colA, 0.85f);
         drawGlowDot(c, x2, yy, colB, 0.85f);
 
-        text(c, "توأم", axis, H * 0.135f, W * 0.145f, TXT, Paint.Align.CENTER);
-        text(c, "شخصيتان بإصبع واحد", axis, H * 0.175f, W * 0.040f, TXT_DIM, Paint.Align.CENTER);
+        text(c, "توأم", axis, H * 0.105f, W * 0.140f, TXT, Paint.Align.CENTER);
+        text(c, "شخصيتان بإصبع واحد", axis, H * 0.145f, W * 0.038f, TXT_DIM, Paint.Align.CENTER);
 
         int next = prog.nextLevel();
         String cont = prog.clearedCount() == 0 ? "ابدأ" : ("تابع — " + ar(next + 1));
         button(c, bContinue, cont, 0, 10);
         button(c, bLevelsBtn, "المراحل", 1, 11);
+        boolean ta = prog.clearedCount() > 0;
+        button(c, bTimeBtn, "ضد الساعة", ta ? 1 : 2, 13);
         button(c, bSettingsBtn, "الإعدادات", 1, 12);
 
+        int gold = prog.medals(3), silver = prog.medals(2);
+        float y = H * 0.815f;
+        float span = W * 0.30f;
+        star(c, axis - span, y - W * 0.012f, W * 0.020f, GOLD);
+        text(c, ar(gold), axis - span + W * 0.055f, y, W * 0.038f, TXT, Paint.Align.LEFT);
+        star(c, axis + span * 0.15f, y - W * 0.012f, W * 0.020f, SILVER);
+        text(c, ar(silver), axis + span * 0.15f + W * 0.055f, y, W * 0.038f, TXT, Paint.Align.LEFT);
+
         text(c, "أكملت " + ar(prog.clearedCount()) + " من " + ar(Levels.ALL.length),
-                axis, H * 0.845f, W * 0.034f, TXT_DIM, Paint.Align.CENTER);
+                axis, H * 0.880f, W * 0.034f, TXT_DIM, Paint.Align.CENTER);
     }
 
     private void drawGlowDot(Canvas c, float x, float y, int col, float scale) {
@@ -575,17 +635,16 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     }
 
     private void drawLevels(Canvas c) {
-        text(c, "المراحل", W * 0.07f, H * 0.075f, W * 0.062f, TXT, Paint.Align.LEFT);
+        text(c, taMode ? "ضد الساعة" : "المراحل", W * 0.07f, H * 0.075f, W * 0.062f, TXT, Paint.Align.LEFT);
         button(c, bBack, "رجوع", 1, 20);
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             boolean unl = prog.worldUnlocked(i);
             boolean act = (tab == i);
-            round(c, bTab[i], bTab[i].height() * 0.34f, act ? darken(colA, 0.85f) : CARD,
-                    act ? 0 : LINE, 2f);
+            round(c, bTab[i], bTab[i].height() * 0.34f, act ? darken(colA, 0.85f) : CARD, act ? 0 : LINE, 2f);
             text(c, ar(i + 1) + " " + Levels.WORLD_NAMES[i], bTab[i].centerX(), bTab[i].centerY() + bTab[i].height() * 0.18f,
-                    bTab[i].height() * 0.34f, act ? 0xFF07100F : (unl ? TXT : TXT_DIM), Paint.Align.CENTER);
-            if (!unl) lockIcon(c, bTab[i].right - bTab[i].height() * 0.30f, bTab[i].centerY(), bTab[i].height() * 0.34f, 0x99FFFFFF);
+                    bTab[i].height() * 0.30f, act ? 0xFF07100F : (unl ? TXT : TXT_DIM), Paint.Align.CENTER);
+            if (!unl) lockIcon(c, bTab[i].right - bTab[i].height() * 0.26f, bTab[i].centerY(), bTab[i].height() * 0.30f, 0x99FFFFFF);
         }
 
         text(c, Levels.WORLD_NOTES[tab], axis, H * 0.213f, W * 0.034f, TXT_DIM, Paint.Align.CENTER);
@@ -594,12 +653,16 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             int lvl = tab * Levels.PER_WORLD + i;
             RectF r = bCell[i];
             boolean cleared = prog.isCleared(lvl);
-            boolean unl = prog.isUnlocked(lvl);
+            boolean unl = prog.isUnlocked(lvl) && (!taMode || cleared);
             float rad = r.height() * 0.26f;
             if (cleared) {
                 round(c, r, rad, darken(colA, 0.22f), darken(colA, 0.55f), 2f);
-                text(c, ar(lvl + 1), r.centerX(), r.centerY() + r.height() * 0.16f, r.height() * 0.34f, colA, Paint.Align.CENTER);
-                tick(c, r.right - r.height() * 0.26f, r.top + r.height() * 0.24f, r.height() * 0.20f, colA);
+                text(c, ar(lvl + 1), r.centerX(), r.centerY() - r.height() * 0.02f, r.height() * 0.30f, colA, Paint.Align.CENTER);
+                int m = prog.medal(lvl);
+                if (m > 0) star(c, r.right - r.height() * 0.20f, r.top + r.height() * 0.20f, r.height() * 0.10f, medalColor(m));
+                if (prog.best[lvl] > 0f) {
+                    text(c, fmt(prog.best[lvl]), r.centerX(), r.bottom - r.height() * 0.14f, r.height() * 0.17f, 0xCCFFFFFF, Paint.Align.CENTER);
+                }
             } else if (unl) {
                 round(c, r, rad, CARD, LINE, 2.5f);
                 text(c, ar(lvl + 1), r.centerX(), r.centerY() + r.height() * 0.16f, r.height() * 0.34f, TXT, Paint.Align.CENTER);
@@ -608,9 +671,11 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
                 lockIcon(c, r.centerX(), r.centerY(), r.height() * 0.30f, 0xFF44506A);
             }
         }
-        int w = tab;
-        text(c, "العالم " + ar(w + 1) + " من ٤", axis, H * 0.600f, W * 0.034f, TXT_DIM, Paint.Align.CENTER);
-        text(c, "أكملت " + ar(prog.clearedCount()) + " من " + ar(Levels.ALL.length), axis, H * 0.900f, W * 0.034f, 0xFF5A6478, Paint.Align.CENTER);
+        text(c, "العالم " + ar(tab + 1) + " من " + ar(Levels.WORLD_NAMES.length), axis, H * 0.600f, W * 0.034f, TXT_DIM, Paint.Align.CENTER);
+        String foot = taMode
+                ? ("ميداليات: " + ar(prog.medals(1)) + " من " + ar(Levels.ALL.length))
+                : ("أكملت " + ar(prog.clearedCount()) + " من " + ar(Levels.ALL.length));
+        text(c, foot, axis, H * 0.900f, W * 0.034f, 0xFF5A6478, Paint.Align.CENTER);
     }
 
     private void drawSettings(Canvas c) {
@@ -618,31 +683,31 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         button(c, bBack, "رجوع", 1, 20);
 
         text(c, "الصوت", W * 0.07f, H * 0.212f, W * 0.044f, TXT, Paint.Align.LEFT);
-        toggle(c, bSound, prog.sound, 50);
+        toggle(c, bSound, prog.sound);
         text(c, "الاهتزاز", W * 0.07f, H * 0.302f, W * 0.044f, TXT, Paint.Align.LEFT);
-        toggle(c, bHaptics, prog.haptics, 51);
+        toggle(c, bHaptics, prog.haptics);
 
         text(c, "الألوان", W * 0.07f, H * 0.395f, W * 0.044f, TXT, Paint.Align.LEFT);
 
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 7; i++) {
             RectF r = bSw[i];
             boolean unl = prog.themeUnlocked(i);
             boolean sel = (prog.theme == i);
             round(c, r, r.height() * 0.28f, sel ? CARD_2 : CARD, sel ? TH_A[i] : LINE, sel ? 3.5f : 2f);
             float cy = r.top + r.height() * 0.34f;
-            pFill.setColor(unl ? TH_A[i] : 0xFF2A3346); c.drawCircle(r.left + r.width() * 0.30f, cy, r.height() * 0.15f, pFill);
-            pFill.setColor(unl ? TH_B[i] : 0xFF2A3346); c.drawCircle(r.left + r.width() * 0.52f, cy, r.height() * 0.15f, pFill);
+            pFill.setColor(unl ? TH_A[i] : 0xFF2A3346); c.drawCircle(r.left + r.width() * 0.30f, cy, r.height() * 0.13f, pFill);
+            pFill.setColor(unl ? TH_B[i] : 0xFF2A3346); c.drawCircle(r.left + r.width() * 0.52f, cy, r.height() * 0.13f, pFill);
             text(c, unl ? TH_NAME[i] : ("أكمل " + ar(prog.themeNeededFor(i))),
                     r.left + r.width() * 0.52f, r.bottom - r.height() * 0.13f, r.height() * 0.22f,
                     unl ? TXT : TXT_DIM, Paint.Align.CENTER);
-            if (!unl) lockIcon(c, r.right - r.height() * 0.30f, cy, r.height() * 0.26f, 0xFF44506A);
+            if (!unl) lockIcon(c, r.right - r.height() * 0.24f, cy, r.height() * 0.22f, 0xFF44506A);
         }
 
         button(c, bReset, "تصفير التقدم", 2, 70);
-        text(c, "توأم ٠٫٢", axis, H * 0.93f, W * 0.030f, 0xFF39435A, Paint.Align.CENTER);
+        text(c, "توأم ٠٫٤", axis, H * 0.930f, W * 0.030f, 0xFF39435A, Paint.Align.CENTER);
     }
 
-    private void toggle(Canvas c, RectF r, boolean on, int id) {
+    private void toggle(Canvas c, RectF r, boolean on) {
         float rad = r.height() * 0.5f;
         round(c, r, rad, on ? darken(colA, 0.55f) : CARD, on ? colA : LINE, 2.5f);
         float kx = on ? r.right - r.height() * 0.5f : r.left + r.height() * 0.5f;
@@ -659,12 +724,23 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         drawField(c);
         c.restoreToCount(id);
 
-        // HUD
         int w = sim.level / Levels.PER_WORLD;
         int inWorld = sim.level % Levels.PER_WORLD + 1;
         text(c, ar(inWorld) + " من " + ar(Levels.PER_WORLD), axis, sim.topPad * 0.46f, W * 0.040f, 0xCCFFFFFF, Paint.Align.CENTER);
-        text(c, Levels.WORLD_NAMES[w], axis, sim.topPad * 0.80f, W * 0.030f, 0x77FFFFFF, Paint.Align.CENTER);
-        // pause
+        int got = 0;
+        for (int i = 0; i < sim.shardTotal; i++) if ((sim.shardMask & (1 << i)) != 0) got++;
+        text(c, "\u25C6 " + ar(got) + "/" + ar(sim.shardTotal), axis, sim.topPad * 0.735f, W * 0.030f,
+                got > 0 ? 0xFFEAF6FF : 0x66FFFFFF, Paint.Align.CENTER);
+        if (Levels.ALL[sim.level].hasKey()) {
+            int kc = sim.hasKey ? GOLD : 0x55FFC94A;
+            text(c, "\u26BF", axis + W * 0.30f, sim.topPad * 0.735f, W * 0.030f, kc, Paint.Align.CENTER);
+        }
+        if (taMode) {
+            text(c, fmt(sim.time), axis, sim.topPad * 0.80f, W * 0.032f, colA, Paint.Align.CENTER);
+        } else {
+            text(c, Levels.WORLD_NAMES[w], axis, sim.topPad * 0.80f, W * 0.030f, 0x77FFFFFF, Paint.Align.CENTER);
+        }
+
         round(c, bPause, bPause.height() * 0.32f, 0x22000000, 0x33FFFFFF, 2f);
         pFill.setColor(0xCCFFFFFF);
         float bx = bPause.centerX(), by = bPause.centerY(), bh = bPause.height() * 0.34f, bw2 = bPause.width() * 0.11f;
@@ -688,22 +764,24 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         c.drawLine(axis, topPad, axis, H, pStroke);
         pStroke.setStrokeWidth(3f);
 
+        float yTop = sim.yOf(Levels.LVH);
         float dIn = lv.doorU - lv.doorHalf, dOut = lv.doorU + lv.doorHalf;
         float ax1 = axis + dIn * halfW, ax2 = axis + dOut * halfW;
         float bx1 = axis - dOut * halfW, bx2 = axis - dIn * halfW;
         pStroke.setColor(0x55FFFFFF); pStroke.setStrokeWidth(3f); pStroke.setStrokeCap(Paint.Cap.ROUND);
-        c.drawLine(0, topPad, bx1, topPad, pStroke);
-        c.drawLine(bx2, topPad, ax1, topPad, pStroke);
-        c.drawLine(ax2, topPad, W, topPad, pStroke);
+        c.drawLine(0, yTop, bx1, yTop, pStroke);
+        c.drawLine(bx2, yTop, ax1, yTop, pStroke);
+        c.drawLine(ax2, yTop, W, yTop, pStroke);
         pStroke.setStrokeCap(Paint.Cap.BUTT);
 
         drawDoor(c, axis + lv.doorU * halfW, lv.doorHalf * halfW, colA, lv);
         drawDoor(c, axis - lv.doorU * halfW, lv.doorHalf * halfW, colB, lv);
 
+        drawChase(c);
         drawObs(c, lv.a, 1f);
         drawObs(c, lv.b, -1f);
+        drawPickups(c, lv);
 
-        // trail
         for (int i = 0; i < trN; i++) {
             int k = (trI - 1 - i + TRAIL * 2) % TRAIL;
             float a = (1f - i / (float) trN) * 0.30f;
@@ -732,7 +810,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     }
 
     private void drawDoor(Canvas c, float x, float halfPx, int col, Levels.Lv lv) {
-        float y0 = sim.topPad;
+        float y0 = sim.yOf(Levels.LVH);
         float h = sim.fieldH * 0.13f;
         boolean near = Math.abs(sim.u - lv.doorU) <= lv.doorHalf;
         int base = near ? 0x8A : 0x40;
@@ -754,11 +832,32 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private void drawObs(Canvas c, Levels.Ob[] arr, float side) {
         for (int i = 0; i < arr.length; i++) {
             Levels.Ob o = arr[i];
+            if (o.kind == 6) continue;                        // rising floor drawn once, in drawChase
+            if (o.kind == 5 && sim.hasKey) continue;          // barrier opens once the key is taken
             float ou = o.u, ov = o.v;
             boolean open = false;
             if (o.kind == 1) ou += o.amp * (float) Math.sin(6.2831853 * sim.time / o.period + o.phase);
             else if (o.kind == 2) ov += o.amp * (float) Math.sin(6.2831853 * sim.time / o.period + o.phase);
             else if (o.kind == 3) open = (float) Math.sin(6.2831853 * sim.time / o.period + o.phase) <= 0.30f;
+
+            if (o.kind == 4) {
+                float th = o.phase + 6.2831853f * sim.time / o.period;
+                float bl = o.w * sim.halfW, th2 = o.h * sim.halfW;
+                int id = c.save();
+                if (side < 0) { c.translate(axis, 0); c.scale(-1f, 1f); c.translate(-axis, 0); }
+                c.translate(axis + ou * sim.halfW, sim.yOf(ov));
+                c.rotate((float) Math.toDegrees(th));
+                rTmp.set(0, -th2 * 0.5f, bl, th2 * 0.5f);
+                pFill.setColor(0xFF1B2230);
+                c.drawRoundRect(rTmp, th2 * 0.5f, th2 * 0.5f, pFill);
+                pStroke.setColor(0xFF3B4A63);
+                c.drawRoundRect(rTmp, th2 * 0.5f, th2 * 0.5f, pStroke);
+                pFill.setColor(0xFF3B4A63);
+                c.drawCircle(0f, 0f, th2 * 0.9f, pFill);
+                c.restoreToCount(id);
+                continue;
+            }
+
             float cxp = axis + side * ou * sim.halfW;
             float cyp = sim.yOf(ov);
             float hw = o.w * sim.halfW * 0.5f;
@@ -769,11 +868,76 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
                 pStroke.setColor(0x30FF6FA5); pStroke.setStrokeWidth(2f);
                 c.drawRoundRect(rTmp, rad, rad, pStroke);
                 pStroke.setStrokeWidth(3f);
+            } else if (o.kind == 5) {
+                pFill.setColor(0x33FFC94A);
+                c.drawRoundRect(rTmp, rad, rad, pFill);
+                pStroke.setColor(0xFFFFC94A);
+                pStroke.setStrokeWidth(3.5f);
+                c.drawRoundRect(rTmp, rad, rad, pStroke);
+                pStroke.setStrokeWidth(3f);
             } else {
                 pFill.setColor(0xFF1B2230);
                 c.drawRoundRect(rTmp, rad, rad, pFill);
                 pStroke.setColor(0xFF3B4A63);
                 c.drawRoundRect(rTmp, rad, rad, pStroke);
+            }
+        }
+    }
+
+    /** Rising floor: a hot band that never stops, drawn once across the whole width. */
+    private void drawChase(Canvas c) {
+        float y = sim.yOf(sim.chaseV);
+        if (y < sim.topPad - 40f || y > H + 40f) return;
+        float band = sim.fieldH * 0.16f;
+        pFill.setColor(0x33FF3D5A);
+        c.drawRect(0, y - band, W, y, pFill);
+        pFill.setColor(0x66FF3D5A);
+        c.drawRect(0, y - band * 0.35f, W, y, pFill);
+        pStroke.setColor(0xFFFF3D5A);
+        pStroke.setStrokeWidth(5f);
+        c.drawLine(0, y, W, y, pStroke);
+        pStroke.setStrokeWidth(3f);
+    }
+
+    /** Key and shards: the key opens the gold barrier, shards are the risky collectible. */
+    private void drawPickups(Canvas c, Levels.Lv lv) {
+        float r = sim.r * 0.95f;
+        if (lv.hasKey() && !sim.hasKey) {
+            for (int side = 1; side >= -1; side -= 2) {
+                float x = axis + side * lv.keyU * sim.halfW, y = sim.yOf(lv.keyV);
+                if (y < sim.topPad - 40f || y > H + 40f) continue;
+                float pulse = 1f + 0.08f * (float) Math.sin(sim.time * 5.0);
+                pFill.setColor(0x33FFC94A);
+                c.drawCircle(x, y, r * 1.9f * pulse, pFill);
+                pStroke.setColor(GOLD);
+                pStroke.setStrokeWidth(4f);
+                c.drawCircle(x - r * 0.35f, y, r * 0.62f, pStroke);
+                c.drawLine(x + r * 0.2f, y, x + r * 1.15f, y, pStroke);
+                c.drawLine(x + r * 1.15f, y, x + r * 1.15f, y + r * 0.5f, pStroke);
+                c.drawLine(x + r * 0.72f, y, x + r * 0.72f, y + r * 0.38f, pStroke);
+                pStroke.setStrokeWidth(3f);
+            }
+        }
+        for (int i = 0; i < lv.shU.length; i++) {
+            if ((sim.shardMask & (1 << i)) != 0) continue;
+            for (int side = 1; side >= -1; side -= 2) {
+                float x = axis + side * lv.shU[i] * sim.halfW, y = sim.yOf(lv.shV[i]);
+                if (y < sim.topPad - 40f || y > H + 40f) continue;
+                float pulse = 1f + 0.12f * (float) Math.sin(sim.time * 6.0 + i);
+                pFill.setColor(0x22FFFFFF);
+                c.drawCircle(x, y, r * 1.7f * pulse, pFill);
+                pPath.reset();
+                pPath.moveTo(x, y - r * 0.75f);
+                pPath.lineTo(x + r * 0.62f, y);
+                pPath.lineTo(x, y + r * 0.75f);
+                pPath.lineTo(x - r * 0.62f, y);
+                pPath.close();
+                pFill.setColor(0xE6EAF6FF);
+                c.drawPath(pPath, pFill);
+                pStroke.setColor(0xFF7FD8FF);
+                pStroke.setStrokeWidth(2.5f);
+                c.drawPath(pPath, pStroke);
+                pStroke.setStrokeWidth(3f);
             }
         }
     }
@@ -788,19 +952,62 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
 
     private void drawClear(Canvas c) {
         dim(c);
-        text(c, "أحسنت", axis, H * 0.335f, W * 0.085f, TXT, Paint.Align.CENTER);
-        text(c, "المستوى " + ar(sim.level + 1) + " من " + ar(Levels.ALL.length), axis, H * 0.395f, W * 0.040f, TXT_DIM, Paint.Align.CENTER);
-        if (clearNote != null) {
-            text(c, clearNote, axis, H * 0.460f, W * 0.044f, colA, Paint.Align.CENTER);
+        text(c, "أحسنت", axis, H * 0.320f, W * 0.085f, TXT, Paint.Align.CENTER);
+        text(c, "المستوى " + ar(sim.level + 1) + " من " + ar(Levels.ALL.length), axis, H * 0.378f, W * 0.040f, TXT_DIM, Paint.Align.CENTER);
+
+        if (taMode) {
+            text(c, "وقتك " + fmt(clearTime) + " ث", axis, H * 0.440f, W * 0.052f, colA, Paint.Align.CENTER);
+            if (clearBest) text(c, "أفضل وقت جديد", axis, H * 0.487f, W * 0.036f, GOLD, Paint.Align.CENTER);
+            else text(c, "أفضل " + fmt(prog.best[sim.level]) + " ث", axis, H * 0.487f, W * 0.036f, TXT_DIM, Paint.Align.CENTER);
+            int m = prog.medal(sim.level);
+            if (m > 0) star(c, axis, H * 0.530f, W * 0.030f, medalColor(m));
+        } else if (clearNote != null) {
+            text(c, clearNote, axis, H * 0.455f, W * 0.044f, colA, Paint.Align.CENTER);
         }
         button(c, bNext, "التالي", 0, 80);
         button(c, bToMenu, "القائمة", 1, 81);
     }
 
+    private void drawWorld(Canvas c) {
+        dim(c);
+        int w = Math.max(0, Math.min(Levels.WORLD_NAMES.length - 1, worldDone));
+        text(c, "خلصت العالم " + ar(w + 1), axis, H * 0.300f, W * 0.062f, TXT, Paint.Align.CENTER);
+        text(c, Levels.WORLD_NAMES[w], axis, H * 0.360f, W * 0.090f, colA, Paint.Align.CENTER);
+        int nw = w + 1;
+        if (nw < Levels.WORLD_NAMES.length) {
+            text(c, "التالي: " + Levels.WORLD_NAMES[nw], axis, H * 0.430f, W * 0.042f, TXT_DIM, Paint.Align.CENTER);
+            text(c, Levels.WORLD_NOTES[nw], axis, H * 0.475f, W * 0.036f, TXT_DIM, Paint.Align.CENTER);
+        } else {
+            text(c, "خلصت كل العوالم", axis, H * 0.430f, W * 0.042f, TXT_DIM, Paint.Align.CENTER);
+        }
+        button(c, bNext, "التالي", 0, 82);
+        button(c, bToMenu, "القائمة", 1, 83);
+    }
+
+    private void drawEnd(Canvas c) {
+        dim(c);
+        text(c, "خلصت توأم", axis, H * 0.270f, W * 0.090f, TXT, Paint.Align.CENTER);
+        text(c, "٥٠ مستوى و٥ عوالم", axis, H * 0.330f, W * 0.040f, TXT_DIM, Paint.Align.CENTER);
+
+        int gold = prog.medals(3), silver = prog.medals(2), any = prog.medals(1);
+        float y = H * 0.400f;
+        star(c, axis - W * 0.20f, y, W * 0.026f, GOLD);
+        text(c, ar(gold), axis - W * 0.20f, y + H * 0.055f, W * 0.050f, TXT, Paint.Align.CENTER);
+        star(c, axis, y, W * 0.026f, SILVER);
+        text(c, ar(silver), axis, y + H * 0.055f, W * 0.050f, TXT, Paint.Align.CENTER);
+        star(c, axis + W * 0.20f, y, W * 0.026f, BRONZE);
+        text(c, ar(any), axis + W * 0.20f, y + H * 0.055f, W * 0.050f, TXT, Paint.Align.CENTER);
+
+        text(c, "المراحل المكتملة " + ar(prog.clearedCount()) + " من " + ar(Levels.ALL.length),
+                axis, H * 0.510f, W * 0.036f, TXT_DIM, Paint.Align.CENTER);
+        button(c, bNext, "القائمة", 0, 84);
+        text(c, "تقدر تعيد أي مستوى ضد الساعة", axis, H * 0.700f, W * 0.032f, TXT_DIM, Paint.Align.CENTER);
+    }
+
     private void drawReset(Canvas c) {
         dim(c);
         text(c, "تصفير كل التقدم؟", axis, H * 0.430f, W * 0.055f, TXT, Paint.Align.CENTER);
-        text(c, "رح تخسر كل المراحل المفتوحة", axis, H * 0.478f, W * 0.034f, TXT_DIM, Paint.Align.CENTER);
+        text(c, "رح تخسر المراحل والأوقات والميداليات", axis, H * 0.478f, W * 0.034f, TXT_DIM, Paint.Align.CENTER);
         button(c, bYes, "نعم، صفّر", 3, 90);
         button(c, bNo, "إلغاء", 1, 91);
     }

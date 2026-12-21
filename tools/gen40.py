@@ -11,16 +11,32 @@ def pos(o,t):
     if o['kind']=='v': v+=o['amp']*math.sin(2*math.pi*t/o['per']+o['ph'])
     return u,v
 
+def angle(o,t):
+    return o['ph']+2*math.pi*t/o['per']
+
 def field(obs,t):
     F=np.full(UU.shape,1e9)
     for o in obs:
         if o['kind']=='b' and math.sin(2*math.pi*t/o['per']+o['ph'])<=0.30: continue
         ou,ov=pos(o,t)
-        dx=np.abs(UU-ou)*halfW-o['w']*halfW/2
-        dy=np.abs(VV-ov)*fieldH-o['h']*fieldH/2
-        d=np.hypot(np.maximum(dx,0),np.maximum(dy,0))
-        inside=(dx<0)&(dy<0)
-        d=np.where(inside,-np.minimum(-dx,-dy),d)
+        if o['kind']=='r':
+            th=angle(o,t); cs,sn=math.cos(th),math.sin(th)
+            ddx=(UU-ou)*halfW; ddy=(VV-ov)*fieldH
+            lx=ddx*cs+ddy*sn; ly=-ddx*sn+ddy*cs
+            bl=o['w']*halfW; hh=o['h']*halfW/2
+            ex=np.maximum(np.maximum(-lx,lx-bl),0.0)
+            ey=np.maximum(np.abs(ly)-hh,0.0)
+            d=np.hypot(ex,ey)
+            inside=(lx>0)&(lx<bl)&(np.abs(ly)<hh)
+            d=np.where(inside,-np.minimum(np.minimum(lx,bl-lx),hh-np.abs(ly)),d)
+            F=np.minimum(F,d)
+            continue
+        else:
+            ex=np.abs(UU-ou)*halfW-o['w']*halfW/2
+            ey=np.abs(VV-ov)*fieldH-o['h']*fieldH/2
+        d=np.hypot(np.maximum(ex,0),np.maximum(ey,0))
+        inside=(ex<0)&(ey<0)
+        d=np.where(inside,-np.minimum(-ex,-ey),d)
         F=np.minimum(F,d)
     return F
 
@@ -52,7 +68,7 @@ def bottleneck(level, phases):
     worst.sort()
     return worst[-1], worst[len(worst)//2], worst[0]
 
-def timed_ok(level, dt=0.05, NT=300, dwell=4):
+def timed_ok(level, dt=0.05, NT=300, dwell=4, maxu=1.8, maxv=1.2):
     obs=level['obs']
     free=[]
     for t in range(NT+dwell):
@@ -66,11 +82,11 @@ def timed_ok(level, dt=0.05, NT=300, dwell=4):
     gm=np.zeros(usable[0].shape,bool)
     for i in range(gm.shape[0]):
         if abs(UG[i]-level['doorU'])<=level['doorHalf']: gm[i,-1]=True; gm[i,-2]=True
-    du=int(round(1.8*dt/0.01)); dv=int(round(1.2*dt/0.01))
+    du=max(1,int(round(maxu*dt/0.01))); dv=max(1,int(round(maxv*dt/0.01)))
     Rm=np.zeros(usable[0].shape,bool); Rm[50,6]=True
-    if not usable[0][50,6]: return False
+    if not usable[0][50,6]: return None
     for t in range(NT):
-        if (Rm & gm).any(): return True
+        if (Rm & gm).any(): return round((t+1)*dt,2)
         if t+1>=NT: break
         D=Rm.copy()
         for a in range(1,du+1):
@@ -79,8 +95,8 @@ def timed_ok(level, dt=0.05, NT=300, dwell=4):
         for b in range(1,dv+1):
             D[:,b:] |= R2[:,:-b]; D[:,:-b] |= R2[:,b:]
         Rm = D & usable[t+1]
-        if not Rm.any(): return False
-    return (Rm & gm).any()
+        if not Rm.any(): return None
+    return round((NT+1)*dt,2) if (Rm & gm).any() else None
 
 def phases_for(obs):
     ph=[0.0]
@@ -91,7 +107,7 @@ def phases_for(obs):
 def ob(u,v,w,h,kind='s',amp=0.0,per=1.0,ph=0.0,side='A'):
     return dict(u=u,v=v,w=w,h=h,kind=kind,amp=amp,per=per,ph=ph,side=side)
 
-def make(ch, target_w, nbands, rng, allow_movers, allow_gates, allow_sweep):
+def make(ch, target_w, nbands, rng, allow_movers, allow_gates, allow_sweep, allow_spin=False):
     obs=[]; bands=[]
     v=0.20; prev=0.5
     for k in range(nbands):
@@ -123,6 +139,14 @@ def make(ch, target_w, nbands, rng, allow_movers, allow_gates, allow_sweep):
         bandv=0.20+(0.07+0.12)*2+0.12
         sw=rng.uniform(0.12,0.18)
         obs.append(ob(rng.uniform(0.3,0.7), bandv, sw, 0.05, 'u', rng.uniform(0.16,0.22), rng.uniform(1.8,2.4), rng.uniform(0,6.28), side=rng.choice(['A','B'])))
+    if allow_spin and len(bands)>=3:
+        for k in (1, len(bands)-1):
+            if k>=len(bands): continue
+            lo,hi=bands[k]
+            bandv=min(0.72, 0.20+(0.07+0.12)*k+0.09)
+            pivot=lo-0.02 if k%2 else hi+0.02
+            obs.append(ob(min(0.95,max(0.05,pivot)), bandv, rng.uniform(0.42,0.60), 0.045, 'r', 0.0,
+                          rng.uniform(2.2,3.4), rng.uniform(0,6.28), side=rng.choice(['A','B'])))
     if allow_gates and len(bands)>=3:
         gv=0.20+(0.07+0.12)*1+0.10
         gp=rng.uniform(2.2,3.2); gph=rng.uniform(0,6.28)
@@ -139,26 +163,29 @@ def make(ch, target_w, nbands, rng, allow_movers, allow_gates, allow_sweep):
 def build():
     rng=random.Random(20261220)
     out=[]
-    for ch in range(4):
+    for ch in range(5):
         for k in range(10):
             li=ch*10+k
-            frac=li/39.0
+            frac=li/49.0
             target=0.36-0.19*frac           # window width 0.36 -> 0.17
             nbands=2+int(round(4.6*frac))   # 2 -> 7
             best=None
             for attempt in range(140):
-                lv=make(ch,target,nbands,rng, allow_movers=(ch>=1), allow_gates=(ch>=2), allow_sweep=(ch>=3))
+                lv=make(ch,target,nbands,rng, allow_movers=(ch>=1), allow_gates=(ch>=2), allow_sweep=(ch>=3), allow_spin=(ch>=4))
                 b,med,worst=bottleneck(lv, phases_for(lv['obs']))
-                want=96-46*frac
-                if b>=48 and med>=42 and abs(b-want)<12 and timed_ok(lv):
+                want=96-46*min(1.0,frac*49/39.0)
+                ft=timed_ok(lv)
+                if b>=48 and med>=42 and abs(b-want)<12 and ft:
                     best=(lv,b,med,worst); break
-                if b>=48 and med>=42 and (best is None or abs(b-want)<abs(best[1]-want)) and timed_ok(lv):
+                if b>=48 and med>=42 and (best is None or abs(b-want)<abs(best[1]-want)) and ft:
                     best=(lv,b,med,worst)
             if best is None:
                 print("FAILED to build level",li+1); return None
             lv,b,med,worst=best
+            par=timed_ok(lv, maxu=1.4, maxv=0.9)
+            lv['par']=float(par if par else 8.0)
             out.append(lv)
-            print(f"L{li+1:2d} ch{ch+1} bands={nbands} best={b:5.1f} med={med:5.1f} worst={worst:5.1f} want={95-57*frac:5.1f}")
+            print(f"L{li+1:2d} ch{ch+1} bands={nbands} best={b:5.1f} med={med:5.1f} par={lv['par']:5.2f}")
     return out
 
 levels=build()
