@@ -93,9 +93,9 @@ final class Design {
         float gap = size * 0.10f;
         float total = wa + ws + wb + gap * 2f;
         float left = cx - total * 0.5f;
-        g.text(a, left + wa, cy + size * 0.355f, size, color, Gfx.LEFT, bold);
-        g.text("/", left + wa + gap, cy + size * 0.355f, size, color, Gfx.LEFT, bold);
-        g.text(b, left + wa + gap + ws + gap, cy + size * 0.355f, size, color, Gfx.LEFT, bold);
+        g.text(b, left, cy + size * 0.355f, size, color, Gfx.LEFT, bold);
+        g.text("/", left + wb + gap, cy + size * 0.355f, size, color, Gfx.LEFT, bold);
+        g.text(a, left + wb + gap + ws + gap, cy + size * 0.355f, size, color, Gfx.LEFT, bold);
     }
 
     static void mid(Gfx g, String s, float cx, float cy, float size, int color, boolean bold) {
