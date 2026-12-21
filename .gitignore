@@ -4,3 +4,5 @@ keys/
 *.zip
 *.pem
 *.pk8
+__pycache__/
+*.pyc

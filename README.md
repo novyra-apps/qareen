@@ -75,7 +75,12 @@ aapt2 compile/link -> ecj -> d8 -> zipalign -> apksigner. The signing key is not
 ## Tests
 
 ```
-./tools/test.sh          # or: compile app/src + test/*.java with ecj, then run TestAll
+SRC=$(find app/src -name '*.java' ! -name 'GameView.java' ! -name 'MainActivity.java' \
+      ! -name 'Sfx.java' ! -name 'Prefs.java' ! -name 'AndroidGfx.java')
+java -jar $ECJ -source 8 -target 8 -encoding UTF-8 -d out/classes $SRC \
+     test/DesktopGfx.java test/Shots.java test/TestAll.java
+java -cp out/classes app.novyra.tawam.TestAll          # the suite
+java -Djava.awt.headless=true -cp out/classes app.novyra.tawam.Shots out/shots   # PNGs of every screen
 ```
 
 - `TestAll`: layout bounds/overlaps for all 13 screen states, the whole tap flow (home -> map ->
