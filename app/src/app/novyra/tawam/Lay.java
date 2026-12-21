@@ -1,0 +1,166 @@
+package app.novyra.tawam;
+
+/** Geometry for the active screen. Renderer draws from these rects and the app hit-tests the same ones,
+ *  so a button can never be drawn somewhere it is not tappable. */
+final class Lay {
+
+    static final int N = Hot.CHAL0 + 8;
+    final float[][] r = new float[N][];
+    final float[][] base = new float[N][];
+    final float[][] ov = new float[N][];
+    private float[][] tgt = base;
+    int W = 1080, H = 2340, screen = Ui.HOME, overlay = Ui.OV_NONE, world = 0;
+
+    void build(Ui ui, int w, int h) {
+        W = w; H = h; screen = ui.screen; overlay = ui.overlay; world = ui.world;
+        for (int i = 0; i < N; i++) { base[i] = null; ov[i] = null; r[i] = null; }
+
+        // the screen underneath is always laid out, so it can still be drawn under a sheet
+        tgt = base;
+        if (screen == Ui.HOME) home();
+        else if (screen == Ui.MAP) map();
+        else if (screen == Ui.CHAL) challenges();
+        else if (screen == Ui.SET) settings();
+        else if (screen == Ui.HELP) help();
+        else if (screen == Ui.PLAY) play();
+
+        tgt = ov;
+        if (overlay == Ui.OV_INFO) { info(); merge(); return; }
+        if (overlay == Ui.OV_PAUSE) pause();
+        else if (overlay == Ui.OV_CLEAR) clear();
+        else if (overlay == Ui.OV_WORLD) worldCard();
+        else if (overlay == Ui.OV_END) endCard();
+        else if (overlay == Ui.OV_RESET) resetCard();
+        else if (overlay == Ui.OV_STUCK) stuck();
+        merge();
+    }
+
+    private void merge() {
+        for (int i = 0; i < N; i++) r[i] = ov[i] != null ? ov[i] : base[i];
+    }
+
+    float[] at(int id) { return id >= 0 && id < r.length ? r[id] : null; }
+
+    void put(int id, float l, float t, float rr, float b) { tgt[id] = new float[]{l, t, rr, b}; }
+
+    int hit(float x, float y) {
+        float[][] src = overlay == Ui.OV_NONE ? base : ov;
+        for (int i = 1; i < src.length; i++) {
+            float[] q = src[i];
+            if (q == null) continue;
+            if (x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3]) return i;
+        }
+        return Hot.NONE;
+    }
+
+    private float m() { return W * 0.06f; }
+
+    private void back() {
+        float s = W * 0.115f, top = H * 0.028f;
+        put(Hot.BACK, W - m() - s, top, W - m(), top + s);
+    }
+
+    private void home() {
+        float mg = m();
+        put(Hot.HERO, mg, H * 0.205f, W - mg, H * 0.335f);
+        float tw = (W - 2 * mg - W * 0.045f) / 2f, th = H * 0.108f;
+        float y0 = H * 0.360f;
+        put(Hot.TILE_MAP, mg, y0, mg + tw, y0 + th);
+        put(Hot.TILE_CHAL, mg + tw + W * 0.045f, y0, W - mg, y0 + th);
+        put(Hot.TILE_SET, mg, y0 + th + H * 0.020f, mg + tw, y0 + 2 * th + H * 0.020f);
+        put(Hot.TILE_HELP, mg + tw + W * 0.045f, y0 + th + H * 0.020f, W - mg, y0 + 2 * th + H * 0.020f);
+        put(Hot.DAILY, mg, H * 0.628f, W - mg, H * 0.700f);
+    }
+
+    private void map() {
+        back();
+        float cw = (W - 2 * m() - 4 * W * 0.018f) / 5f;
+        for (int i = 0; i < 5; i++) {
+            float x = m() + i * (cw + W * 0.018f);
+            put(Hot.WORLD0 + i, x, H * 0.118f, x + cw, H * 0.168f);
+        }
+        float y0 = H * 0.283f, step = H * 0.0625f, rad = W * 0.060f;
+        for (int i = 0; i < 10; i++) {
+            float cx = (i % 2 == 0) ? W * 0.315f : W * 0.685f;
+            float cy = y0 + i * step;
+            put(Hot.NODE0 + i, cx - rad, cy - rad, cx + rad, cy + rad);
+        }
+    }
+
+    private void challenges() {
+        back();
+        float mg = m(), h = H * 0.145f;
+        for (int i = 0; i < 4; i++) {
+            float y = H * 0.172f + i * (h + H * 0.019f);
+            put(Hot.CHAL0 + i, mg, y, W - mg, y + h);
+        }
+    }
+
+    private void settings() {
+        back();
+        float mg = m();
+        put(Hot.SOUND, W - mg - W * 0.22f, H * 0.168f, W - mg, H * 0.218f);
+        put(Hot.HAPTICS, W - mg - W * 0.22f, H * 0.238f, W - mg, H * 0.288f);
+        float sw = (W - 2 * mg - 3 * W * 0.022f) / 4f, sh = H * 0.088f;
+        for (int i = 0; i < 7; i++) {
+            int cx = i % 4, cy = i / 4;
+            float x = mg + cx * (sw + W * 0.022f);
+            float y = H * 0.392f + cy * (sh + H * 0.026f);
+            put(Hot.THEME0 + i, x, y, x + sw, y + sh);
+        }
+        put(Hot.RESET, mg, H * 0.665f, W - mg, H * 0.720f);
+        put(Hot.ABOUT, mg, H * 0.735f, W - mg, H * 0.790f);
+    }
+
+    private void help() {
+        back();
+        put(Hot.START, m(), H * 0.845f, W - m(), H * 0.910f);
+    }
+
+    private void play() {
+        float s = W * 0.135f;
+        put(Hot.PAUSE, W - m() - s, H * 0.016f, W - m(), H * 0.016f + s);
+    }
+
+    private void info() {
+        float mg = m();
+        put(Hot.START, mg, H * 0.735f, W - mg, H * 0.800f);
+        put(Hot.CLOSE, mg + W * 0.030f, H * 0.292f, mg + W * 0.030f + W * 0.105f, H * 0.292f + W * 0.105f);
+    }
+
+    private void pause() {
+        float mg = W * 0.10f, w = W - 2 * mg;
+        put(Hot.RESUME, mg, H * 0.395f, W - mg, H * 0.462f);
+        put(Hot.RESTART, mg, H * 0.478f, W - mg, H * 0.545f);
+        put(Hot.MAP_BTN, mg, H * 0.561f, W - mg, H * 0.628f);
+    }
+
+    private void clear() {
+        float mg = W * 0.09f, w = W - 2 * mg;
+        put(Hot.NEXT, mg, H * 0.735f, W - mg, H * 0.800f);
+        put(Hot.RETRY, mg, H * 0.812f, mg + (w - W * 0.03f) / 2f, H * 0.872f);
+        put(Hot.MAP_BTN, mg + (w + W * 0.03f) / 2f, H * 0.812f, W - mg, H * 0.872f);
+    }
+
+    private void worldCard() {
+        float mg = W * 0.10f;
+        put(Hot.NEXT, mg, H * 0.700f, W - mg, H * 0.765f);
+        put(Hot.MAP_BTN, mg, H * 0.777f, W - mg, H * 0.842f);
+    }
+
+    private void endCard() {
+        float mg = W * 0.10f;
+        put(Hot.MAP_BTN, mg, H * 0.700f, W - mg, H * 0.765f);
+    }
+
+    private void resetCard() {
+        put(Hot.RESET_YES, W * 0.09f, H * 0.545f, W * 0.47f, H * 0.612f);
+        put(Hot.RESET_NO, W * 0.53f, H * 0.545f, W * 0.91f, H * 0.612f);
+    }
+
+    private void stuck() {
+        float mg = W * 0.09f;
+        put(Hot.RETRY, mg, H * 0.520f, W - mg, H * 0.585f);
+        put(Hot.MAP_BTN, mg, H * 0.597f, W - mg, H * 0.662f);
+    }
+}

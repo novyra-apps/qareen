@@ -4,55 +4,62 @@ Portrait one-thumb arcade game. Your finger moves the cyan character; the magent
 across the centre line, so dragging right sends one right and the other left. Every level is built
 so a move that saves one can kill the other. Both must reach their own door at the top.
 
-- Package: `app.novyra.tawam` · versionName 0.2 · minSdk 24 · targetSdk 34 · portrait
-- No ads, no purchases, no analytics, no network, no permissions except `VIBRATE`
-- Everything drawn with Canvas, no assets or libraries; 60 fps SurfaceView renderer
+- Package `app.novyra.tawam` · versionName **1.0** · versionCode **10** · minSdk 24 · targetSdk 34 · portrait
+- No ads, no purchases, no network, no analytics. Only permission: `VIBRATE`. Free assets only.
+- Everything is drawn with Canvas (no images, no libraries) at 60 fps on a SurfaceView.
+- Arabic UI, right-to-left.
 
-## Content
+## What is in 1.0
 
-- 40 levels in 4 worlds of 10. World 1 static walls, world 2 moving bars, world 3 blinking gates,
-  world 4 everything at once. A world unlocks when the previous one is finished.
-- 6 colour themes; a new one unlocks every few levels (5, 10, 20, 30, 40 clears).
-- Menus: home (continue / levels / settings), level select with world tabs and locks, settings
-  (sound, haptics, theme, reset progress), in-game pause, level-clear card with unlock notes.
-- Progress saved locally (SharedPreferences): cleared levels, theme, sound and haptics.
+- **50 levels in 5 worlds**, three screens tall, camera follows the pair. Every row is a wall with two
+  mirrored openings that swap sides row to row; hazards (patrol bars, blinking walls, spinners) sit
+  between rows; a key opens the gold barrier; 3 shards per level; a rising floor chases you.
+- **Three missions per level**, shown before you start and marked after: collect all 3 shards, finish
+  under the time goal, clear it without dying. Missions give stars (0-3); themes unlock with stars.
+- **Screens**: home (continue card, world progress, daily challenge teaser), world map with a 10-node
+  path per world, level briefing, play HUD with live mission ticks, pause, result card, world-complete
+  and game-complete cards, settings, how-to-play, reset confirmation, "stuck?" card after 4 deaths.
+- **Daily and weekly challenges**: three per day plus one weekly, deterministic per date, reusing
+  existing levels with one twist (fast hazards, mirrored controls, faster floor, no floor). They never
+  touch campaign progress.
+- Sound (8 generated effects) and haptics, both switchable.
 
-## How it plays
+## Architecture
 
-Hold and drag anywhere. Vertical movement is shared, horizontal is mirrored. Touching an obstacle
-kills both; the level restarts from the bottom in 0.15 s with no screen in between. Both characters
-must be inside the two coloured door slots at the top at the same time.
+| Layer | Files | Notes |
+|---|---|---|
+| Rules | `Sim`, `Levels`, `Goals`, `Missions`, `Challenge`, `Progress` | pure Java, no Android imports |
+| Flow | `App`, `Ui`, `Lay`, `Hot` | screens, taps, save file, run results |
+| Drawing | `Gfx` (interface), `Design`, `Renderer`, `Sheets`, `Field`, `Fx` | one visual system, one renderer |
+| Android | `GameView`, `AndroidGfx`, `MainActivity`, `Sfx`, `Prefs` | render thread, touch, sound, vibration |
+| Off-device | `test/DesktopGfx`, `test/Shots`, `test/TestAll` | Java2D renderer for PNG previews + the suite |
 
-Internally a level is a half-space `(u, v)` in `[0,1]²` where `u` is distance from the mirror line.
-The player steers one point; obstacle set `A` is drawn in the right half, set `B` in the left half,
-mirrored. Collision maths is then identical for both characters.
+`Lay` places every button once; `Renderer` draws from those same rects and `App` hit-tests them, so a
+button can never be drawn where it is not tappable. `Gfx` has two implementations: Android Canvas and
+Java2D, which is how every screen is rendered to PNG and inspected without a phone.
 
 ## Build
 
-Needs a JDK 11+, Android build-tools 34, `android.jar` for API 34 and the Eclipse compiler
-(`ecj.jar`); no Gradle, no AndroidX, no `javac` required.
+Needs JDK 11+, Android build-tools 34, `android.jar` (API 34), and the Eclipse compiler `ecj.jar`.
+No Gradle, no AndroidX.
 
 ```
-./build.sh    # aapt2 compile/link -> ecj -> d8 -> zipalign -> apksigner
+BT=/path/to/build-tools/34.0.0 AJ=/path/to/android-34/android.jar ECJ=/path/to/ecj.jar \
+PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
 ```
 
-`build.sh` expects `BT`, `AJ`, `ECJ` and `keys/tawam.pk8` + `keys/tawam.cert.pem` (the signing key
-is not in this repo; a backup lives in the Drive folder next to the APKs).
+aapt2 compile/link -> ecj -> d8 -> zipalign -> apksigner. The signing key is not in this repo.
 
-## Levels and tests
-
-`tools/gen40.py` generates the 40 levels and validates each one: it builds a clearance field, runs a
-maximin path search at several phases of every moving obstacle, and runs a time-aware reachability
-search (15 s horizon, speed limit 1.8 u/s horizontal and 1.2 u/s vertical, 0.2 s dwell) from the
-start to the door. Only levels that pass are written out; `tools/genjava40.py` emits `Levels.java`.
-
-`test/Test.java` is a plain-JVM harness over the shipped `Sim`, `Levels` and `Progress`:
+## Tests
 
 ```
-java -cp build/classes:build/testclasses app.novyra.tawam.Test
+./tools/test.sh          # or: compile app/src + test/*.java with ecj, then run TestAll
 ```
 
-It checks that every level has a timed route replayed through the real simulation, that collision,
-death, retry (0.167 s), clear and advance behave, that the unlock chain and save round-trip are
-correct, and it reports how many levels a scripted follower clears (34 of 40; the rest are
-gate-timing misses of the blind follower, not of the geometry).
+- `TestAll`: layout bounds/overlaps for all 13 screen states, the whole tap flow (home -> map ->
+  briefing -> play -> pause -> result -> world card -> ending), settings/theme/reset, save and resume
+  across a restart (including a corrupt save), challenge determinism and modifiers, mirror touch
+  mapping, and for every level a timed BFS route plus a playthrough driven through `App.down/move`.
+- `Shots`: renders all 15 screen states to PNG through the same `Renderer` the phone uses.
+
+Levels come from `tools/levels50.json`; `Goals.java` holds the per-level time goal.

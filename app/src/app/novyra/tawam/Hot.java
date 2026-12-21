@@ -1,0 +1,23 @@
+package app.novyra.tawam;
+
+/** Every tappable thing has an id; layout places it, the renderer draws it, the app reacts to it. */
+final class Hot {
+    static final int NONE = 0;
+
+    static final int HERO = 1, TILE_MAP = 2, TILE_CHAL = 3, TILE_SET = 4, TILE_HELP = 5, DAILY = 6;
+
+    static final int BACK = 10, PAUSE = 11, RESUME = 12, RESTART = 13, MENU = 14, NEXT = 15, MAP_BTN = 16, RETRY = 17;
+
+    static final int WORLD0 = 20;      // +0..4 world chips
+    static final int NODE0 = 30;       // +0..9 level nodes
+
+    static final int START = 40, CLOSE = 41;
+
+    static final int SOUND = 50, HAPTICS = 51;
+    static final int THEME0 = 60;      // +0..6 theme swatches
+    static final int RESET = 70, RESET_YES = 71, RESET_NO = 72, ABOUT = 73;
+
+    static final int CHAL0 = 80;       // +0..2 daily, +3 weekly
+
+    private Hot() { }
+}

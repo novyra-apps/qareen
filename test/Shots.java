@@ -1,0 +1,132 @@
+package app.novyra.tawam;
+
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import javax.imageio.ImageIO;
+
+/** Renders every screen to a PNG so the layout and the look can be inspected without a phone. */
+public class Shots {
+
+    static final int W = 1080, H = 2340;
+    static String dir = "out/shots";
+
+    public static void main(String[] args) throws Exception {
+        if (args.length > 0) dir = args[0];
+        new File(dir).mkdirs();
+
+        App app = new App();
+        app.layout(W, H);
+
+        shot(app, "01-home-fresh");
+
+        // a player part-way through: world 1 finished, level 12 next
+        for (int i = 0; i < 11; i++) app.prog.markCleared(i);
+        for (int i = 0; i < 11; i++) {
+            app.prog.set(i, Missions.SHARDS);
+            if (i % 2 == 0) app.prog.set(i, Missions.NODEATH);
+            if (i % 3 != 0) app.prog.set(i, Missions.TIME);
+            app.prog.best[i] = 14f + i * 0.7f;
+            app.prog.shards[i] = 3;
+        }
+        app.prog.challengeStreak = 4;
+        app.prog.lastLevel = 11;
+        app.ui.world = 1;
+        app.ui.level = 11;
+        rebuild(app);
+        shot(app, "02-home-progress");
+
+        app.ui.screen = Ui.MAP;
+        app.ui.world = 1;
+        rebuild(app);
+        shot(app, "03-map");
+
+        app.ui.screen = Ui.MAP;
+        app.openInfo(11);
+        rebuild(app);
+        shot(app, "04-info");
+
+        // play: level 12 part way up
+        app.startLevel(11);
+        app.sim.u = 0.32f; app.sim.tu = 0.32f; app.sim.v = 1.15f; app.sim.tv = 1.15f;
+        app.sim.time = 9.4f;
+        app.sim.hasKey = true;
+        app.sim.shardMask = 1; app.sim.runShards = 1;
+        for (int i = 0; i < 10; i++) app.fx.push(app.sim.u, app.sim.v - i * 0.01f);
+        rebuild(app);
+        shot(app, "05-play");
+
+        app.ui.overlay = Ui.OV_PAUSE;
+        rebuild(app);
+        shot(app, "06-pause");
+
+        // result: two of three missions
+        app.ui.overlay = Ui.OV_NONE;
+        app.startLevel(11);
+        app.sim.time = 17.2f; app.sim.runShards = 3; app.sim.deaths = 1;
+        app.missionNow[0] = true; app.missionNow[1] = true; app.missionNow[2] = false;
+        app.clearTime = 17.2f; app.clearShards = 3; app.clearDeaths = 1;
+        app.clearAnim = 1f; app.newBest = true;
+        app.prog.best[11] = 17.2f;
+        app.ui.overlay = Ui.OV_CLEAR;
+        rebuild(app);
+        shot(app, "07-clear");
+
+        app.ui.overlay = Ui.OV_STUCK;
+        rebuild(app);
+        shot(app, "08-stuck");
+
+        app.ui.screen = Ui.CHAL;
+        app.ui.overlay = Ui.OV_NONE;
+        rebuild(app);
+        shot(app, "09-challenges");
+
+        app.ui.screen = Ui.SET;
+        rebuild(app);
+        shot(app, "10-settings");
+
+        app.ui.screen = Ui.HELP;
+        rebuild(app);
+        shot(app, "11-help");
+
+        app.ui.screen = Ui.PLAY;
+        app.sim.setLevel(19);
+        app.sim.time = 26f;
+        app.ui.overlay = Ui.OV_WORLD;
+        rebuild(app);
+        shot(app, "12-world");
+
+        for (int i = 0; i < 50; i++) app.prog.markCleared(i);
+        app.ui.overlay = Ui.OV_END;
+        rebuild(app);
+        shot(app, "13-end");
+
+        app.ui.overlay = Ui.OV_RESET;
+        app.ui.screen = Ui.SET;
+        rebuild(app);
+        shot(app, "14-reset");
+
+        // a challenge result that failed the goal
+        Challenge.C c = app.daily()[1];
+        app.ch = c;
+        app.challengeMode = true;
+        app.startLevel(c.level);
+        app.clearTime = 33f; app.clearShards = 1; app.challengeWon = false;
+        app.ui.overlay = Ui.OV_CLEAR;
+        rebuild(app);
+        shot(app, "15-challenge-fail");
+
+        System.out.println("wrote " + dir);
+    }
+
+    static void rebuild(App app) { app.lay.build(app.ui, W, H); }
+
+    static void shot(App app, String name) throws Exception {
+        BufferedImage img = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        Renderer.draw(new DesktopGfx(g), app);
+        g.dispose();
+        ImageIO.write(img, "png", new File(dir + "/" + name + ".png"));
+        System.out.println("  " + name);
+    }
+}

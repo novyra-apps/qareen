@@ -4,7 +4,7 @@ package app.novyra.tawam;
 final class Sim {
 
     static final int PLAY = 0, DIE = 1, CLEAR = 2;
-    static final int EV_NONE = 0, EV_DIE = 1, EV_CLEAR = 2;
+    static final int EV_NONE = 0, EV_DIE = 1, EV_CLEAR = 2, EV_SHARD = 3, EV_KEY = 4;
 
     static final float TAU = 0.034f;
     static final float SENS = 1.16f;
@@ -21,7 +21,11 @@ final class Sim {
     boolean hasKey = false;
     int shardMask = 0;          // bit i = shard i of this level taken on the current run
     float chaseV = -1f;         // world v of the rising floor
-    int shardsTaken = 0, shardTotal = 0;  // lifetime counters, reset per level
+    int runShards = 0, deaths = 0, shardTotal = 0;
+
+    // challenge modifiers (campaign leaves these at their defaults)
+    float hazardScale = 1f, chaseScale = 1f;
+    boolean mirror = false, shardsOff = false;
 
     void layout(int W, int H) {
         halfW = W * 0.5f;
@@ -33,6 +37,9 @@ final class Sim {
         vMin = rv; vMax = Levels.LVH - rv;
     }
 
+    /** Clock the hazards move on, so a challenge can speed them up without touching the run timer. */
+    float hz() { return time * hazardScale; }
+
     void step(float dt) {
         time += dt;
         event = EV_NONE;
@@ -43,20 +50,13 @@ final class Sim {
             clampPos();
             camV = Math.max(0f, Math.min(Levels.LVH - 1f, v - 0.55f));
             Levels.Lv lvl = Levels.ALL[level];
-            // rising floor: it never stops, so standing still is losing
-            chaseV = -0.30f + lvl.chase * (time - chaseStart);
+            chaseV = -0.30f + lvl.chase * chaseScale * (time - chaseStart);
             if (v < chaseV + (r / fieldH) * 1.2f) {
-                state = DIE; timer = DIE_TIME; event = EV_DIE;
-            } else if (pickups(lvl)) {
-                // collected something; keep playing
-            }
-            if (state == PLAY && hit()) {
-                state = DIE;
-                timer = DIE_TIME;
-                event = EV_DIE;
-            } else if (state == PLAY) {
-                Levels.Lv lv = Levels.ALL[level];
-                if (v > Levels.LVH * 0.972f && Math.abs(u - lv.doorU) <= lv.doorHalf) {
+                die();
+            } else {
+                pickups(lvl);
+                if (hit()) die();
+                else if (v > Levels.LVH * 0.972f && Math.abs(u - lvl.doorU) <= lvl.doorHalf) {
                     state = CLEAR;
                     timer = CLEAR_TIME;
                     event = EV_CLEAR;
@@ -67,11 +67,14 @@ final class Sim {
             if (timer <= 0f) respawn();
         } else if (state == CLEAR) {
             timer -= dt;
-            if (timer <= 0f) {
-                level = (level + 1) % Levels.ALL.length;
-                respawn();
-            }
         }
+    }
+
+    private void die() {
+        state = DIE;
+        timer = DIE_TIME;
+        event = EV_DIE;
+        deaths++;
     }
 
     void drag(float dxPx, float dyPx) {
@@ -98,24 +101,31 @@ final class Sim {
     float chaseStart = 0f;
     float camV = 0f;            // bottom edge of the visible screen, in level v units
 
-    /** Key and shard pickups for the current frame. Returns true when something was taken. */
-    private boolean pickups(Levels.Lv lv) {
-        boolean took = false;
+    /** Key and shard pickups for the current frame. */
+    private void pickups(Levels.Lv lv) {
         if (lv.hasKey() && !hasKey && Math.abs(u - lv.keyU) <= 0.06f && Math.abs(v - lv.keyV) <= 0.055f) {
-            hasKey = true; took = true;
+            hasKey = true;
+            event = EV_KEY;
         }
+        if (shardsOff) return;
         for (int i = 0; i < lv.shU.length; i++) {
             if ((shardMask & (1 << i)) != 0) continue;
             if (Math.abs(u - lv.shU[i]) <= 0.06f && Math.abs(v - lv.shV[i]) <= 0.055f) {
-                shardMask |= (1 << i); shardsTaken++; took = true;
+                shardMask |= (1 << i);
+                runShards++;
+                event = EV_SHARD;
             }
         }
-        return took;
     }
 
+    /** Fresh run on level i: timers, shards, key and counters all reset. */
     void setLevel(int i) {
         level = i;
         shardTotal = Levels.ALL[i].shU.length;
+        time = 0f;
+        chaseStart = 0f;
+        deaths = 0;
+        runShards = 0;
         respawn();
     }
 
@@ -140,9 +150,9 @@ final class Sim {
             if (o.kind == 5 && hasKey) continue;   // barrier opens once the key is taken
             if (o.kind == 6) continue;             // rising floor is handled by the chase check
             float ou = o.u, ov = o.v;
-            if (o.kind == 1) ou += o.amp * (float) Math.sin(6.2831853 * time / o.period + o.phase);
-            else if (o.kind == 2) ov += o.amp * (float) Math.sin(6.2831853 * time / o.period + o.phase);
-            else if (o.kind == 3 && (float) Math.sin(6.2831853 * time / o.period + o.phase) <= 0.30f) continue;
+            if (o.kind == 1) ou += o.amp * (float) Math.sin(6.2831853 * hz() / o.period + o.phase);
+            else if (o.kind == 2) ov += o.amp * (float) Math.sin(6.2831853 * hz() / o.period + o.phase);
+            else if (o.kind == 3 && (float) Math.sin(6.2831853 * hz() / o.period + o.phase) <= 0.30f) continue;
             if (hitsOne(ou, ov, o)) return true;
         }
         return false;
@@ -151,9 +161,7 @@ final class Sim {
     /** Circle (this character, radius r) against one box, in normalised half-space units. */
     boolean hitsOne(float ou, float ov, Levels.Ob o) {
         if (o.kind == 4) {
-            // spinning blade: a bar from the pivot along +x in its own frame, length o.w (u units),
-            // thickness o.h (u units). Mirroring the left half preserves distances, so one test covers both.
-            float th = o.phase + 6.2831853f * time / o.period;
+            float th = o.phase + 6.2831853f * hz() / o.period;
             float cs = (float) Math.cos(th), sn = (float) Math.sin(th);
             float dx = (u - ou) * halfW, dy = (v - ov) * fieldH;
             float lx = dx * cs + dy * sn;
@@ -179,7 +187,8 @@ final class Sim {
         s.u = u; s.v = v; s.tu = tu; s.tv = tv;
         s.level = level; s.state = state; s.timer = timer; s.time = time; s.event = event;
         s.hasKey = hasKey; s.shardMask = shardMask; s.chaseV = chaseV; s.chaseStart = chaseStart;
-        s.shardsTaken = shardsTaken; s.shardTotal = shardTotal; s.camV = camV;
+        s.runShards = runShards; s.deaths = deaths; s.shardTotal = shardTotal; s.camV = camV;
+        s.hazardScale = hazardScale; s.chaseScale = chaseScale; s.mirror = mirror; s.shardsOff = shardsOff;
         return s;
     }
 }

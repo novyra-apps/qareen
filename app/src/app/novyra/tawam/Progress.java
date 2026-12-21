@@ -1,114 +1,158 @@
 package app.novyra.tawam;
 
-/** Pure save/progression logic: no Android, so it can be tested on a plain JVM. */
+import java.util.HashSet;
+
+/** Everything the player keeps: cleared levels, missions, best times, shards, themes, challenge runs.
+ *  Pure Java with an explicit text form so save/resume can be tested off-device. */
 final class Progress {
 
-    static final int TOTAL = Levels.ALL.length;
-    static final int[] THEME_AT = {4, 9, 19, 29, 39, 49};   // clears needed to unlock themes 1..6
-    static final int THEMES = 7;
+    static final int M_SHARDS = 0, M_TIME = 1, M_NODEATH = 2;
 
-    long cleared = 0L;
-    float[] best = new float[TOTAL];      // best time attack run per level, 0 = none
+    long cleared;                      // bit i = level i finished at least once (50 levels needs a long)
+    final int[] mission = new int[Levels.ALL.length];   // 3 bits per level
+    final float[] best = new float[Levels.ALL.length];
+    final int[] shards = new int[Levels.ALL.length];
     int theme = 0;
-    boolean sound = true;
-    boolean haptics = true;
+    boolean sound = true, haptics = true;
+    final HashSet<String> challenges = new HashSet<String>();
+    int challengeStreak = 0, lastChallengeDay = -1;
+    int lastLevel = 0;                 // where "continue" points, for resume after a restart
+    int opened = 0;                    // levels ever opened (for the how-to card)
 
-    boolean isCleared(int i) { return i >= 0 && i < TOTAL && (cleared & (1L << i)) != 0; }
+    boolean isCleared(int lvl) { return (cleared & (1L << lvl)) != 0; }
 
-    void markCleared(int i) { if (i >= 0 && i < TOTAL) cleared |= (1L << i); }
+    void markCleared(int lvl) { cleared |= (1L << lvl); }
 
-    int clearedCount() { return Long.bitCount(cleared); }
+    boolean isUnlocked(int lvl) { return lvl == 0 || isCleared(lvl - 1); }
 
-    boolean isUnlocked(int i) { return i == 0 || isCleared(i - 1); }
+    boolean has(int lvl, int kind) { return (mission[lvl] & (1 << kind)) != 0; }
+
+    void set(int lvl, int kind) { mission[lvl] |= (1 << kind); }
+
+    int starsOf(int lvl) {
+        int n = 0;
+        for (int k = 0; k < 3; k++) if (has(lvl, k)) n++;
+        return n;
+    }
+
+    int stars() {
+        int n = 0;
+        for (int i = 0; i < Levels.ALL.length; i++) n += starsOf(i);
+        return n;
+    }
+
+    int clearedCount() {
+        int n = 0;
+        for (int i = 0; i < Levels.ALL.length; i++) if (isCleared(i)) n++;
+        return n;
+    }
+
+    int starsInWorld(int w) {
+        int n = 0;
+        for (int i = w * Levels.PER_WORLD; i < (w + 1) * Levels.PER_WORLD; i++) n += starsOf(i);
+        return n;
+    }
+
+    boolean worldUnlocked(int w) { return w == 0 || isCleared(w * Levels.PER_WORLD - 1); }
+
+    int worldCleared(int w) {
+        int n = 0;
+        for (int i = w * Levels.PER_WORLD; i < (w + 1) * Levels.PER_WORLD; i++) if (isCleared(i)) n++;
+        return n;
+    }
+
+    boolean allCleared() { return clearedCount() == Levels.ALL.length; }
+
+    boolean themeUnlocked(int i) { return stars() >= Design.TH_NEED[i]; }
+
+    int themeStarsNeeded(int i) { return Design.TH_NEED[i]; }
 
     int nextLevel() {
-        for (int i = 0; i < TOTAL; i++) if (!isCleared(i)) return i;
-        return TOTAL - 1;
+        for (int i = 0; i < Levels.ALL.length; i++) if (!isCleared(i)) return i;
+        return Levels.ALL.length - 1;
     }
 
-    int worldOf(int i) { return i / Levels.PER_WORLD; }
+    boolean challengeDone(String key) { return challenges.contains(key); }
 
-    boolean worldUnlocked(int w) { return w >= 0 && w < 5 && isUnlocked(w * Levels.PER_WORLD); }
-
-    int worldsUnlocked() {
-        int n = 1;
-        while (n < 5 && worldUnlocked(n)) n++;
-        return n;
-    }
-
-    int themesUnlocked() {
-        int n = 1;
-        int c = clearedCount();
-        for (int k = 0; k < THEME_AT.length; k++) if (c >= THEME_AT[k]) n = k + 2;
-        return Math.min(n, THEMES);
-    }
-
-    boolean themeUnlocked(int t) { return t < themesUnlocked(); }
-
-    int themeNeededFor(int t) { return t <= 0 ? 0 : THEME_AT[t - 1]; }
-
-    /** 0 none, 1 cleared, 2 silver, 3 gold. */
-    int medal(int i) {
-        if (!isCleared(i)) return 0;
-        if (best[i] <= 0f) return 1;
-        float par = Levels.ALL[i].par;
-        if (best[i] <= par * 1.30f) return 3;
-        if (best[i] <= par * 1.85f) return 2;
-        return 1;
-    }
-
-    int medals(int kind) {
-        int n = 0;
-        for (int i = 0; i < TOTAL; i++) if (medal(i) >= kind) n++;
-        return n;
-    }
-
-    /** Records a run; returns true when it beat the stored best. */
-    boolean recordTime(int i, float t) {
-        if (i < 0 || i >= TOTAL || t <= 0f) return false;
-        if (best[i] <= 0f || t < best[i]) { best[i] = t; return true; }
-        return false;
-    }
-
-    String unlockNote(int levelJustCleared) {
-        int n = clearedCount();
-        int t = themesUnlocked() - 1;
-        if (t > 0 && n == THEME_AT[t - 1]) return "فتحت نمط ألوان جديد";
-        if (levelJustCleared + 1 < TOTAL && (levelJustCleared + 1) % Levels.PER_WORLD == 0) {
-            int w = (levelJustCleared + 1) / Levels.PER_WORLD;
-            if (w < Levels.WORLD_NAMES.length) return "فتحت عالم: " + Levels.WORLD_NAMES[w];
+    void challengeDoneAdd(String key, int day) {
+        if (challenges.add(key)) {
+            if (lastChallengeDay == day - 1 || lastChallengeDay == day) {
+                if (lastChallengeDay == day - 1) challengeStreak++;
+            } else {
+                challengeStreak = 1;
+            }
+            if (lastChallengeDay < day) lastChallengeDay = day;
         }
-        return null;
     }
 
-    String encode() {
+    /** Record a finished run; returns true when the run set a new best time. */
+    boolean finish(int lvl, float time, int shardCount, int deaths, boolean challenge) {
+        boolean newBest = false;
+        if (!challenge) {
+            if (!isCleared(lvl)) markCleared(lvl);
+            if (shardCount >= 3) set(lvl, M_SHARDS);
+            if (deaths == 0) set(lvl, M_NODEATH);
+            if (time <= Missions.goal(lvl)) set(lvl, M_TIME);
+            if (shardCount > shards[lvl]) shards[lvl] = shardCount;
+            if (best[lvl] <= 0f || time < best[lvl]) { best[lvl] = time; newBest = true; }
+            if (lvl == lastLevel) lastLevel = Math.min(Levels.ALL.length - 1, lvl + 1);
+        }
+        return newBest;
+    }
+
+    // ---- save format: one line, versioned, all fields optional on load ----
+    String save() {
         StringBuilder b = new StringBuilder();
-        b.append(cleared).append('|').append(theme).append('|').append(sound ? 1 : 0).append('|').append(haptics ? 1 : 0).append('|');
-        for (int i = 0; i < TOTAL; i++) {
-            if (i > 0) b.append(',');
-            if (best[i] > 0f) b.append(Math.round(best[i] * 100f));
-        }
+        b.append("v2;c=").append(cleared);
+        b.append(";m=");
+        for (int i = 0; i < mission.length; i++) { if (i > 0) b.append(','); b.append(mission[i]); }
+        b.append(";t=");
+        for (int i = 0; i < best.length; i++) { if (i > 0) b.append(','); b.append(Math.round(best[i] * 100f)); }
+        b.append(";s=");
+        for (int i = 0; i < shards.length; i++) { if (i > 0) b.append(','); b.append(shards[i]); }
+        b.append(";th=").append(theme).append(";so=").append(sound ? 1 : 0).append(";ha=").append(haptics ? 1 : 0);
+        b.append(";lp=").append(lastLevel).append(";op=").append(opened);
+        b.append(";cs=").append(challengeStreak).append(";cd=").append(lastChallengeDay);
+        b.append(";ch=");
+        boolean first = true;
+        for (String k : challenges) { if (!first) b.append(','); b.append(k); first = false; }
         return b.toString();
     }
 
-    void decode(String s) {
+    void load(String s) {
         if (s == null || s.length() == 0) return;
-        try {
-            String[] p = s.split("\\|", -1);
-            if (p.length >= 4) {
-                cleared = Long.parseLong(p[0]);
-                theme = Math.max(0, Math.min(THEMES - 1, Integer.parseInt(p[1])));
-                sound = "1".equals(p[2]);
-                haptics = "1".equals(p[3]);
-            }
-            if (p.length >= 5 && p[4].length() > 0) {
-                String[] t = p[4].split(",");
-                for (int i = 0; i < Math.min(t.length, TOTAL); i++) {
-                    if (t[i].length() == 0) continue;
-                    best[i] = Integer.parseInt(t[i]) / 100f;
+        String[] parts = s.split(";");
+        for (String p : parts) {
+            int eq = p.indexOf('=');
+            if (eq <= 0) continue;
+            String k = p.substring(0, eq), v = p.substring(eq + 1);
+            try {
+                if (k.equals("c")) cleared = Long.parseLong(v);
+                else if (k.equals("th")) theme = Integer.parseInt(v);
+                else if (k.equals("so")) sound = "1".equals(v);
+                else if (k.equals("ha")) haptics = "1".equals(v);
+                else if (k.equals("lp")) lastLevel = Integer.parseInt(v);
+                else if (k.equals("op")) opened = Integer.parseInt(v);
+                else if (k.equals("cs")) challengeStreak = Integer.parseInt(v);
+                else if (k.equals("cd")) lastChallengeDay = Integer.parseInt(v);
+                else if (k.equals("m")) {
+                    String[] a = v.split(",");
+                    for (int i = 0; i < a.length && i < mission.length; i++) mission[i] = Integer.parseInt(a[i]);
+                } else if (k.equals("t")) {
+                    String[] a = v.split(",");
+                    for (int i = 0; i < a.length && i < best.length; i++) best[i] = Integer.parseInt(a[i]) / 100f;
+                } else if (k.equals("s")) {
+                    String[] a = v.split(",");
+                    for (int i = 0; i < a.length && i < shards.length; i++) shards[i] = Integer.parseInt(a[i]);
+                } else if (k.equals("ch") && v.length() > 0) {
+                    String[] a = v.split(",");
+                    for (int i = 0; i < a.length; i++) if (a[i].length() > 0) challenges.add(a[i]);
                 }
+            } catch (NumberFormatException e) {
+                // a corrupt field is skipped, the rest still loads
             }
-        } catch (Exception e) { cleared = 0; theme = 0; sound = true; haptics = true; }
-        if (theme >= themesUnlocked()) theme = 0;
+        }
+        if (theme < 0 || theme >= Design.TH.length) theme = 0;
+        if (lastLevel < 0 || lastLevel >= Levels.ALL.length) lastLevel = 0;
     }
 }

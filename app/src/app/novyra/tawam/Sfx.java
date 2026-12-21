@@ -4,26 +4,39 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
 
+/** Short sounds through SoundPool; one id per game event. */
 final class Sfx {
+
     private final SoundPool pool;
-    private final int dieId, clearId, tickId, unlockId;
+    private final int[] ids = new int[9];
 
     Sfx(Context c) {
-        SoundPool.Builder b = new SoundPool.Builder();
-        b.setMaxStreams(6);
-        b.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_GAME)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build());
-        pool = b.build();
-        dieId = pool.load(c, R.raw.die, 1);
-        clearId = pool.load(c, R.raw.clear, 1);
-        tickId = pool.load(c, R.raw.tick, 1);
-        unlockId = pool.load(c, R.raw.unlock, 1);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            pool = new SoundPool.Builder()
+                    .setMaxStreams(6)
+                    .setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_GAME)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build())
+                    .build();
+        } else {
+            pool = new SoundPool(6, android.media.AudioManager.STREAM_MUSIC, 0);
+        }
+        ids[App.SFX_TAP] = pool.load(c, R.raw.tap, 1);
+        ids[App.SFX_DIE] = pool.load(c, R.raw.die, 1);
+        ids[App.SFX_CLEAR] = pool.load(c, R.raw.clear, 1);
+        ids[App.SFX_SHARD] = pool.load(c, R.raw.shard, 1);
+        ids[App.SFX_KEY] = pool.load(c, R.raw.key, 1);
+        ids[App.SFX_STAR] = pool.load(c, R.raw.star, 1);
+        ids[App.SFX_UNLOCK] = pool.load(c, R.raw.unlock, 1);
+        ids[App.SFX_WIN] = pool.load(c, R.raw.win, 1);
     }
 
-    void die() { pool.play(dieId, 0.85f, 0.85f, 1, 0, 1f); }
-    void clear() { pool.play(clearId, 0.8f, 0.8f, 2, 0, 1f); }
-    void tick() { pool.play(tickId, 0.5f, 0.5f, 3, 0, 1f); }
-    void unlock() { pool.play(unlockId, 0.85f, 0.85f, 4, 0, 1f); }
+    void play(int event) {
+        if (event <= 0 || event >= ids.length) return;
+        int id = ids[event];
+        if (id == 0) return;
+        float vol = event == App.SFX_TAP ? 0.35f : 0.85f;
+        pool.play(id, vol, vol, 1, 0, 1f);
+    }
 }
