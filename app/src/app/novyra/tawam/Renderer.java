@@ -410,12 +410,12 @@ final class Renderer {
         g.vGrad(0, 0, W, top * 1.35f, 0xE6060912, 0x00060912);
 
         // timer chip
-        float cx = W * 0.06f, cy = top * 0.44f;
-        Design.mid(g, Design.secs(s.time), cx + W * 0.075f, cy, Design.body(W) * 1.05f,
+        float cx = W * 0.045f, cy = top * 0.44f;
+        Design.mid(g, Design.secs(s.time), cx + W * 0.105f, cy, Design.body(W) * 1.05f,
                 s.time > Missions.goal(s.level) && !app.challengeMode ? Design.TXT2 : Design.TXT, true);
-        g.arc(cx + W * 0.022f, cy, W * 0.020f, 0, 360, Design.alpha(app.accentA(), 0.9f), 2f);
-        g.line(cx + W * 0.022f, cy, cx + W * 0.022f, cy - W * 0.012f, app.accentA(), 2f);
-        g.line(cx + W * 0.022f, cy, cx + W * 0.030f, cy + W * 0.004f, app.accentA(), 2f);
+        g.arc(cx + W * 0.030f, cy, W * 0.021f, 0, 360, Design.alpha(app.accentA(), 0.9f), 2f);
+        g.line(cx + W * 0.030f, cy, cx + W * 0.030f, cy - W * 0.012f, app.accentA(), 2f);
+        g.line(cx + W * 0.030f, cy, cx + W * 0.039f, cy + W * 0.005f, app.accentA(), 2f);
 
         // level pill
         float pw = W * 0.30f, ph = top * 0.56f;
