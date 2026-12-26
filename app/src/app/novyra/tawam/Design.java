@@ -3,24 +3,34 @@ package app.novyra.tawam;
 /** One visual system for the whole game: palette, type scale, cards, pills, icons. */
 final class Design {
 
-    /** Daylight glass: a warm sky at the top of the tower and cool shade at the bottom. */
-    static final int BG0 = 0xFFC9D8E6, BG1 = 0xFFFDF9F1;
-    static final int SURF = 0xFFF8F6F0, SURF2 = 0xFFEFECE4, SURF3 = 0xFFE4E0D6;
-    static final int LINE = 0xFFDCD8CE, LINE2 = 0xFFBFBAAE;
-    static final int TXT = 0xFF243039, TXT2 = 0xFF5C6873, MUTED = 0xFF8D98A2, DIS = 0xFFC8CED4;
-    static final int CY = 0xFF0E9B90, MG = 0xFFDD4E7C, GOLD = 0xFFE0A020, RED = 0xFFD4503F, GREEN = 0xFF2E9C5C;
-    /** Cool glass edges, ribs and reflections: reads as glass on a light background. */
-    static final int GLASS = 0xFF7E93A6;
+    /** Star album: a deep violet stage, a green hill at the bottom, cream sticker cards with a
+     *  hard dark outline, and one loud accent colour per idea. */
+    static final int BG0 = 0xFF4C2270, BG1 = 0xFF65339B;
+    static final int SURF = 0xFFFBF3DE, SURF2 = 0xFFF3E7CB, SURF3 = 0xFFE8D9B4;
+    static final int LINE = 0xFF2E1533, LINE2 = 0xFF43214C;
+    static final int TXT = 0xFF2E1533, TXT2 = 0xFF6B4A78, MUTED = 0xFF8A6F94, DIS = 0xFFB9A8BF;
+    static final int CY = 0xFF25B99A, MG = 0xFFF2547D, GOLD = 0xFFF5B731, RED = 0xFFF2547D, GREEN = 0xFF25B99A;
+    static final int GLASS = 0xFF2E1533;
 
-    /** Theme accent pairs: {cyan, magenta} first, then six unlocked alternates. */
+    // the album's own colours
+    static final int INK = 0xFF2E1533;          // every outline and every dark label
+    static final int CREAM = 0xFFFBF3DE;        // every card
+    static final int CREAM2 = 0xFFF3E7CB;       // an inner well on a card
+    static final int YEL = 0xFFFFC22E;          // the one primary button
+    static final int PINK = 0xFFF2547D, TEAL = 0xFF25B99A, BLUE = 0xFF3C8DF5, VIOLET = 0xFFA66BE8;
+    static final int HILL = 0xFF2FA96B;         // the green ground under every screen
+    static final int ONBG = 0xFFFDF6E3;         // text that sits on the violet
+    static final int SHADOW = 0xFF3A1A50;       // the hard offset under a card or a button
+
+    /** Theme accent pairs: {teal, gold} first, then six unlocked alternates. */
     static final int[][] TH = {
-        {0xFF0E9B90, 0xFFDD4E7C},
-        {0xFFE07A32, 0xFF7B5BD6},
-        {0xFF2E9C5C, 0xFF1E8FB0},
-        {0xFF3B7CB0, 0xFF6E7A88},
-        {0xFFD9552C, 0xFFB98A1E},
-        {0xFFB07A16, 0xFF8A6A32},
-        {0xFF7455B8, 0xFFB84584}
+        {0xFF25B99A, 0xFFF5B731},
+        {0xFFF2547D, 0xFF3C8DF5},
+        {0xFFA66BE8, 0xFFF5B731},
+        {0xFF25B99A, 0xFFF2547D},
+        {0xFFFFC22E, 0xFFF2547D},
+        {0xFF3C8DF5, 0xFF25B99A},
+        {0xFFF5B731, 0xFFA66BE8}
     };
     static final String[] TH_NAME = {"نيون", "غروب", "غابة", "جليد", "جمر", "ذهب", "بنفسج"};
     /** Stars needed to unlock each theme. Theme 0 is always open. */
@@ -131,141 +141,73 @@ final class Design {
 
     static void screen(Gfx g, float W, float H, int accent) { screenStatic(g, W, H, accent, accent, 0.5f); }
 
-    /** Everything that does not move: gradients, sun light, shafts, the tower, dust. Drawn once into a
-     *  cached layer on the phone and once per frame off-device. */
+    /** Everything that does not move: the violet stage, the green hill under it, confetti, and the
+     *  few shapes that give the album its depth. Drawn once into a cached layer on the phone. */
     static void screenStatic(Gfx g, float W, float H, int accent, int accent2, float climb) {
         g.vGrad(0, 0, W, H, BG1, BG0);
-        g.radial(W * 0.52f, -H * 0.06f, W * 1.25f, alpha(0xFFFFE9B8, 0.55f));      // sun pooling at the top
-        g.radial(W * 0.05f, H * 0.42f, W * 0.95f, alpha(accent, 0.07f));
-        g.radial(W * 0.95f, H * 0.93f, W * 0.85f, alpha(0xFF8FA6B8, 0.16f));       // cool shade at the floor
-        shafts(g, W, H, accent);
-        tower(g, W, H, accent, accent2, climb);
-        specks(g, W, H, 0f);
+        g.radial(W * 0.18f, H * 0.06f, W * 0.75f, alpha(0xFF8A55C0, 0.35f));
+        hill(g, W, H);
+        confetti(g, W, H, accent, accent2);
     }
 
-    /** The building every screen sits inside: inner walls converging upward, far glass floors stacking
-     *  away from the player, and the climb rail on the right. Pass a negative climb to leave the rail out. */
-    static void tower(Gfx g, float W, float H, int accent, int accent2, float climb) {
-        g.line(W * 0.01f, H * 1.02f, W * 0.115f, -H * 0.03f, alpha(GLASS, 0.22f), 2.2f);
-        g.line(W * 0.99f, H * 1.02f, W * 0.885f, -H * 0.03f, alpha(GLASS, 0.22f), 2.2f);
-        int n = 5;
-        for (int i = 0; i < n; i++) {
-            float t = i / (float) (n - 1);
-            float y = H * (1.00f - 0.94f * t);
-            float half = W * (0.42f - 0.12f * t);
-            farFloor(g, W * 0.5f - half, y, W * 0.5f + half, 0.30f + 0.25f * (1f - t));
+    /** The green ground: a wide rounded hill across the bottom of every screen. */
+    static void hill(Gfx g, float W, float H) {
+        float top = H * 0.905f;
+        g.roundRect(-W * 0.30f, top, W * 1.30f, H * 1.30f, H * 0.085f, HILL);
+        g.roundRect(-W * 0.30f, top - H * 0.012f, W * 1.30f, top + H * 0.010f, H * 0.012f, alpha(0xFF3BC07C, 0.85f));
+    }
+
+    /** Scattered squares, the album's paper confetti. Deterministic, so the screen never flickers. */
+    static void confetti(Gfx g, float W, float H, int a, int b) {
+        int[] cols = {a, b, PINK, YEL, VIOLET, TEAL};
+        for (int i = 0; i < 14; i++) {
+            float x = hash(i * 17 + 3) * W;
+            float y = hash(i * 23 + 7) * H * 0.86f;
+            float s2 = W * (0.010f + hash(i * 31 + 5) * 0.010f);
+            g.save();
+            g.translate(x, y);
+            g.rotate(hash(i * 41 + 9) * 70f - 35f);
+            g.rect(-s2 * 0.5f, -s2 * 0.5f, s2 * 0.5f, s2 * 0.5f, alpha(cols[i % cols.length], 0.85f));
+            g.restore();
         }
-        if (climb >= 0f) climbRail(g, W * 0.966f, H * 0.115f, H * 0.895f, climb, accent, accent2, null);
     }
 
-    /** A far floor seen edge-on: a lit line, a soft glow and a faint reflection below it. */
-    static void farFloor(Gfx g, float l, float y, float r, float k) {
-        float w = r - l;
-        if (w < 4f) return;
-        g.line(l, y, r, y, alpha(GLASS, 0.30f * k), 1.6f);
-        g.rect(l, y, r, y + Math.max(2f, w * 0.009f), alpha(0xFFFFFFFF, 0.85f * k));
-        g.line(l + w * 0.05f, y + w * 0.020f, r - w * 0.05f, y + w * 0.020f, alpha(GLASS, 0.16f * k), 1.2f);
-        g.line(l + w * 0.10f, y + w * 0.036f, r - w * 0.10f, y + w * 0.036f, alpha(GLASS, 0.08f * k), 1.2f);
-    }
+    /** Kept for the callers that used to draw the tower; the album has no tower. */
+    static void tower(Gfx g, float W, float H, int accent, int accent2, float climb) { }
 
-    /** The climb rail: how far up the tower the player is, with a tick for every floor passed. */
+    /** Kept for the callers that used to stack far floors. */
+    static void farFloor(Gfx g, float l, float y, float r, float k) { }
+
+    /** A short rail of dashes, used on the map between two levels. */
     static void climbRail(Gfx g, float x, float top, float bot, float frac, int ca, int cb, float[] ticks) {
-        float w = Math.max(2.0f, (bot - top) * 0.0085f);
-        float f = Math.max(0f, Math.min(1f, frac));
-        float fy = bot - (bot - top) * f;
-        g.roundRect(x - w, top, x + w, bot, w, alpha(GLASS, 0.22f));
-        g.line(x, top + w, x, bot - w, alpha(0xFFFFFFFF, 0.55f), 1.2f);
-        g.save();
-        g.clip(x - w, fy, x + w, bot);
-        g.vGrad(x - w, fy, x + w, bot, ca, cb);
-        g.restore();
-        if (ticks != null) {
-            for (int i = 0; i < ticks.length; i++) {
-                float ty = ticks[i];
-                if (ty < top || ty > bot) continue;
-                boolean passed = ty >= fy - 1f;
-                g.line(x - w * 2.6f, ty, x - w * 1.1f, ty, alpha(passed ? ca : GLASS, passed ? 0.85f : 0.35f), 1.5f);
-            }
-        } else {
-            for (int i = 1; i < 5; i++) {
-                float ty = bot - (bot - top) * i / 5f;
-                g.line(x - w * 2.4f, ty, x - w * 1.1f, ty, alpha(GLASS, 0.35f), 1.4f);
-            }
+        float w = Math.max(2.0f, (bot - top) * 0.010f);
+        for (float y = top; y < bot; y += w * 3.4f) {
+            g.roundRect(x - w * 0.5f, y, x + w * 0.5f, Math.min(bot, y + w * 1.6f), w * 0.5f, alpha(ONBG, 0.55f));
         }
-        g.roundRect(x - w, fy - w * 0.7f, x + w, fy + w * 0.7f, w * 0.7f, alpha(ca, 0.95f));
-        g.radial(x, fy, w * 5f, alpha(0xFFFFFFFF, 0.55f));
-        g.circle(x, fy, w * 1.25f, 0xFFFFFFFF);
     }
 
-    /** A glass floor slab: a lit top surface, a ribbed glass front and a short reflection. */
+    /** A floor: a dark ink bar with a cream lip on top and a hard shadow under it. */
     static void slab(Gfx g, float l, float t, float r, float b, float rad) {
         float h = b - t, w = r - l;
         if (h < 1f || w < 1f) return;
-        float rr = Math.min(rad * 0.55f, h * 0.18f);
-        float cx = (l + r) * 0.5f;
-
-        // the floor below catches the slab, faintly
-        g.line(l + w * 0.10f, b + h * 0.30f, r - w * 0.10f, b + h * 0.30f, alpha(GLASS, 0.12f), h * 0.34f);
-        g.line(l + w * 0.14f, b + 1.5f, r - w * 0.14f, b + 1.5f, alpha(0xFFFFFFFF, 0.85f), 1.6f);
-
-        // light glass body in flat tones: no gradient, so a floor costs no shader
-        g.roundRect(l, t, r, b, rr, alpha(0xFFC6D6E4, 0.97f));
-        g.rect(l, t + h * 0.40f, r, t + h * 0.70f, alpha(0xFFAEC3D6, 0.60f));
-
-        // lit top surface
-        float topH = t + h * 0.34f;
-        g.roundRect(l, t, r, topH, rr, alpha(0xFFF0F7FC, 0.99f));
-        g.line(l + rr * 0.7f, t + 1.4f, r - rr * 0.7f, t + 1.4f, alpha(0xFFFFFFFF, 0.98f), Math.max(1.9f, h * 0.052f));
-        g.line(l + rr * 0.7f, topH, r - rr * 0.7f, topH, alpha(GLASS, 0.30f), 1.3f);
-
-        // ribs down the glass front
-        int ribs = Math.max(2, Math.round(w / (h * 1.35f)));
-        for (int k = 1; k < ribs; k++) {
-            float x = l + w * k / (float) ribs;
-            g.line(x, topH + h * 0.10f, x, b - h * 0.16f, alpha(GLASS, 0.16f), 1.4f);
-        }
-
-        // little sprouts on the top surface, as in the concept
-        int sp = Math.max(2, Math.round(w / (h * 1.5f)));
-        float tick = Math.max(1.3f, h * 0.032f);
-        for (int k = 0; k < sp; k++) {
-            float x = l + w * (k + 0.5f) / sp;
-            g.line(x, t + h * 0.10f, x, t + h * 0.26f, alpha(0xFF6E8398, 0.28f), tick);
-        }
-
-        g.line(l + rr, b - 1.2f, r - rr, b - 1.2f, alpha(GLASS, 0.45f), Math.max(1.4f, h * 0.04f));
-        g.roundRectStroke(l, t, r, b, rr, alpha(GLASS, 0.75f), 1.6f);
+        float rr = Math.min(rad, h * 0.42f);
+        g.roundRect(l, t + h * 0.16f, r, b + h * 0.16f, rr, alpha(SHADOW, 0.55f));
+        g.roundRect(l, t, r, b, rr, INK);
+        g.line(l + rr * 0.7f, t + Math.max(1.4f, h * 0.10f), r - rr * 0.7f, t + Math.max(1.4f, h * 0.10f),
+                alpha(CREAM, 0.30f), Math.max(1.4f, h * 0.10f));
     }
 
-    /** Light shafts from above, the tower's signature. Soft, so text stays readable on top. */
-    static void shafts(Gfx g, float W, float H, int accent) {
-        beam(g, W * 0.02f, W * 0.34f, W * 0.20f, W * 0.62f, 0f, H, 0xFFFFFDF4, 0.55f);
-        beam(g, W * 0.46f, W * 0.18f, W * 0.62f, W * 0.30f, 0f, H, 0xFFFFFDF4, 0.32f);
-        beam(g, W * 0.84f, W * 0.14f, W * 1.04f, W * 0.26f, 0f, H * 0.92f, 0xFFFFF6E4, 0.30f);
-    }
+    /** Kept for the callers that used to draw light shafts. */
+    static void shafts(Gfx g, float W, float H, int accent) { }
 
-    /** One tapered beam drawn in stacked slices, fading out on the way down. */
-    static void beam(Gfx g, float x0, float w0, float x1, float w1, float y0, float y1, int color, float a) {
-        int layers = 8;
-        for (int i = 0; i < layers; i++) {
-            float f0 = i / (float) layers, f1 = (i + 1) / (float) layers;
-            float ya = y0 + (y1 - y0) * f0, yb = y0 + (y1 - y0) * f1;
-            float xa0 = x0 + (x1 - x0) * f0, xa1 = x0 + w0 + (x1 + w1 - x0 - w0) * f0;
-            float xb0 = x0 + (x1 - x0) * f1, xb1 = x0 + w0 + (x1 + w1 - x0 - w0) * f1;
-            PTS[0] = xa0; PTS[1] = ya; PTS[2] = xa1; PTS[3] = ya;
-            PTS[4] = xb1; PTS[5] = yb; PTS[6] = xb0; PTS[7] = yb;
-            g.poly(PTS, 8, alpha(color, a * (1f - f0) * 0.55f));
-        }
-    }
-
-    /** Deterministic specks of dust or far-off light, so the tower never reads as flat black. */
+    /** A few soft dots far behind the play, so a big violet field is not flat. */
     static void specks(Gfx g, float W, float H, float scroll) {
-        for (int i = 0; i < 32; i++) {
+        for (int i = 0; i < 18; i++) {
             float x = hash(i * 7 + 1) * W;
             float y = (hash(i * 13 + 5) * H + scroll) % H;
             if (y < 0f) y += H;
-            float r = W * (0.0015f + hash(i * 29 + 3) * 0.0028f);
-            g.circle(x, y, r, alpha(0xFF6E8398, 0.06f + hash(i * 37 + 11) * 0.12f));
+            float r = W * (0.0016f + hash(i * 29 + 3) * 0.0030f);
+            g.circle(x, y, r, alpha(0xFFFFFFFF, 0.06f + hash(i * 37 + 11) * 0.10f));
         }
     }
 
@@ -275,68 +217,81 @@ final class Design {
         return ((h ^ (h >> 16)) & 0x7FFFFFFF) / (float) 0x7FFFFFFF;
     }
 
-    /** A vertical gradient that respects a rounded rect: two clipped passes cover all but the corners. */
+    /** Kept: a flat fill inside a rounded rect, for the callers that asked for a gradient. */
     static void glassFill(Gfx g, float l, float t, float r, float b, float rad, int top, int bottom) {
-        g.save();
-        g.clipRound(l, t, r, b, rad);
-        g.vGrad(l, t, r, b, top, bottom);
-        g.restore();
+        g.roundRect(l, t, r, b, rad, top);
     }
 
-    /** Frosted glass panel: soft shadow, translucent body, a lit top edge and an accent glow. */
+    /** The album card: cream, a hard dark outline, and a solid shadow stepped down behind it. */
     static void panel(Gfx g, float l, float t, float r, float b, float rad, int accent, float k) {
         float h = b - t;
-        g.roundRect(l, t + h * 0.040f, r, b + h * 0.060f, rad, alpha(0xFF5A6B7A, 0.14f * k));
-        g.roundRect(l, t, r, b, rad, alpha(0xFFFFFFFF, 0.965f * k));
-        glassFill(g, l, t, r, b, rad, alpha(0xFFFFFFFF, 0.75f * k), alpha(0xFFEDF3F8, 0.55f * k));
-        g.radial(l + (r - l) * 0.22f, t + h * 0.10f, (r - l) * 0.85f, alpha(accent, 0.07f * k));
-        g.roundRectStroke(l, t, r, b, rad, alpha(GLASS, 0.32f * k), 1.4f);
-        g.line(l + rad * 0.8f, t + 1.2f, r - rad * 0.8f, t + 1.2f, alpha(0xFFFFFFFF, 0.95f * k), 1.6f);
+        float step = Math.max(4f, h * 0.055f);
+        g.roundRect(l, t + step, r, b + step, rad, alpha(SHADOW, 0.55f * Math.min(1f, k)));
+        g.roundRect(l, t, r, b, rad, CREAM);
+        g.roundRectStroke(l, t, r, b, rad, INK, Math.max(2.5f, h * 0.022f));
+        if (accent != 0) g.roundRect(l, t, r, b, rad, alpha(accent, 0.06f * k));
     }
 
-    /** Glossy glass sphere: dark base, light from the top left, specular dot, rim light. */
+    /** A twin: a flat sticker disc with a dark outline, a face, and its shape on top. */
     static void orb(Gfx g, float x, float y, float r, int col) { orb(g, x, y, r, col, 0); }
 
-    /** The same twin in one of the six shapes the stars buy. The colour never changes. */
     static void orb(Gfx g, float x, float y, float r, int col, int style) {
-        if (style == 1) {
-            g.radial(x, y, r * 4.4f, alpha(col, 0.26f));
-            g.arc(x, y, r * 1.55f, 0f, 360f, alpha(col, 0.55f), Math.max(1.4f, r * 0.10f));
-            g.arc(x, y, r * 1.90f, 0f, 360f, alpha(0xFFFFFFFF, 0.45f), Math.max(1.2f, r * 0.07f));
-        }
-        g.radial(x, y, r * 3.2f, alpha(col, 0.20f));
-        g.circle(x, y, r * 1.06f, alpha(0xFF5A6B7A, 0.16f));
-        g.circle(x, y, r, dark(col, 0.18f));
-        g.radial(x - r * 0.28f, y - r * 0.30f, r * 1.45f, alpha(mix(col, 0xFFFFFFFF, 0.62f), 0.90f));
-        g.arc(x, y, r * 1.04f, 0f, 360f, alpha(col, 0.55f), Math.max(1.4f, r * 0.09f));
-        g.circle(x - r * 0.30f, y - r * 0.36f, r * 0.24f, alpha(0xFFFFFFFF, 0.95f));
+        float lw = Math.max(2.2f, r * 0.13f);
+        // shadow, then the disc, then the outline: the album's sticker
+        g.circle(x, y + r * 0.16f, r * 1.02f, alpha(SHADOW, 0.45f));
+        g.circle(x, y, r, col);
+        g.circle(x, y, r, 0);
+        g.arc(x, y, r - lw * 0.5f, 0f, 360f, INK, lw);
 
-        if (style == 2) {
-            g.arc(x, y, r * 0.70f, 0f, 360f, alpha(0xFFFFFFFF, 0.85f), Math.max(1.6f, r * 0.13f));
-            g.circle(x, y, r * 0.16f, alpha(0xFFFFFFFF, 0.95f));
+        // the face: two eyes and a small smile
+        float ex = r * 0.30f, ey = -r * 0.06f, er = Math.max(1.4f, r * 0.085f);
+        g.circle(x - ex, y + ey, er, INK);
+        g.circle(x + ex, y + ey, er, INK);
+        g.arc(x, y + r * 0.10f, r * 0.30f, 20f, 140f, INK, Math.max(1.6f, r * 0.10f));
+
+        // the shape on top, which is what the stars buy
+        float cy = y - r * 1.32f;
+        if (style == 0) {
+            float s2 = r * 0.34f;
+            g.poly(new float[]{x, cy - s2, x + s2, cy, x, cy + s2, x - s2, cy}, alpha(CREAM, 0.98f));
+            g.polyStroke(new float[]{x, cy - s2, x + s2, cy, x, cy + s2, x - s2, cy, x, cy - s2}, INK, Math.max(1.6f, r * 0.08f));
+        } else if (style == 1) {
+            g.arc(x, cy + r * 0.30f, r * 0.62f, 180f, 180f, CREAM, Math.max(2.4f, r * 0.13f));
+        } else if (style == 2) {
+            g.arc(x, cy + r * 0.42f, r * 0.34f, 0f, 360f, CREAM, Math.max(2.4f, r * 0.13f));
+            g.arc(x, cy + r * 0.42f, r * 0.34f, 0f, 360f, INK, Math.max(1.2f, r * 0.05f));
         } else if (style == 3) {
-            star(g, x, y, r * 0.62f, alpha(0xFFFFFFFF, 0.92f));
+            star(g, x, cy + r * 0.26f, r * 0.46f, GOLD);
         } else if (style == 4) {
-            float fy = y - r * 1.30f, s = r * 0.62f;
-            g.poly(new float[]{x, fy - s, x + s * 0.62f, fy + s * 0.55f, x, fy + s * 0.20f, x - s * 0.62f, fy + s * 0.55f},
-                    alpha(mix(col, 0xFFFFD9A0, 0.45f), 0.95f));
-            g.circle(x, fy + s * 0.45f, s * 0.34f, alpha(0xFFFFFFFF, 0.85f));
-        } else if (style == 5) {
-            float cy = y - r * 1.45f, w = r * 0.78f, h = r * 0.52f;
-            g.poly(new float[]{x - w, cy + h, x - w, cy - h * 0.30f, x - w * 0.45f, cy + h * 0.25f,
-                    x, cy - h * 0.70f, x + w * 0.45f, cy + h * 0.25f, x + w, cy - h * 0.30f, x + w, cy + h},
+            float s2 = r * 0.44f;
+            g.poly(new float[]{x, cy - s2 * 0.2f, x + s2 * 0.7f, cy + s2 * 0.9f, x, cy + s2 * 0.5f, x - s2 * 0.7f, cy + s2 * 0.9f},
+                    PINK);
+            g.polyStroke(new float[]{x, cy - s2 * 0.2f, x + s2 * 0.7f, cy + s2 * 0.9f, x, cy + s2 * 0.5f, x - s2 * 0.7f, cy + s2 * 0.9f,
+                    x, cy - s2 * 0.2f}, INK, Math.max(1.4f, r * 0.06f));
+        } else {
+            float w = r * 0.46f, h2 = r * 0.30f;
+            g.poly(new float[]{x - w, cy + h2 * 1.4f, x - w, cy - h2 * 0.4f, x - w * 0.45f, cy + h2 * 0.35f,
+                    x, cy - h2, x + w * 0.45f, cy + h2 * 0.35f, x + w, cy - h2 * 0.4f, x + w, cy + h2 * 1.4f},
                     GOLD);
-            g.circle(x, cy + h * 0.30f, r * 0.10f, alpha(0xFFFFFFFF, 0.9f));
+            g.polyStroke(new float[]{x - w, cy + h2 * 1.4f, x - w, cy - h2 * 0.4f, x - w * 0.45f, cy + h2 * 0.35f,
+                    x, cy - h2, x + w * 0.45f, cy + h2 * 0.35f, x + w, cy - h2 * 0.4f, x + w, cy + h2 * 1.4f},
+                    INK, Math.max(1.4f, r * 0.06f));
         }
     }
 
     static void dim(Gfx g, float W, float H) {
         // overscanned: cards slide in, and the dim must not leave a bright strip behind
-        g.rect(0, -H * 0.06f, W, H * 1.06f, alpha(0xFF2A3640, 0.44f));
+        g.rect(0, -H * 0.06f, W, H * 1.06f, alpha(0xFF2C0F42, 0.62f));
     }
 
     static void star(Gfx g, float cx, float cy, float rad, int color) {
-        g.poly(starPts(cx, cy, rad), color);
+        float lw = Math.max(1.6f, rad * 0.20f);
+        float[] pts = starPts(cx, cy, rad);
+        g.poly(pts, color);
+        float[] closed = new float[22];
+        System.arraycopy(pts, 0, closed, 0, 20);
+        closed[20] = pts[0]; closed[21] = pts[1];
+        g.polyStroke(closed, INK, lw);
     }
 
     /** Star outline into the shared scratch array. Consumed immediately by the next draw call. */

@@ -67,11 +67,13 @@ final class Renderer {
         float size = Design.small(W) * 1.06f;
         float w = Math.min(W * 0.90f, g.textW(app.tip, size, true) + W * 0.13f);
         float h = H * 0.052f, y = H * 0.585f;
+        g.roundRect(W * 0.5f - w * 0.5f, y + h * 0.10f, W * 0.5f + w * 0.5f, y + h + h * 0.10f, h * 0.5f,
+                Design.alpha(Design.SHADOW, k * 0.55f));
         g.roundRect(W * 0.5f - w * 0.5f, y, W * 0.5f + w * 0.5f, y + h, h * 0.5f,
-                Design.alpha(0xFFFFFFFF, k * 0.94f));
+                Design.alpha(Design.CREAM, k));
         g.roundRectStroke(W * 0.5f - w * 0.5f, y, W * 0.5f + w * 0.5f, y + h, h * 0.5f,
-                Design.alpha(app.accentA(), k * 0.55f), 1.6f);
-        Design.mid(g, app.tip, W * 0.5f, y + h * 0.5f, size, Design.alpha(Design.TXT, k), true);
+                Design.alpha(Design.INK, k), Math.max(2f, h * 0.05f));
+        Design.mid(g, app.tip, W * 0.5f, y + h * 0.5f, size, Design.alpha(Design.INK, k), true);
     }
 
     /** The one-tap retry: a small pill in the field, so a death never costs a screen. */
@@ -130,43 +132,38 @@ final class Renderer {
         float[] back = app.lay.at(Hot.BACK);
         if (back != null) {
             float cx = (back[0] + back[2]) * 0.5f, cy = (back[1] + back[3]) * 0.5f, rad = (back[2] - back[0]) * 0.5f;
-            g.circle(cx, cy, rad, Design.alpha(Design.TXT, 0.07f));
-            g.arc(cx, cy, rad - 1f, 0, 360, Design.alpha(Design.TXT, 0.13f), 1.5f);
-            Design.backIcon(g, cx, cy, rad * 1.05f, Design.TXT, Math.max(2f, rad * 0.14f));
+            g.roundRect(cx - rad, cy - rad + rad * 0.16f, cx + rad, cy + rad + rad * 0.16f, rad * 0.55f, Design.alpha(Design.SHADOW, 0.55f));
+            g.roundRect(cx - rad, cy - rad, cx + rad, cy + rad, rad * 0.55f, Design.CREAM);
+            g.roundRectStroke(cx - rad, cy - rad, cx + rad, cy + rad, rad * 0.55f, Design.INK, Math.max(2.2f, rad * 0.09f));
+            Design.backIcon(g, cx, cy, rad * 1.05f, Design.INK, Math.max(2.2f, rad * 0.16f));
         }
-        Design.mid(g, title, W * 0.5f, H * 0.070f, Design.h1(W), Design.TXT, true);
-        if (sub != null) Design.mid(g, sub, W * 0.5f, H * 0.108f, Design.small(W), Design.TXT2, false);
+        Design.mid(g, title, W * 0.5f, H * 0.070f, Design.h1(W), Design.ONBG, true);
+        if (sub != null) Design.mid(g, sub, W * 0.5f, H * 0.108f, Design.small(W), Design.alpha(Design.ONBG, 0.80f), false);
     }
 
     static void pill(Gfx g, float[] r, String label, int style, int accent, boolean pressed, float W) {
         if (r == null) return;
-        float rad = (r[3] - r[1]) * 0.5f;
-        float size = Math.min((r[3] - r[1]) * 0.36f, W * 0.042f);
-        if (style == 0) {
-            int fill = pressed ? Design.dark(accent, 0.22f) : accent;
-            g.radial((r[0] + r[2]) * 0.5f, (r[1] + r[3]) * 0.5f, (r[2] - r[0]) * 0.7f, Design.alpha(accent, 0.22f));
-            g.roundRect(r[0], r[1], r[2], r[3], rad, fill);
-            Design.mid(g, label, (r[0] + r[2]) * 0.5f, (r[1] + r[3]) * 0.5f, size, 0xFFFFFFFF, true);
-        } else if (style == 1) {
-            g.roundRect(r[0], r[1], r[2], r[3], rad, pressed ? Design.SURF3 : Design.SURF);
-            g.roundRectStroke(r[0], r[1], r[2], r[3], rad, pressed ? Design.LINE2 : Design.LINE, 1.5f);
-            Design.mid(g, label, (r[0] + r[2]) * 0.5f, (r[1] + r[3]) * 0.5f, size, Design.TXT, true);
-        } else if (style == 3) {
-            g.roundRect(r[0], r[1], r[2], r[3], rad, Design.alpha(Design.RED, pressed ? 0.18f : 0.10f));
-            g.roundRectStroke(r[0], r[1], r[2], r[3], rad, Design.alpha(Design.RED, 0.8f), 1.5f);
-            Design.mid(g, label, (r[0] + r[2]) * 0.5f, (r[1] + r[3]) * 0.5f, size, Design.RED, true);
-        } else {
-            Design.mid(g, label, (r[0] + r[2]) * 0.5f, (r[1] + r[3]) * 0.5f, size, Design.TXT2, false);
-        }
+        float rad = Math.min((r[3] - r[1]) * 0.42f, W * 0.030f);
+        float size = Math.min((r[3] - r[1]) * 0.38f, W * 0.044f);
+        float step = Math.max(4f, (r[3] - r[1]) * 0.09f);
+        int fill = style == 0 ? Design.YEL : (style == 3 ? Design.PINK : Design.CREAM);
+        int ink = style == 3 ? 0xFFFFFFFF : Design.INK;
+        float dy = pressed ? step * 0.45f : 0f;
+        g.roundRect(r[0], r[1] + step, r[2], r[3] + step, rad, Design.alpha(Design.SHADOW, 0.55f));
+        g.roundRect(r[0], r[1] + dy, r[2], r[3] + dy, rad, fill);
+        g.roundRectStroke(r[0], r[1] + dy, r[2], r[3] + dy, rad, Design.INK, Math.max(2.4f, (r[3] - r[1]) * 0.05f));
+        Design.mid(g, label, (r[0] + r[2]) * 0.5f, (r[1] + r[3]) * 0.5f + dy, size, ink, true);
     }
 
     static void toggle(Gfx g, float[] r, boolean on, int accent) {
         if (r == null) return;
         float rad = (r[3] - r[1]) * 0.5f;
-        g.roundRect(r[0], r[1], r[2], r[3], rad, on ? Design.alpha(accent, 0.28f) : Design.SURF);
-        g.roundRectStroke(r[0], r[1], r[2], r[3], rad, on ? Design.alpha(accent, 0.9f) : Design.LINE, 1.5f);
+        g.roundRect(r[0], r[1] + rad * 0.22f, r[2], r[3] + rad * 0.22f, rad, Design.alpha(Design.SHADOW, 0.5f));
+        g.roundRect(r[0], r[1], r[2], r[3], rad, on ? Design.TEAL : Design.CREAM2);
+        g.roundRectStroke(r[0], r[1], r[2], r[3], rad, Design.INK, Math.max(2.2f, rad * 0.10f));
         float kx = on ? r[2] - rad : r[0] + rad;
-        g.circle(kx, (r[1] + r[3]) * 0.5f, rad * 0.74f, on ? accent : 0xFF5D6C88);
+        g.circle(kx, (r[1] + r[3]) * 0.5f, rad * 0.70f, on ? Design.YEL : Design.CREAM);
+        g.arc(kx, (r[1] + r[3]) * 0.5f, rad * 0.70f, 0f, 360f, Design.INK, Math.max(1.8f, rad * 0.07f));
     }
 
     static void stars(Gfx g, float cx, float cy, float rad, float gap, int earned, int total, int color) {
@@ -198,8 +195,9 @@ final class Renderer {
         Design.orb(g, axis - lr * 2.4f, ly, lr, a);
         Design.orb(g, axis + lr * 2.4f, ly, lr, b);
 
-        Design.mid(g, "توأم", axis, H * 0.135f, Design.titleSize(W), Design.TXT, true);
-        Design.mid(g, "إصبع واحد يحرّك شخصيتين", axis, H * 0.176f, Design.body(W), Design.TXT2, false);
+        Design.mid(g, "توأم", axis, H * 0.135f + H * 0.004f, Design.titleSize(W), Design.alpha(Design.SHADOW, 0.85f), true);
+        Design.mid(g, "توأم", axis, H * 0.135f, Design.titleSize(W), Design.ONBG, true);
+        Design.mid(g, "إصبع واحد يحرّك شخصيتين", axis, H * 0.176f, Design.body(W), Design.alpha(Design.ONBG, 0.85f), false);
 
         // continue card
         float[] hero = app.lay.at(Hot.HERO);
@@ -219,12 +217,13 @@ final class Renderer {
             Design.right(g, app.prog.clearedCount() == 0 ? "ابدأ الآن" : "المستوى التالي", x - W * 0.175f,
                     hero[1] + (hero[3] - hero[1]) * 0.78f, Design.small(W), Design.TXT2, false);
 
-            // progress ring on the left
-            float rc = hero[0] + W * 0.115f, rcy = (hero[1] + hero[3]) * 0.5f, rr = W * 0.062f;
-            Design.ring(g, rc, rcy, rr, app.prog.worldCleared(w) / (float) Levels.PER_WORLD, a, W * 0.013f, 0xFFDDE4EA);
-            Design.ratio(g, Design.ar(app.prog.worldCleared(w)), Design.ar(Levels.PER_WORLD),
-                    rc, rcy - W * 0.004f, Design.small(W), Design.TXT, true);
-            Design.playIcon(g, rc + W * 0.108f, rcy, W * 0.026f, a);
+            // the one yellow button on the screen
+            float bw = W * 0.28f, bh = (hero[3] - hero[1]) * 0.34f;
+            float bl = hero[0] + W * 0.045f, bt = (hero[1] + hero[3]) * 0.5f - bh * 0.5f;
+            g.roundRect(bl, bt + bh * 0.12f, bl + bw, bt + bh + bh * 0.12f, bh * 0.42f, Design.alpha(Design.SHADOW, 0.55f));
+            g.roundRect(bl, bt, bl + bw, bt + bh, bh * 0.42f, Design.YEL);
+            g.roundRectStroke(bl, bt, bl + bw, bt + bh, bh * 0.42f, Design.INK, Math.max(2.4f, bh * 0.07f));
+            Design.mid(g, app.prog.clearedCount() == 0 ? "ابدأ" : "تابع", bl + bw * 0.5f, bt + bh * 0.5f, Design.body(W), Design.INK, true);
         }
 
         tile(g, app, Hot.TILE_MAP, "الخريطة", "٥ عوالم" + Design.sep() + "٥٠ مرحلة", 0);
@@ -236,21 +235,23 @@ final class Renderer {
         if (dl != null) {
             Challenge.C c = app.daily()[0];
             boolean done = app.prog.challengeDone(c.key);
-            g.roundRect(dl[0], dl[1], dl[2], dl[3], (dl[3] - dl[1]) * 0.30f, Design.alpha(Design.MG, 0.10f));
-            g.roundRectStroke(dl[0], dl[1], dl[2], dl[3], (dl[3] - dl[1]) * 0.30f, Design.alpha(Design.MG, 0.35f), 1.2f);
+            g.roundRect(dl[0], dl[1] + (dl[3] - dl[1]) * 0.10f, dl[2], dl[3] + (dl[3] - dl[1]) * 0.10f, (dl[3] - dl[1]) * 0.30f, Design.alpha(Design.SHADOW, 0.5f));
+            g.roundRect(dl[0], dl[1], dl[2], dl[3], (dl[3] - dl[1]) * 0.30f, Design.CREAM);
+            g.roundRectStroke(dl[0], dl[1], dl[2], dl[3], (dl[3] - dl[1]) * 0.30f, Design.INK, 2.4f);
             float icx = dl[0] + (dl[3] - dl[1]) * 0.52f, icy = (dl[1] + dl[3]) * 0.5f;
             g.circle(icx, icy, (dl[3] - dl[1]) * 0.34f, Design.alpha(Design.MG, 0.20f));
             if (done) Design.check(g, icx, icy, (dl[3] - dl[1]) * 0.30f, Design.GREEN, 2f);
             else Design.flameIcon(g, icx, icy, (dl[3] - dl[1]) * 0.34f, Design.MG);
-            Design.right(g, "تحدي اليوم", dl[2] - W * 0.045f, icy - (dl[3] - dl[1]) * 0.16f, Design.body(W), Design.TXT, true);
+            Design.right(g, "تحدي اليوم", dl[2] - W * 0.045f, icy - (dl[3] - dl[1]) * 0.16f, Design.body(W), Design.INK, true);
             Design.right(g, c.note + Design.sep() + "المرحلة " + Design.ar(c.level + 1) + Design.sep() + Challenge.goalText(c),
                     dl[2] - W * 0.045f, icy + (dl[3] - dl[1]) * 0.20f, Design.tiny(W) * 1.05f, Design.TXT2, false);
         }
 
         // stats bar
         float sy = H * 0.735f, sh = H * 0.072f;
-        g.roundRect(W * 0.06f, sy, W * 0.94f, sy + sh, sh * 0.5f, Design.alpha(Design.TXT, 0.07f));
-        g.roundRectStroke(W * 0.06f, sy, W * 0.94f, sy + sh, sh * 0.5f, Design.alpha(Design.TXT, 0.07f), 1.2f);
+        g.roundRect(W * 0.06f, sy + sh * 0.10f, W * 0.94f, sy + sh + sh * 0.10f, sh * 0.5f, Design.alpha(Design.SHADOW, 0.45f));
+        g.roundRect(W * 0.06f, sy, W * 0.94f, sy + sh, sh * 0.5f, Design.CREAM);
+        g.roundRectStroke(W * 0.06f, sy, W * 0.94f, sy + sh, sh * 0.5f, Design.INK, 2.2f);
         float cy = sy + sh * 0.5f;
         Design.star(g, W * 0.175f, cy, W * 0.022f, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.stars()), W * 0.175f, cy + W * 0.042f, Design.tiny(W), Design.TXT2, false);
@@ -261,7 +262,7 @@ final class Renderer {
         Design.trophyIcon(g, W * 0.845f, cy, W * 0.024f, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), W * 0.845f, cy + W * 0.042f, Design.tiny(W), Design.TXT2, false);
 
-        Design.mid(g, "توأم ١٫٥", axis, H * 0.955f, Design.tiny(W), Design.MUTED, false);
+        Design.mid(g, "توأم ١٫٦", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     private static void tile(Gfx g, App app, int id, String title, String sub, int icon) {
@@ -308,63 +309,67 @@ final class Renderer {
         }
 
         int w = app.ui.world, n = Levels.PER_WORLD;
-        Design.mid(g, Levels.WORLD_NAMES[w], W * 0.5f, H * 0.196f, Design.h2(W) * 1.15f, Design.TXT, true);
-        Design.mid(g, Levels.WORLD_NOTES[w], W * 0.5f, H * 0.229f, Design.tiny(W) * 1.05f, Design.TXT2, false);
+        Design.mid(g, Levels.WORLD_NAMES[w], W * 0.5f, H * 0.196f, Design.h2(W) * 1.15f, Design.ONBG, true);
+        Design.mid(g, Levels.WORLD_NOTES[w], W * 0.5f, H * 0.229f, Design.tiny(W) * 1.05f, Design.alpha(Design.ONBG, 0.8f), false);
 
         float[] low = Lay.floorBox(W, H, 0), high = Lay.floorBox(W, H, n - 1);
 
-        // the building's inner walls, converging upward
-        g.line(W * 0.03f, low[3] + H * 0.075f, W * 0.21f, high[1] - H * 0.105f, Design.alpha(Design.GLASS, 0.11f), 2.2f);
-        g.line(W * 0.97f, low[3] + H * 0.075f, W * 0.79f, high[1] - H * 0.105f, Design.alpha(Design.GLASS, 0.11f), 2.2f);
-
-        // the world below and the world above, faint
-        Design.farFloor(g, W * 0.09f, low[3] + H * 0.060f, W * 0.91f, 0.55f);
-        Design.farFloor(g, W * 0.22f, high[1] - H * 0.055f, W * 0.78f, 0.55f);
 
         int here = app.prog.nextLevel();
+        float rr = W * 0.082f;
+        float[] cx = {W * 0.32f, W * 0.68f};
+
+        for (int i = 0; i < n - 1; i++) {
+            float[] a1 = Lay.floorBox(W, H, i), a2 = Lay.floorBox(W, H, i + 1);
+            float y1 = (a1[1] + a1[3]) * 0.5f, y2 = (a2[1] + a2[3]) * 0.5f;
+            float x1 = cx[i % 2], x2 = cx[(i + 1) % 2];
+            int steps = 7;
+            for (int k = 1; k < steps; k++) {
+                float t0 = k / (float) steps, t1 = t0 + 0.055f;
+                g.line(x1 + (x2 - x1) * t0, y1 + (y2 - y1) * t0, x1 + (x2 - x1) * t1, y1 + (y2 - y1) * t1,
+                        Design.alpha(Design.ONBG, 0.45f), Math.max(2f, W * 0.006f));
+            }
+        }
+
         for (int i = n - 1; i >= 0; i--) {
             float[] r = Lay.floorBox(W, H, i);
             int lvl = w * n + i;
             boolean cleared = app.prog.isCleared(lvl), open = app.prog.isUnlocked(lvl), cur = lvl == here;
-            float h = r[3] - r[1], cx = (r[0] + r[2]) * 0.5f;
-            if (cur) g.radial(cx, r[1], (r[2] - r[0]) * 0.55f, Design.alpha(a, 0.20f));
-            Design.slab(g, r[0], r[1], r[2], r[3], W * 0.030f);
-            if (!open) g.roundRect(r[0], r[1], r[2], r[3], W * 0.017f, Design.alpha(0xFFEFF5F9, 0.42f));
-            if (cur) g.line(r[0] + W * 0.02f, r[1] + 1.5f, r[2] - W * 0.02f, r[1] + 1.5f, Design.alpha(a, 0.95f), 3f);
+            float cy = (r[1] + r[3]) * 0.5f, x = cx[i % 2];
 
-            float numX = r[2] - h * 0.82f;
-            Design.mid(g, Design.ar(lvl + 1), numX, (r[1] + r[3]) * 0.5f, Design.body(W) * 0.95f,
-                    open ? Design.TXT : Design.TXT2, true);
-            if (open) {
-                stars(g, numX, r[3] + h * 0.52f, W * 0.0135f, W * 0.032f, app.prog.starsOf(lvl), 3, Design.GOLD);
-                if (app.prog.hasCrown(lvl)) {
-                    float cx2 = r[0] + h * 0.80f, cy2 = r[1] - h * 0.52f, cw = W * 0.016f, chh = W * 0.011f;
-                    g.poly(new float[]{cx2 - cw, cy2 + chh, cx2 - cw, cy2 - chh * 0.30f, cx2 - cw * 0.42f, cy2 + chh * 0.22f,
-                            cx2, cy2 - chh * 0.78f, cx2 + cw * 0.42f, cy2 + chh * 0.22f, cx2 + cw, cy2 - chh * 0.30f, cx2 + cw, cy2 + chh},
-                            Design.GOLD);
-                }
-            } else {
-                Design.lock(g, r[0] + h * 0.80f, (r[1] + r[3]) * 0.5f, h * 0.40f, Design.MUTED);
-            }
+            if (cur) g.circle(x, cy, rr * 1.22f, Design.alpha(Design.GOLD, 0.30f));
+            g.circle(x, cy + rr * 0.10f, rr, Design.alpha(Design.SHADOW, 0.50f));
+            g.circle(x, cy, rr, cleared ? Design.TEAL : (open ? Design.CREAM : Design.CREAM2));
+            g.arc(x, cy, rr - Math.max(1.6f, rr * 0.09f), 0f, 360f, Design.INK, Math.max(2.6f, rr * 0.12f));
+            if (cur) g.arc(x, cy, rr * 1.16f, 0f, 360f, Design.GOLD, Math.max(2.6f, rr * 0.12f));
 
-            if (cur) {
-                float or = h * 0.25f, oy = r[1] - or * 0.62f;
-                Design.orb(g, cx - h * 0.60f, oy, or, a);
-                Design.orb(g, cx + h * 0.60f, oy, or, b);
-                Design.mid(g, "تابع", r[0] + W * 0.075f, r[1] - h * 0.46f, Design.tiny(W) * 1.1f, a, true);
-            } else if (cleared) {
-                Design.check(g, r[0] + h * 0.80f, (r[1] + r[3]) * 0.5f, h * 0.40f, Design.alpha(a, 0.85f), 2.6f);
+            if (!open) Design.lock(g, x, cy, rr * 0.52f, Design.alpha(Design.INK, 0.45f));
+            else if (cleared) Design.star(g, x, cy, rr * 0.56f, Design.CREAM);
+            else Design.mid(g, Design.ar(lvl + 1), x, cy, rr * 0.70f, Design.INK, true);
+
+            float sy2 = cy + rr * 1.42f, srad = rr * 0.24f;
+            for (int k = 0; k < 3; k++) {
+                float sx = x + (k - 1) * srad * 2.6f;
+                Design.star(g, sx, sy2, srad, app.prog.has(lvl, k) ? Design.GOLD : Design.alpha(Design.ONBG, 0.30f));
             }
+            if (app.prog.hasCrown(lvl)) {
+                float cw2 = rr * 0.34f, ch2 = rr * 0.22f, ccx = x + rr * 0.95f, ccy = cy - rr * 0.95f;
+                g.poly(new float[]{ccx - cw2, ccy + ch2, ccx - cw2, ccy - ch2 * 0.30f, ccx - cw2 * 0.42f, ccy + ch2 * 0.22f,
+                        ccx, ccy - ch2 * 0.78f, ccx + cw2 * 0.42f, ccy + ch2 * 0.22f, ccx + cw2, ccy - ch2 * 0.30f, ccx + cw2, ccy + ch2},
+                        Design.GOLD);
+            }
+            if (cur) Design.mid(g, "تابع", x, cy - rr * 1.55f, Design.tiny(W) * 1.1f, Design.GOLD, true);
         }
 
-        // the rail: one tick per floor, the dot where the player stands
-        for (int i = 0; i < n; i++) ticks[i] = Lay.floorBox(W, H, i)[1];
-        int idx = here - w * n;
-        float frac = idx <= 0 ? 0f : Math.min(1f, idx / (float) n);
-        Design.climbRail(g, W * 0.958f, high[1] - H * 0.028f, low[3] + H * 0.028f, frac, a, b, ticks);
 
-        Design.mid(g, "نجوم العالم " + Design.ar(app.prog.starsInWorld(w)) + " من " + Design.ar(n * 3),
-                W * 0.5f, H * 0.940f, Design.small(W), Design.TXT2, false);
+        float bl = W * 0.055f, br = W - W * 0.055f, bt = H * 0.905f, bb = H * 0.968f;
+        g.roundRect(bl, bt + H * 0.008f, br, bb + H * 0.008f, W * 0.035f, Design.alpha(Design.SHADOW, 0.55f));
+        g.roundRect(bl, bt, br, bb, W * 0.035f, Design.CREAM);
+        g.roundRectStroke(bl, bt, br, bb, W * 0.035f, Design.INK, Math.max(2.6f, W * 0.007f));
+        Design.right(g, "نجوم العالم " + Design.ar(app.prog.starsInWorld(w)) + Design.sep() + "من " + Design.ar(n * 3),
+                br - W * 0.045f, bt + (bb - bt) * 0.36f, Design.small(W), Design.INK, true);
+        Design.right(g, "أكمل المرحلة التالية", br - W * 0.045f, bt + (bb - bt) * 0.70f, Design.tiny(W), Design.TXT2, false);
+        Design.star(g, bl + W * 0.055f, (bt + bb) * 0.5f, W * 0.030f, Design.GOLD);
     }
 
     // ---------------- challenges ----------------
@@ -408,10 +413,10 @@ final class Renderer {
             float size = Design.small(W);
             float tw = g.textW(line, size, true);
             float tx = W * 0.5f + W * 0.018f;
-            Design.mid(g, line, tx, H * 0.918f, size, Design.TXT, true);
+            Design.mid(g, line, tx, H * 0.918f, size, Design.ONBG, true);
             Design.flameIcon(g, tx - tw * 0.5f - W * 0.040f, H * 0.918f, W * 0.022f, Design.MG);
         }
-        Design.mid(g, "التحديات ما تغيّر تقدمك بالمراحل", W * 0.5f, H * 0.952f, Design.tiny(W), Design.MUTED, false);
+        Design.mid(g, "التحديات ما تغيّر تقدمك بالمراحل", W * 0.5f, H * 0.952f, Design.tiny(W), Design.alpha(Design.ONBG, 0.78f), false);
     }
 
     // ---------------- settings ----------------
@@ -422,13 +427,13 @@ final class Renderer {
         float mg = W * 0.06f;
 
         float[] snd = app.lay.at(Hot.SOUND), hap = app.lay.at(Hot.HAPTICS);
-        Design.right(g, "الصوت", snd[0] - W * 0.045f, (snd[1] + snd[3]) * 0.5f, Design.h2(W), Design.TXT, true);
+        Design.right(g, "الصوت", snd[0] - W * 0.045f, (snd[1] + snd[3]) * 0.5f, Design.h2(W), Design.ONBG, true);
         toggle(g, snd, app.prog.sound, a);
-        Design.right(g, "الاهتزاز", hap[0] - W * 0.045f, (hap[1] + hap[3]) * 0.5f, Design.h2(W), Design.TXT, true);
+        Design.right(g, "الاهتزاز", hap[0] - W * 0.045f, (hap[1] + hap[3]) * 0.5f, Design.h2(W), Design.ONBG, true);
         toggle(g, hap, app.prog.haptics, a);
 
-        Design.right(g, "الألوان", W - mg, H * 0.345f, Design.h2(W), Design.TXT, true);
-        Design.right(g, "تتفتح بالنجوم", W - mg, H * 0.372f, Design.tiny(W), Design.TXT2, false);
+        Design.right(g, "الألوان", W - mg, H * 0.345f, Design.h2(W), Design.ONBG, true);
+        Design.right(g, "تتفتح بالنجوم", W - mg, H * 0.372f, Design.tiny(W), Design.alpha(Design.ONBG, 0.8f), false);
 
         for (int i = 0; i < 7; i++) {
             float[] r = app.lay.at(Hot.THEME0 + i);
@@ -453,11 +458,13 @@ final class Renderer {
         pill(g, app.lay.at(Hot.RESET), "تصفير التقدم", 3, a, app.pressed == Hot.RESET && app.pressedT > 0, W);
         float[] ab = app.lay.at(Hot.ABOUT);
         if (ab != null) {
-            g.roundRect(ab[0], ab[1], ab[2], ab[3], (ab[3] - ab[1]) * 0.5f, Design.SURF);
-            g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], (ab[3] - ab[1]) * 0.5f, Design.LINE, 1.2f);
-            Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.TXT, false);
+            float abh = ab[3] - ab[1];
+            g.roundRect(ab[0], ab[1] + abh * 0.10f, ab[2], ab[3] + abh * 0.10f, abh * 0.42f, Design.alpha(Design.SHADOW, 0.55f));
+            g.roundRect(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.CREAM);
+            g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.INK, Math.max(2.4f, abh * 0.06f));
+            Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.INK, true);
         }
-        Design.mid(g, "توأم ١٫٥" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.858f, Design.tiny(W), Design.MUTED, false);
+        Design.mid(g, "توأم ١٫٦" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     // ---------------- help ----------------
@@ -510,12 +517,12 @@ final class Renderer {
 
         float cy0 = H * 0.146f;
         Design.star(g, W * 0.30f, cy0, W * 0.021f, Design.GOLD);
-        Design.mid(g, Design.ar(app.prog.stars()), W * 0.355f, cy0, Design.body(W), Design.TXT, true);
+        Design.mid(g, Design.ar(app.prog.stars()), W * 0.355f, cy0, Design.body(W), Design.ONBG, true);
         float cw = W * 0.020f, ch = W * 0.014f, ccx = W * 0.58f;
         g.poly(new float[]{ccx - cw, cy0 + ch, ccx - cw, cy0 - ch * 0.30f, ccx - cw * 0.42f, cy0 + ch * 0.22f,
                 ccx, cy0 - ch * 0.78f, ccx + cw * 0.42f, cy0 + ch * 0.22f, ccx + cw, cy0 - ch * 0.30f, ccx + cw, cy0 + ch},
                 Design.GOLD);
-        Design.mid(g, Design.ar(app.prog.crownCount()), W * 0.635f, cy0, Design.body(W), Design.TXT, true);
+        Design.mid(g, Design.ar(app.prog.crownCount()), W * 0.635f, cy0, Design.body(W), Design.ONBG, true);
 
         for (int i = 0; i < Design.SKIN_NAME.length; i++) {
             float[] r = app.lay.at(Hot.SKIN0 + i);
@@ -540,7 +547,7 @@ final class Renderer {
             Design.mid(g, sub2, cx, r[1] + (r[3] - r[1]) * 0.92f, Design.tiny(W) * 0.95f,
                     sel ? a : (unl ? Design.TXT2 : Design.MUTED), false);
         }
-        Design.mid(g, "التاج ينفتح بأخذ المسار الصعب في ٨ مراحل", W * 0.5f, H * 0.945f, Design.tiny(W), Design.MUTED, false);
+        Design.mid(g, "التاج ينفتح بأخذ المسار الصعب في ٨ مراحل", W * 0.5f, H * 0.952f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.85f), false);
     }
 
     // ---------------- play HUD ----------------
@@ -548,37 +555,46 @@ final class Renderer {
     private static void hud(Gfx g, App app, float W, float H) {
         Sim s = app.sim;
         float top = H * Sim.HUD_FRAC;
-        g.vGrad(0, 0, W, top * 1.35f, 0xE8FFFFFF, 0x00FFFFFF);
+        float cy = top * 0.44f;
 
-        // timer chip
-        float cx = W * 0.045f, cy = top * 0.44f;
-        Design.mid(g, Design.secs(s.time), cx + W * 0.105f, cy, Design.body(W) * 1.05f,
-                s.time > Missions.goal(s.level) && !app.challengeMode ? Design.TXT2 : Design.TXT, true);
-        g.arc(cx + W * 0.030f, cy, W * 0.021f, 0, 360, Design.alpha(app.accentA(), 0.9f), 2f);
-        g.line(cx + W * 0.030f, cy, cx + W * 0.030f, cy - W * 0.012f, app.accentA(), 2f);
-        g.line(cx + W * 0.030f, cy, cx + W * 0.039f, cy + W * 0.005f, app.accentA(), 2f);
+        // timer chip: the album's pink pill
+        float tw = W * 0.235f, th = top * 0.56f;
+        float tl = W * 0.045f, tt = cy - th * 0.5f;
+        g.roundRect(tl, tt + th * 0.12f, tl + tw, tt + th + th * 0.12f, th * 0.5f, Design.alpha(Design.SHADOW, 0.55f));
+        g.roundRect(tl, tt, tl + tw, tt + th, th * 0.5f, Design.PINK);
+        g.roundRectStroke(tl, tt, tl + tw, tt + th, th * 0.5f, Design.INK, Math.max(2.2f, th * 0.06f));
+        Design.mid(g, Design.secs(s.time), tl + tw * 0.60f, cy, Design.body(W) * 1.02f, 0xFFFFFFFF, true);
+        g.arc(tl + th * 0.55f, cy, th * 0.24f, 0, 360, 0xFFFFFFFF, Math.max(2f, th * 0.055f));
+        g.line(tl + th * 0.55f, cy, tl + th * 0.55f, cy - th * 0.13f, 0xFFFFFFFF, Math.max(2f, th * 0.055f));
+        g.line(tl + th * 0.55f, cy, tl + th * 0.65f, cy + th * 0.05f, 0xFFFFFFFF, Math.max(2f, th * 0.055f));
 
-        // level pill
-        float pw = W * 0.30f, ph = top * 0.56f;
-        g.roundRect(W * 0.5f - pw * 0.5f, top * 0.5f - ph * 0.5f, W * 0.5f + pw * 0.5f, top * 0.5f + ph * 0.5f, ph * 0.5f, Design.alpha(Design.TXT, 0.07f));
+        // level chip: cream with an ink label
+        float pw = W * 0.31f, ph = th;
+        float pl = W * 0.5f - pw * 0.5f, pt = cy - ph * 0.5f;
+        g.roundRect(pl, pt + ph * 0.12f, pl + pw, pt + ph + ph * 0.12f, ph * 0.5f, Design.alpha(Design.SHADOW, 0.55f));
+        g.roundRect(pl, pt, pl + pw, pt + ph, ph * 0.5f, Design.CREAM);
+        g.roundRectStroke(pl, pt, pl + pw, pt + ph, ph * 0.5f, Design.INK, Math.max(2.2f, ph * 0.06f));
         String label = app.challengeMode && app.ch != null
                 ? ("تحدي" + Design.sep() + Design.ar(app.ch.level + 1))
                 : (Levels.WORLD_NAMES[s.level / Levels.PER_WORLD] + Design.sep() + Design.ar(s.level + 1));
-        Design.mid(g, label, W * 0.5f, top * 0.5f, Design.small(W) * 0.98f, Design.TXT, true);
+        Design.mid(g, label, W * 0.5f, cy, Design.small(W) * 0.96f, Design.INK, true);
 
-        // pause
+        // pause: a cream chip with ink bars
         float[] p = app.lay.at(Hot.PAUSE);
         if (p != null) {
             float pcx = (p[0] + p[2]) * 0.5f, pcy = (p[1] + p[3]) * 0.5f, pr = (p[2] - p[0]) * 0.5f;
-            g.circle(pcx, pcy, pr, Design.alpha(Design.TXT, 0.07f));
-            g.arc(pcx, pcy, pr, 0, 360, Design.alpha(Design.TXT, 0.13f), 1.5f);
-            Design.pauseIcon(g, pcx, pcy, pr * 1.15f, Design.TXT);
+            g.roundRect(pcx - pr, pcy - pr + pr * 0.12f, pcx + pr, pcy + pr + pr * 0.12f, pr * 0.5f, Design.alpha(Design.SHADOW, 0.55f));
+            g.roundRect(pcx - pr, pcy - pr, pcx + pr, pcy + pr, pr * 0.5f, Design.CREAM);
+            g.roundRectStroke(pcx - pr, pcy - pr, pcx + pr, pcy + pr, pr * 0.5f, Design.INK, Math.max(2.4f, pr * 0.08f));
+            Design.pauseIcon(g, pcx, pcy, pr * 1.05f, Design.INK);
         }
 
-        // mission strip
+        // mission strip: a cream chip on the board
         float sy = top * 1.02f, sh = H * 0.042f;
         float x0 = W * 0.06f, x1 = W * 0.94f;
-        g.roundRect(x0, sy, x1, sy + sh, sh * 0.5f, Design.alpha(Design.TXT, 0.05f));
+        g.roundRect(x0, sy + sh * 0.12f, x1, sy + sh + sh * 0.12f, sh * 0.5f, Design.alpha(Design.SHADOW, 0.45f));
+        g.roundRect(x0, sy, x1, sy + sh, sh * 0.5f, Design.CREAM);
+        g.roundRectStroke(x0, sy, x1, sy + sh, sh * 0.5f, Design.INK, Math.max(2f, sh * 0.06f));
         float seg = (x1 - x0) / 3f;
         int shards = s.runShards, total = Math.max(1, s.shardTotal);
         for (int k = 0; k < 3; k++) {

@@ -9,7 +9,7 @@ final class Sheets {
         Design.dim(g, W, H);
         float mg = W * 0.055f;
         Design.panel(g, mg, top, W - mg, bottom, W * 0.052f, accent, 1f);
-        g.roundRect(mg + W * 0.30f, top + H * 0.010f, W - mg - W * 0.30f, top + H * 0.016f, H * 0.004f, Design.alpha(Design.TXT, 0.18f));
+        g.roundRect(mg + W * 0.32f, top + H * 0.015f, W - mg - W * 0.32f, top + H * 0.021f, H * 0.004f, Design.alpha(Design.TXT, 0.20f));
     }
 
     private static void missionRow(Gfx g, App app, float W, float x, float y, int kind, int lvl, boolean done, boolean known) {
@@ -44,8 +44,11 @@ final class Sheets {
         float[] cl = app.lay.at(Hot.CLOSE);
         if (cl != null) {
             float cx = (cl[0] + cl[2]) * 0.5f, cy = (cl[1] + cl[3]) * 0.5f, r = (cl[2] - cl[0]) * 0.5f;
-            g.circle(cx, cy, r * 0.82f, Design.alpha(Design.TXT, 0.07f));
-            Design.cross(g, cx, cy, r * 0.9f, Design.TXT2, 2f);
+            float q = r * 0.86f;
+            g.roundRect(cx - q, cy - q + q * 0.16f, cx + q, cy + q + q * 0.16f, q * 0.55f, Design.alpha(Design.SHADOW, 0.55f));
+            g.roundRect(cx - q, cy - q, cx + q, cy + q, q * 0.55f, Design.CREAM);
+            g.roundRectStroke(cx - q, cy - q, cx + q, cy + q, q * 0.55f, Design.INK, Math.max(2.2f, q * 0.09f));
+            Design.cross(g, cx, cy, q * 1.15f, Design.INK, Math.max(2.2f, q * 0.13f));
         }
 
         Renderer.stars(g, W * 0.30f, H * 0.375f, W * 0.030f, W * 0.075f, app.prog.starsOf(lvl), 3, Design.GOLD);
@@ -68,10 +71,10 @@ final class Sheets {
 
     static void pause(Gfx g, App app, float W, float H) {
         int a = app.accentA();
-        sheet(g, W, H, H * 0.330f, H * 0.690f, a);
-        Design.mid(g, "متوقف", W * 0.5f, H * 0.392f, Design.h1(W) * 1.1f, Design.TXT, true);
+        sheet(g, W, H, H * 0.288f, H * 0.690f, a);
+        Design.mid(g, "متوقف", W * 0.5f, H * 0.338f, Design.h1(W) * 1.1f, Design.TXT, true);
         Design.mid(g, "المرحلة " + Design.ar(app.sim.level + 1) + "، " + Design.secs(app.sim.time) + " ث",
-                W * 0.5f, H * 0.440f, Design.small(W), Design.TXT2, false);
+                W * 0.5f, H * 0.376f, Design.small(W), Design.TXT2, false);
         Renderer.pill(g, app.lay.at(Hot.RESUME), "تابع", 0, a, app.pressed == Hot.RESUME && app.pressedT > 0, W);
         Renderer.pill(g, app.lay.at(Hot.RESTART), "أعد المرحلة", 1, a, app.pressed == Hot.RESTART && app.pressedT > 0, W);
         Renderer.pill(g, app.lay.at(Hot.MAP_BTN), "الخريطة", 1, a, app.pressed == Hot.MAP_BTN && app.pressedT > 0, W);
