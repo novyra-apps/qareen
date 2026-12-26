@@ -6,6 +6,22 @@ final class Levels {
     static final float LVH = 3.0f;
     static final String[] WORLD_NAMES = {"\u0628\u062f\u0627\u064a\u0629","\u062d\u0631\u0643\u0629","\u0628\u0648\u0627\u0628\u0627\u062a","\u0634\u062f","\u062f\u0648\u0651\u0627\u0631"};
     static final String[] WORLD_NOTES = {"\u062c\u062f\u0631\u0627\u0646\u0020\u062b\u0627\u0628\u062a\u0629","\u0642\u0636\u0628\u0627\u0646\u0020\u062a\u062a\u062d\u0631\u0643","\u0628\u0648\u0627\u0628\u0627\u062a\u0020\u062a\u062e\u062a\u0641\u064a","\u0643\u0644\u0020\u0634\u064a\u0621\u0020\u0645\u0639\u0627","\u0634\u0641\u0631\u0629\u0020\u0648\u0634\u062f"};
+    /** The first hazard kind in this level that the player has never been shown, or 0.
+     *  Only the kinds that need explaining are listed; the plain walls are the level itself. */
+    static int newHazardFor(int lvl, Progress prog) {
+        if (lvl < 0 || lvl >= ALL.length) return 0;
+        Lv lv = ALL[lvl];
+        int[] order = {5, 2, 3, 4};
+        for (int i = 0; i < order.length; i++) {
+            int kind = order[i];
+            if (prog.obsSeen(kind)) continue;
+            for (Ob[] arr : new Ob[][]{lv.a, lv.b}) {
+                for (Ob o : arr) if (o.kind == kind) return kind;
+            }
+        }
+        return 0;
+    }
+
     static final class Ob {
         float u,v,w,h,amp,period,phase; int kind; // 0 static, 1 osc-u, 2 osc-v, 3 blink, 4 spinner, 5 key barrier, 6 chase floor
         Ob(float u,float v,float w,float h,int kind,float amp,float period,float phase){

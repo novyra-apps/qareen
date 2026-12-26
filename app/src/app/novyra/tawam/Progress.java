@@ -21,6 +21,7 @@ final class Progress {
     long crowns = 0;                   // bit i = level i's optional hard path was taken
     int skin = 0;                      // which shape the twins wear
     int mechSeen = 0;                  // bit m = mechanic m has been introduced already
+    int obsSeen = 0;                   // bit k = hazard kind k has been explained already
 
     boolean isCleared(int lvl) { return (cleared & (1L << lvl)) != 0; }
 
@@ -67,6 +68,10 @@ final class Progress {
     boolean allCleared() { return clearedCount() == Levels.ALL.length; }
 
     boolean themeUnlocked(int i) { return stars() >= Design.TH_NEED[i]; }
+
+    boolean obsSeen(int kind) { return kind > 0 && kind < 31 && (obsSeen & (1 << kind)) != 0; }
+
+    void markObs(int kind) { if (kind > 0 && kind < 31) obsSeen |= (1 << kind); }
 
     boolean hasCrown(int lvl) { return (crowns & (1L << lvl)) != 0; }
 
@@ -151,6 +156,7 @@ final class Progress {
         b.append(";lp=").append(lastLevel).append(";op=").append(opened);
         b.append(";cs=").append(challengeStreak).append(";cd=").append(lastChallengeDay);
         b.append(";cr=").append(crowns).append(";sk=").append(skin).append(";ms=").append(mechSeen);
+        b.append(";ob=").append(obsSeen);
         b.append(";ch=");
         boolean first = true;
         for (String k : challenges) { if (!first) b.append(','); b.append(k); first = false; }
@@ -176,6 +182,7 @@ final class Progress {
                 else if (k.equals("cr")) crowns = Long.parseLong(v);
                 else if (k.equals("sk")) skin = Integer.parseInt(v);
                 else if (k.equals("ms")) mechSeen = Integer.parseInt(v);
+                else if (k.equals("ob")) obsSeen = Integer.parseInt(v);
                 else if (k.equals("m")) {
                     String[] a = v.split(",");
                     for (int i = 0; i < a.length && i < mission.length; i++) mission[i] = Integer.parseInt(a[i]);

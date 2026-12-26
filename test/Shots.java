@@ -170,6 +170,61 @@ public class Shots {
         rebuild(app);
         shot(app, "15-challenge-fail");
 
+        // every hazard kind, so each one can be judged on its own
+        app.challengeMode = false;
+        app.ch = null;
+        app.ui.screen = Ui.PLAY;
+        app.startLevel(3);                 // level 4: the gold barrier that wants the key
+        app.sim.time = 3.0f;
+        Levels.Lv lv4 = Levels.ALL[3];
+        app.sim.u = 0.0f; app.sim.tu = 0.0f;
+        app.sim.v = lv4.keyV + 0.30f; app.sim.tv = app.sim.v;
+        app.sim.camV = Math.max(0f, Math.min(Levels.LVH - 1f, app.sim.v - 0.55f));
+        app.tip = null; app.tipT = 0f;
+        rebuild(app);
+        shot(app, "24-obstacle-key");
+
+        // the first-time line a hazard kind gets, over the field where it shows up
+        app.prog.mechSeen = 0x3ffffff;      // mechanics already introduced; the hazard is the news
+        app.prog.obsSeen = 0;               // and this is the first time the barrier shows up
+        app.startLevel(3);                  // level 4: first gold barrier
+        app.sim.time = 3.0f;
+        app.sim.u = 0.0f; app.sim.tu = 0.0f;
+        app.sim.v = lv4.keyV + 0.30f; app.sim.tv = app.sim.v;
+        app.sim.camV = Math.max(0f, Math.min(Levels.LVH - 1f, app.sim.v - 0.55f));
+        app.tipT = 4.4f;
+        rebuild(app);
+        shot(app, "29-tip-hazard");
+
+        app.startLevel(20);                // level 21: gates that open and close
+        app.sim.time = 2.2f;
+        app.sim.u = 0.30f; app.sim.tu = 0.30f;
+        app.sim.v = firstOf(Levels.ALL[20], 3) + 0.30f; app.sim.tv = app.sim.v;
+        app.sim.camV = Math.max(0f, Math.min(Levels.LVH - 1f, app.sim.v - 0.55f));
+        rebuild(app);
+        shot(app, "25-obstacle-blink");
+
+        app.startLevel(30);                // level 31: blades that turn
+        app.sim.time = 2.6f;
+        app.sim.u = 0.18f; app.sim.tu = 0.18f;
+        app.sim.v = firstOf(Levels.ALL[30], 4) + 0.30f; app.sim.tv = app.sim.v;
+        app.sim.camV = Math.max(0f, Math.min(Levels.LVH - 1f, app.sim.v - 0.55f));
+        rebuild(app);
+        shot(app, "26-obstacle-spin");
+
+        app.startLevel(10);                // level 11: the wall that appears, first warning
+        app.sim.u = 0.34f; app.sim.tu = 0.34f;
+        app.sim.v = app.sim.wallV() + 0.42f; app.sim.tv = app.sim.v;
+        app.sim.camV = Math.max(0f, Math.min(Levels.LVH - 1f, app.sim.v - 0.55f));
+        app.sim.time = 2.10f;              // mid-warning: the signs are lit, the lane is still open
+        app.sim.wallSolid = false;
+        rebuild(app);
+        shot(app, "27-wall-warning");
+        app.sim.time = 2.95f;              // closed
+        app.sim.wallSolid = true;
+        rebuild(app);
+        shot(app, "28-wall-closed");
+
         // the sheet animation, caught mid-slide on the way in and on the way out
         app.ui.overlay = Ui.OV_CLEAR;
         app.overlayT = 0.07f;
@@ -192,6 +247,13 @@ public class Shots {
         app.screenT = 1f;
 
         System.out.println("wrote " + dir);
+    }
+
+    /** The height of the first obstacle of a kind in this level, so a still can be framed on it. */
+    static float firstOf(Levels.Lv lv, int kind) {
+        for (Levels.Ob[] arr : new Levels.Ob[][]{lv.a, lv.b})
+            for (Levels.Ob o : arr) if (o.kind == kind) return o.v;
+        return 1f;
     }
 
     /** Relayout and drop the transition veil, so a still shows the settled screen. */

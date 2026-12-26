@@ -459,9 +459,14 @@ final class App {
         hint = (lvl < 3 && prog.opened < 6) ? 1f : 0f;
         // a new mechanic gets one line, the first time it ever appears, and no other tutorial
         int m = sim.mech;
+        int hz = Levels.newHazardFor(lvl, prog);
         if (m != Mechanic.NONE && !prog.mechSeen(m)) {
             prog.markMech(m);
             tip = Mechanic.line(m);
+            tipT = 4.4f;
+        } else if (hz > 0) {
+            prog.markObs(hz);
+            tip = Mechanic.obsLine(hz);
             tipT = 4.4f;
         } else {
             tip = null;

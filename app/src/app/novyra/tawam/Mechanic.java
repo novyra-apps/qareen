@@ -29,6 +29,15 @@ final class Mechanic {
         return "";
     }
 
+    /** The one line a hazard kind gets the first time it shows up, and only that once. */
+    static String obsLine(int kind) {
+        if (kind == 2) return "الحاجز الوردي بيطلع وينزل: عدّ إيقاعه";
+        if (kind == 3) return "البوابة اللي بتومض بتفتح وتقفل: امرق وهي فاتحة";
+        if (kind == 4) return "الشفرات بتلف: خليك بعيد عن طرفها";
+        if (kind == 5) return "الحاجز الذهبي ما بيفتح غير بالمفتاح";
+        return "";
+    }
+
     /** The single line shown the first time the mechanic appears. There is no other tutorial. */
     static String line(int m) {
         if (m == DOOR) return "الباب بيتحرك: الحقو قبل ما يبعد";
