@@ -5,6 +5,8 @@ across the centre line, so dragging right sends one right and the other left. Ev
 so a move that saves one can kill the other. Both must reach their own door at the top.
 
 - Package `app.novyra.tawam` · versionName **1.8** · versionCode **20** · minSdk 24 · targetSdk 34 · portrait
+- This README describes **1.8**. The "what is new" sections below run newest first: 1.8, then 1.7, 1.6,
+  1.5 and so on, so an older heading is history, not the current version.
 - No ads, no purchases, no network, no analytics. Only permission: `VIBRATE`.
 - The only bundled asset is the UI font, **Baloo Bhaijaan 2** by the Baloo 2 Project Authors, used under the
   SIL Open Font License 1.1 (see `app/assets/fonts/OFL.txt`).
@@ -16,20 +18,37 @@ so a move that saves one can kill the other. Both must reach their own door at t
 لعبة توأم: إصبع واحد يحرّك شخصيتين، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
 
 - الإصدار **١٫٨**، versionName `1.8`، versionCode `20`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
+- هالـREADME بيوصف **١٫٨**. أقسام «ما الجديد» تحت مرتبة من الأحدث للأقدم: ١٫٨، بعده ١٫٧، ١٫٦، ١٫٥… فعنوان نسخة قديمة هو تاريخ، مش الإصدار الحالي.
 - ٥٠ مرحلة في ٥ عوالم، كل مرحلة ثلاث شاشات، جدران بفتحتين متقابلتين، عقبات متحركة، مفتاح وحاجز ذهبي، ٣ قطع، وأرضية صاعدة تطاردك.
 - ثلاث مهمات لكل مرحلة: القطع الثلاث، الوقت، وبلا موت. المهمات تعطي نجوم، والنجوم تفتح الألوان.
 - الشاشات: الرئيسية، الخريطة، بطاقة المرحلة، اللعب، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، الإعدادات، طريقة اللعب.
 - تحديات يومية (٣) وأسبوعية (١) على مراحل موجودة مع تعديل واحد، ولا تغيّر تقدمك.
 - بدون إعلانات، بدون شراء، بدون إنترنت. الصلاحية الوحيدة: الاهتزاز.
 
-**البناء** (بدون Gradle): يحتاج JDK ١١+، build-tools 34، ملف `android.jar` لـ API 34، ومترجم `ecj.jar`:
+**البناء** (بدون Gradle). الـSDK لحاله ما بيكفي — بدك كمان مترجم Eclipse `ecj.jar`:
+
+- **JDK ١١+** — بس لتشغيل `java` والـ`keytool`؛ التصريف بيصير بـecj، مش بـ`javac`.
+- **Android build-tools 34** — فيه `aapt2` و`d8` و`zipalign` و`apksigner`.
+- **`android.jar` لـ API 34** — من مجلد `platforms/android-34` بالـSDK.
+- **`ecj.jar`** — مترجم Eclipse، ملف مستقل بينزّل من `eclipse.dev/eclipse/ecj` ومو جزء من الـSDK. بدونه `build.sh` ما بيبني.
+
+المتغيّرات اللي بيقراها `build.sh`:
+
+| المتغيّر | شو هو |
+| --- | --- |
+| `BT` | مجلد build-tools 34 (مثلاً `.../build-tools/34.0.0`) |
+| `AJ` | مسار `android.jar` لـ API 34 |
+| `ECJ` | مسار `ecj.jar` |
+| `PK8` | مفتاح التوقيع `.pk8` (مو موجود بالمستودع) |
+| `PEM` | شهادة التوقيع `.pem` (مو موجودة بالمستودع) |
+| `OUT` | مسار ملف الـAPK الناتج، اختياري |
 
 ```
 BT=/path/to/build-tools/34.0.0 AJ=/path/to/android-34/android.jar ECJ=/path/to/ecj.jar \
-PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
+PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem OUT=out/tawam-1.8.apk ./build.sh
 ```
 
-مفتاح التوقيع وملف APK غير موجودين في المستودع. الخطوات بالتفصيل في القسم الإنجليزي تحت.
+`build.sh` بيرفض يبني إذا اسم ملف `OUT` ما بيطابق نسخة `AndroidManifest.xml`، وبيرفض يبني إذا الخط مش جوّا الـAPK. مفتاح التوقيع وملف الـAPK مش موجودين بالمستودع.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
@@ -261,15 +280,34 @@ Java2D, which is how every screen is rendered to PNG and inspected without a pho
 
 ## Build
 
-Needs JDK 11+, Android build-tools 34, `android.jar` (API 34), and the Eclipse compiler `ecj.jar`.
-No Gradle, no AndroidX.
+No Gradle, no AndroidX. The Android SDK alone is not enough: the build also needs the Eclipse compiler
+`ecj.jar`, which ships with neither the SDK nor the JDK.
+
+- **JDK 11+** — only to run `java` and `keytool`; sources are compiled by ecj, not by `javac`.
+- **Android build-tools 34** — provides `aapt2`, `d8`, `zipalign`, `apksigner`.
+- **`android.jar` for API 34** — from the SDK's `platforms/android-34`.
+- **`ecj.jar`** — the Eclipse compiler, a standalone download from `eclipse.dev/eclipse/ecj`. Without it
+  `build.sh` stops.
+
+What `build.sh` reads:
+
+| Variable | What it is |
+| --- | --- |
+| `BT` | build-tools 34 directory (e.g. `.../build-tools/34.0.0`) |
+| `AJ` | path to `android.jar` for API 34 |
+| `ECJ` | path to `ecj.jar` |
+| `PK8` | signing key `.pk8` (not in this repo) |
+| `PEM` | signing certificate `.pem` (not in this repo) |
+| `OUT` | output APK path, optional |
 
 ```
 BT=/path/to/build-tools/34.0.0 AJ=/path/to/android-34/android.jar ECJ=/path/to/ecj.jar \
-PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
+PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem OUT=out/tawam-1.8.apk ./build.sh
 ```
 
-aapt2 compile/link -> ecj -> d8 -> zipalign -> apksigner. The signing key is not in this repo.
+aapt2 compile/link -> ecj -> d8 -> zipalign -> apksigner. `build.sh` refuses an `OUT` name that does not
+carry the manifest version, and refuses to build without the font asset inside the APK. The signing key
+and the APK are not in this repo.
 
 ## Tests
 
