@@ -456,7 +456,7 @@ final class Renderer {
         }
 
         if (app.hint > 0f) {
-            Design.mid(g, "اسحب بإصبعك · الاثنين يتحركون مع بعض", W * 0.5f, H * 0.93f, Design.small(W),
+            Design.mid(g, "اسحب بإصبعك، الاثنين يتحركون مع بعض", W * 0.5f, H * 0.93f, Design.small(W),
                     Design.alpha(Design.TXT, app.hint * 0.9f), false);
         }
     }

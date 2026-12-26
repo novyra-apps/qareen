@@ -6,3 +6,4 @@ keys/
 *.pk8
 __pycache__/
 *.pyc
+out/

@@ -70,7 +70,7 @@ final class Sheets {
         int a = app.accentA();
         sheet(g, W, H, H * 0.330f, H * 0.690f, a);
         Design.mid(g, "متوقف", W * 0.5f, H * 0.392f, Design.h1(W) * 1.1f, Design.TXT, true);
-        Design.mid(g, "المرحلة " + Design.ar(app.sim.level + 1) + " · " + Design.secs(app.sim.time) + " ث",
+        Design.mid(g, "المرحلة " + Design.ar(app.sim.level + 1) + "، " + Design.secs(app.sim.time) + " ث",
                 W * 0.5f, H * 0.440f, Design.small(W), Design.TXT2, false);
         Renderer.pill(g, app.lay.at(Hot.RESUME), "تابع", 0, a, app.pressed == Hot.RESUME && app.pressedT > 0, W);
         Renderer.pill(g, app.lay.at(Hot.RESTART), "أعد المرحلة", 1, a, app.pressed == Hot.RESTART && app.pressedT > 0, W);
@@ -176,7 +176,7 @@ final class Sheets {
         float cx = W * 0.5f;
         Design.trophyIcon(g, cx, H * 0.372f, W * 0.075f, Design.GOLD);
         Design.mid(g, "خلصت توأم", cx, H * 0.452f, Design.h1(W) * 1.1f, Design.TXT, true);
-        Design.mid(g, "٥٠ مرحلة · ٥ عوالم", cx, H * 0.494f, Design.body(W), Design.TXT2, false);
+        Design.mid(g, "٥٠ مرحلة، ٥ عوالم", cx, H * 0.494f, Design.body(W), Design.TXT2, false);
         Design.star(g, cx - W * 0.14f, H * 0.570f, W * 0.034f, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.stars()), cx + W * 0.02f, H * 0.570f, Design.h1(W), Design.TXT, true);
         Design.mid(g, "من " + Design.ar(Levels.ALL.length * 3) + " نجمة", cx, H * 0.620f, Design.small(W), Design.TXT2, false);
