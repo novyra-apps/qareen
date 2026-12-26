@@ -90,7 +90,7 @@ public class Shots {
         float px = W * 0.5f + app.sim.u * app.sim.halfW, py = app.sim.yOf(app.sim.v);
         app.fx.burst(px, py, 0xFFFFFFFF, 6, 0.26f, W);
         app.fx.burst(W * 0.5f - app.sim.u * app.sim.halfW, py, 0xFFFFFFFF, 6, 0.26f, W);
-        app.fx.update(0.06f);
+        app.fx.update(0.13f);
         rebuild(app);
         shot(app, "16-near-miss");
 
