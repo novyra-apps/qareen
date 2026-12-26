@@ -4,8 +4,10 @@ Portrait one-thumb arcade game. Your finger moves the cyan character; the magent
 across the centre line, so dragging right sends one right and the other left. Every level is built
 so a move that saves one can kill the other. Both must reach their own door at the top.
 
-- Package `app.novyra.tawam` · versionName **1.6** · versionCode **18** · minSdk 24 · targetSdk 34 · portrait
-- No ads, no purchases, no network, no analytics. Only permission: `VIBRATE`. Free assets only.
+- Package `app.novyra.tawam` · versionName **1.7** · versionCode **19** · minSdk 24 · targetSdk 34 · portrait
+- No ads, no purchases, no network, no analytics. Only permission: `VIBRATE`.
+- The only bundled asset is the UI font, **Baloo Bhaijaan 2** by the Baloo 2 Project Authors, used under the
+  SIL Open Font License 1.1 (see `app/assets/fonts/OFL.txt`).
 - Everything is drawn with Canvas (no images, no libraries) at 60 fps on a SurfaceView.
 - Arabic UI, right-to-left.
 
@@ -13,7 +15,7 @@ so a move that saves one can kill the other. Both must reach their own door at t
 
 لعبة توأم: إصبع واحد يحرّك شخصيتين، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
 
-- الإصدار **١٫٦**، versionName `1.6`، versionCode `18`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
+- الإصدار **١٫٧**، versionName `1.7`، versionCode `19`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
 - ٥٠ مرحلة في ٥ عوالم، كل مرحلة ثلاث شاشات، جدران بفتحتين متقابلتين، عقبات متحركة، مفتاح وحاجز ذهبي، ٣ قطع، وأرضية صاعدة تطاردك.
 - ثلاث مهمات لكل مرحلة: القطع الثلاث، الوقت، وبلا موت. المهمات تعطي نجوم، والنجوم تفتح الألوان.
 - الشاشات: الرئيسية، الخريطة، بطاقة المرحلة، اللعب، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، الإعدادات، طريقة اللعب.
@@ -73,6 +75,59 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
 - البطاقات (المرحلة، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، التصفير، فشل التحدي) صارت بطاقة كريمي وحدة بحدّ حبر وظل، والزر الأساسي أصفر تحتها.
 - الإعدادات والتحديات وكيف تلعب وأشكال التوأم: نفس المحتوى، بطاقات كريمي، مفاتيح تركوازي بحدّ حبر، وشيب «مختار» تركوازي.
 - كل شاشات البطاقات صار إلها مقبض سحب صغير فوق، وزر إغلاق دائرة كريمي بحدّ حبر.
+
+## ما الجديد في ١٫٧ — خط الألبوم، إعادة أولاً، وحركة للنوافذ
+
+اللعب ما تغيّر: نفس المراحل والقواعد والنصوص.
+
+- **الخط:** صار خط اللعبة العربي المدوّر **Baloo Bhaijaan 2** بدل خط الجهاز، وهو مرخّص بترخيص **SIL OFL 1.1**. الملفّان `app/assets/fonts/BalooBhaijaan2-Regular.ttf` و`-Bold.ttf` (نسختان ثابتتان من الخط المتغيّر الأصلي، مصنوعتان بـfonttools)، ونص الترخيص كامل بـ`app/assets/fonts/OFL.txt`، والمصدر github.com/google/fonts/tree/main/ofl/baloobhaijaan2.
+- **الإعادة عند الخسارة:** بطاقة التحدي اللي ما نجح صارت تبدأ بزر «أعد التحدي» أصفر كبير بعرض البطاقة، وضغطة وحدة بترجّع المرحلة فوراً، و«الخريطة» صارت زر ثانوي أصغر تحته. وزر الإعادة اللي بيطلع بالملعب وقت الموت صار أصفر واضح، وما يختفي لحاله — يضل لحد ما تنضغط.
+- **حركة النوافذ:** كل بطاقة (المرحلة، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، التصفير، فشل التحدي) بتطلع من تحت مع تلاشي خفيف وارتداد بسيط بـ٢٢٠ مللي، وبتنزل بنفس الطريقة لما تنقفل بـ٢٠٠ مللي، والخلفية بتعتم تدريجياً. شاشة الإعدادات كمان بتدخل من تحت. الحركة ما بتمنع أي ضغطة: أول ما تنقفل البطاقة، الشاشة اللي تحتها جاهزة فوراً.
+- `build.sh` صار يرفض يبني إذا الخط مش موجود جوّا الـAPK.
+
+## What is new in 1.7 — the album face, retry first, and moving sheets
+
+The game is unchanged: same levels, same rules, same texts.
+
+- **The typeface.** The UI now uses **Baloo Bhaijaan 2** instead of the device font, under the **SIL Open
+  Font License 1.1**. Two static instances (`app/assets/fonts/BalooBhaijaan2-Regular.ttf` and `-Bold.ttf`)
+  were cut from the upstream variable font with fonttools; the full licence text ships as
+  `app/assets/fonts/OFL.txt`; the source is github.com/google/fonts/tree/main/ofl/baloobhaijaan2. If the
+  asset is ever missing the app falls back to the system face instead of failing, and `build.sh` refuses
+  to produce an APK without it.
+- **Losing leads with the retry.** A lost challenge card now opens on one full-width yellow "أعد التحدي"
+  that restarts the level in a single tap; the map becomes a smaller secondary button beneath it. The
+  in-field retry pill shown after a death is the same yellow primary button, and it no longer hides
+  itself after a couple of seconds - it waits until it is used.
+- **Moving sheets.** Every card (level briefing, pause, result, world clear, game clear, reset, challenge
+  failed) rises from below with a light fade and a small bounce in 220 ms, and leaves the same way in
+  200 ms while the dim fades with it. The settings screen slides its content in the same way. The motion
+  never blocks input: the screen underneath is live the moment a card starts closing.
+
+## What is new in 1.6 — the star album
+
+Look only. The game's texts, the level data, the rules, the controls and the play-screen layout are
+unchanged. What changed is that every screen is now a page in a star album: a violet field scattered with
+paper confetti, a green hill along the bottom, and cream cards with an ink outline and a hard offset shadow.
+
+- Tokens: `#4C2270` violet field, `#FBF3DE` cream card, `#2E1533` ink for every outline and the main text,
+  `#F5B731` primary yellow, `#F2547D` pink, `#25B99A` teal, `#2FA96B` hill green, `#FDF6E3` text on violet.
+- Buttons are album discs: ink outline, hard drop shadow, and a small dip while pressed. Primary is yellow,
+  secondary cream, destructive pink.
+- Stars are ink-outlined (filled gold or hollow), and the collectible shards are gold stars.
+- Home: white "توأم" with a violet shadow, the resume/start hero card with one big yellow button, a grid of
+  four cards (map, challenges, settings, how to play), the daily card, and a cream stats bar.
+- Map: two columns of sticker circles at 32% and 68% of the width, a dashed path between them, each level's
+  stars beneath it, the crown badge on crowned levels, and a cream card at the bottom for the world's stars.
+- Play: the HUD layout is identical (timer left, level pill centre, pause right, mission strip, one-thumb
+  hint). The board is a cream sheet with an ink outline and the field is clipped inside it, the background
+  is violet with confetti, the seam between the twins is a dashed ink line, hazards are pink with an ink
+  outline, and the doors are yellow arches.
+- Every sheet (level briefing, pause, result, world clear, game clear, reset, challenge failed) is one cream
+  card with an ink outline and offset shadow, a small grab handle at the top and a cream close chip, with the
+  primary yellow button at the bottom.
+- Settings, challenges, how to play and the twin shapes keep their content: cream cards, teal toggles with an
+  ink outline, and a teal "مختار" chip on the chosen shape.
 
 ## What is new in 1.5 — the addictiveness pass
 

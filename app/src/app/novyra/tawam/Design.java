@@ -279,9 +279,12 @@ final class Design {
         }
     }
 
-    static void dim(Gfx g, float W, float H) {
+    static void dim(Gfx g, float W, float H) { dim(g, W, H, 1f); }
+
+    static void dim(Gfx g, float W, float H, float k) {
         // overscanned: cards slide in, and the dim must not leave a bright strip behind
-        g.rect(0, -H * 0.06f, W, H * 1.06f, alpha(0xFF2C0F42, 0.62f));
+        if (k <= 0.004f) return;
+        g.rect(0, -H * 0.06f, W, H * 1.06f, alpha(0xFF2C0F42, 0.62f * Math.min(1f, k)));
     }
 
     static void star(Gfx g, float cx, float cy, float rad, int color) {

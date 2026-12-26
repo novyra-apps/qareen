@@ -25,8 +25,10 @@ final class DesktopGfx implements Gfx {
 
     static {
         try {
-            java.io.File f = new java.io.File("/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf");
-            java.io.File fb = new java.io.File("/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf");
+            java.io.File f = new java.io.File("app/assets/fonts/BalooBhaijaan2-Regular.ttf");
+            java.io.File fb = new java.io.File("app/assets/fonts/BalooBhaijaan2-Bold.ttf");
+            if (!f.exists()) f = new java.io.File("/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf");
+            if (!fb.exists()) fb = new java.io.File("/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf");
             if (f.exists()) REG = Font.createFont(Font.TRUETYPE_FONT, f).deriveFont(12f);
             if (fb.exists()) BOLD = Font.createFont(Font.TRUETYPE_FONT, fb).deriveFont(12f);
         } catch (Exception e) {
@@ -44,8 +46,13 @@ final class DesktopGfx implements Gfx {
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
     }
 
-    private static Color c(int argb) {
-        return new Color((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, (argb >>> 24) & 0xFF);
+    private float ga = 1f;
+
+    @Override public void alpha(float a) { ga = a; }
+
+    private Color c(int argb) {
+        int al = (int) (((argb >>> 24) & 0xFF) * ga + 0.5f);
+        return new Color((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, al);
     }
 
     private final java.util.ArrayList<AffineTransform> tfStack = new java.util.ArrayList<AffineTransform>();

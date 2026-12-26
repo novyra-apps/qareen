@@ -19,7 +19,15 @@ final class Renderer {
             if (ui.screen == Ui.HOME) home(g, app, W, H);
             else if (ui.screen == Ui.MAP) map(g, app, W, H);
             else if (ui.screen == Ui.CHAL) challenges(g, app, W, H);
-            else if (ui.screen == Ui.SET) settings(g, app, W, H);
+            else if (ui.screen == Ui.SET) {
+                float p = app.screenIn();
+                g.save();
+                g.translate(0f, (1f - p) * H * 0.055f);
+                g.alpha(0.25f + 0.75f * p);
+                settings(g, app, W, H);
+                g.alpha(1f);
+                g.restore();
+            }
             else if (ui.screen == Ui.HELP) help(g, app, W, H);
             else if (ui.screen == Ui.SKIN) skins(g, app, W, H);
         }
@@ -27,16 +35,25 @@ final class Renderer {
         if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE && app.retryShown) retryPill(g, app, W, H);
         if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE && app.tipT > 0f && app.tip != null) tip(g, app, W, H);
 
-        // a card slides up into place instead of appearing on a hard cut
-        if (ui.overlay != Ui.OV_NONE) {
+        // a card rises from below with a light fade and a small bounce, and leaves the same way
+        if (app.overlayOut != Ui.OV_NONE) {
+            float o = app.sheetOut();
+            Design.dim(g, W, H, 1f - o);
             g.save();
-            g.translate(0f, (1f - app.sheetIn()) * H * 0.030f);
-            if (ui.overlay == Ui.OV_INFO) Sheets.info(g, app, W, H);
-            else if (ui.overlay == Ui.OV_PAUSE) Sheets.pause(g, app, W, H);
-            else if (ui.overlay == Ui.OV_CLEAR) Sheets.clear(g, app, W, H);
-            else if (ui.overlay == Ui.OV_WORLD) Sheets.world(g, app, W, H);
-            else if (ui.overlay == Ui.OV_END) Sheets.end(g, app, W, H);
-            else if (ui.overlay == Ui.OV_RESET) Sheets.reset(g, app, W, H);
+            g.translate(0f, o * H * 0.16f);
+            g.alpha(Math.max(0f, 1f - o * 0.95f));
+            drawSheet(g, app, app.overlayOut, W, H);
+            g.alpha(1f);
+            g.restore();
+        }
+        if (ui.overlay != Ui.OV_NONE) {
+            float k = Math.min(1f, app.overlayT / 0.22f);
+            Design.dim(g, W, H, k);
+            g.save();
+            g.translate(0f, (1f - app.sheetIn()) * H * 0.16f);
+            g.alpha(0.60f + 0.40f * k);
+            drawSheet(g, app, ui.overlay, W, H);
+            g.alpha(1f);
             g.restore();
         }
 
@@ -48,6 +65,15 @@ final class Renderer {
         if (app.veil > 0.004f) {
             g.rect(0f, 0f, W, H, Design.alpha(0xFFFFFFFF, Math.min(1f, app.veil) * 0.94f));
         }
+    }
+
+    private static void drawSheet(Gfx g, App app, int overlay, float W, float H) {
+        if (overlay == Ui.OV_INFO) Sheets.info(g, app, W, H);
+        else if (overlay == Ui.OV_PAUSE) Sheets.pause(g, app, W, H);
+        else if (overlay == Ui.OV_CLEAR) Sheets.clear(g, app, W, H);
+        else if (overlay == Ui.OV_WORLD) Sheets.world(g, app, W, H);
+        else if (overlay == Ui.OV_END) Sheets.end(g, app, W, H);
+        else if (overlay == Ui.OV_RESET) Sheets.reset(g, app, W, H);
     }
 
     /** The ring that spreads from the finger on every tap. */
@@ -84,20 +110,24 @@ final class Renderer {
         int acc = app.accentA();
         boolean pressed = app.pressed == Hot.RETRY_NOW && app.pressedT > 0f;
         float h = r[3] - r[1];
-        Design.panel(g, r[0], r[1], r[2], r[3], h * 0.5f, acc, k * (pressed ? 1.22f : 1f));
+        float step = pressed ? h * 0.06f : 0f;
+        g.roundRect(r[0], r[1] + h * 0.10f, r[2], r[3] + h * 0.10f, h * 0.5f, Design.alpha(Design.SHADOW, k * 0.55f));
+        g.roundRect(r[0], r[1] + step, r[2], r[3] + step, h * 0.5f, Design.alpha(Design.YEL, k));
+        g.roundRectStroke(r[0], r[1] + step, r[2], r[3] + step, h * 0.5f, Design.alpha(Design.INK, k),
+                Math.max(2.4f, h * 0.055f));
 
-        float cy = (r[1] + r[3]) * 0.5f;
-        float ir = h * 0.235f;
+        float cy = (r[1] + r[3]) * 0.5f + step;
+        float ir = h * 0.225f;
         float ix = r[2] - W * 0.115f;
         float lw = Math.max(1.8f, ir * 0.30f);
         // a ring with a gap at the top right and an arrow head on the gap's lower edge
-        g.arc(ix, cy, ir, 300f, 280f, Design.alpha(acc, k), lw);
+        g.arc(ix, cy, ir, 300f, 280f, Design.alpha(Design.INK, k), lw);
         float ax = ix + (float) Math.cos(Math.toRadians(300f)) * ir;
         float ay = cy + (float) Math.sin(Math.toRadians(300f)) * ir;
         g.poly(new float[]{ax - ir * 0.42f, ay - ir * 0.10f, ax + ir * 0.42f, ay - ir * 0.10f, ax, ay + ir * 0.60f},
-                Design.alpha(acc, k));
+                Design.alpha(Design.INK, k));
 
-        Design.right(g, "إعادة", ix - ir * 1.9f, cy, Design.body(W) * 0.98f, Design.alpha(Design.TXT, k), true);
+        Design.right(g, "إعادة", ix - ir * 1.9f, cy, Design.body(W) * 1.02f, Design.alpha(Design.INK, k), true);
     }
 
     /** How full the climb rail is on a menu screen: -1 leaves it out (the map draws its own). */
@@ -262,7 +292,7 @@ final class Renderer {
         Design.trophyIcon(g, W * 0.845f, cy, W * 0.024f, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), W * 0.845f, cy + W * 0.042f, Design.tiny(W), Design.TXT2, false);
 
-        Design.mid(g, "توأم ١٫٦", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        Design.mid(g, "توأم ١٫٧", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     private static void tile(Gfx g, App app, int id, String title, String sub, int icon) {
@@ -464,7 +494,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.INK, Math.max(2.4f, abh * 0.06f));
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.INK, true);
         }
-        Design.mid(g, "توأم ١٫٦" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        Design.mid(g, "توأم ١٫٧" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     // ---------------- help ----------------

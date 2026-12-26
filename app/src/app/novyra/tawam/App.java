@@ -54,7 +54,12 @@ final class App {
     boolean retryShown = false, retrySticky = false;
     float retryT = 0f;
     private int lastOverlay = Ui.OV_NONE;
-    private float overlayT = 1f;
+    float overlayT = 1f;
+    /** The sheet sliding away after it was closed, and how far it has gone. */
+    int overlayOut = Ui.OV_NONE;
+    float outT = 0f;
+    /** How far a menu screen has slid into place: 0 on entry, 1 settled. */
+    float screenT = 1f;
 
     // ---------------- lifecycle ----------------
 
@@ -86,11 +91,11 @@ final class App {
         if (veil > 0f) veil = Math.max(0f, veil - dt * 3.6f);
         if (appear > 0f) appear = Math.max(0f, appear - dt * 3.2f);
         if (ui.overlay != lastOverlay) { lastOverlay = ui.overlay; overlayT = 0f; } else overlayT += dt;
+        if (overlayOut != Ui.OV_NONE) { outT += dt; if (outT >= 0.20f) overlayOut = Ui.OV_NONE; }
+        if (screenT < 1f) screenT = Math.min(1f, screenT + dt / 0.22f);
         if (ui.overlay == Ui.OV_CLEAR) clearAnim = Math.min(1f, clearAnim + dt * 2.2f);
-        if (retryShown && !retrySticky) {
-            retryT += dt;
-            if (retryT > 2.6f) { retryShown = false; rebuild(); }
-        }
+        // the retry pill stays until it is used: a dead level never waits on a hidden button
+        if (retryShown) retryT += dt;
         if (ui.screen != Ui.PLAY || ui.overlay != Ui.OV_NONE) { hint = Math.max(0f, hint - dt * 0.8f); return; }
 
         int before = sim.state;
@@ -215,13 +220,35 @@ final class App {
     /** Relayout, telling the layout whether the retry pill is on screen. */
     void rebuild() {
         lay.retryShown = retryShown;
+        lay.failCard = ui.overlay == Ui.OV_CLEAR && challengeMode && ch != null && !challengeWon;
         lay.build(ui, lay.W, lay.H);
     }
 
-    /** How far a sheet has slid into place: 0 just opened, 1 settled. */
+    /** How far a sheet has slid into place: 0 just opened, 1 settled, a little past it at the end. */
     float sheetIn() {
         float k = Math.min(1f, overlayT / 0.22f);
-        return 1f - (1f - k) * (1f - k);
+        float c1 = 1.20f, c3 = c1 + 1f, u = k - 1f;
+        return 1f + c3 * u * u * u + c1 * u * u;
+    }
+
+    /** How far a closed sheet has slid away: 0 as it starts, 1 when it is gone. */
+    float sheetOut() {
+        float k = Math.min(1f, outT / 0.20f);
+        return k * k;
+    }
+
+    /** How far a menu screen has slid into place. */
+    float screenIn() {
+        float k = Math.min(1f, screenT / 0.22f);
+        return 1f - (1f - k) * (1f - k) * (1f - k);
+    }
+
+    /** Close the open sheet with its slide-away animation instead of a hard cut. */
+    void closeOverlay() {
+        if (ui.overlay == Ui.OV_NONE) return;
+        overlayOut = ui.overlay;
+        outT = 0f;
+        ui.overlay = Ui.OV_NONE;
     }
 
     /** Which world's music should be playing: the level in play, the world on show otherwise. */
@@ -233,6 +260,8 @@ final class App {
     private void go(int screen) {
         if (ui.screen == screen) return;
         ui.screen = screen;
+        overlayOut = Ui.OV_NONE;
+        screenT = 0f;
         if (veil < 0.75f) veil = 0.75f;
     }
 
@@ -329,14 +358,17 @@ final class App {
         }
     }
 
+    /** Only for the off-device checks: a tap at a point, with no drag. */
+    void tapAtTest(float x, float y) { tap(x, y); }
+
     private void overlayAction(int id) {
         if (ui.overlay == Ui.OV_INFO) {
             if (id == Hot.START) { challengeMode = false; ch = null; startLevel(ui.level); return; }
-            if (id == Hot.CLOSE) { ui.overlay = Ui.OV_NONE; return; }
+            if (id == Hot.CLOSE) { closeOverlay(); return; }
             return;
         }
         if (ui.overlay == Ui.OV_PAUSE) {
-            if (id == Hot.RESUME) { ui.overlay = Ui.OV_NONE; return; }
+            if (id == Hot.RESUME) { closeOverlay(); return; }
             if (id == Hot.RESTART) { startLevel(sim.level); return; }
             if (id == Hot.MAP_BTN) { toMap(); return; }
             return;
@@ -367,11 +399,12 @@ final class App {
                 prog.opened = 0;
                 persist();
                 ui.overlay = Ui.OV_NONE;
+                overlayOut = Ui.OV_NONE;
                 ui.screen = Ui.HOME;
                 toast("انصفّر التقدم");
                 return;
             }
-            if (id == Hot.RESET_NO) { ui.overlay = Ui.OV_NONE; return; }
+            if (id == Hot.RESET_NO) { closeOverlay(); return; }
             return;
         }
     }
@@ -380,6 +413,7 @@ final class App {
         go(Ui.MAP);
         ui.world = sim.level / Levels.PER_WORLD;
         ui.overlay = Ui.OV_NONE;
+        overlayOut = Ui.OV_NONE;
         challengeMode = false;
         ch = null;
     }
@@ -408,6 +442,7 @@ final class App {
         ui.world = lvl / Levels.PER_WORLD;
         go(Ui.PLAY);
         ui.overlay = Ui.OV_NONE;
+        overlayOut = Ui.OV_NONE;
         sim.setLevel(lvl);
         Challenge.apply(sim, challengeMode ? ch : null);
         runCleared = false;

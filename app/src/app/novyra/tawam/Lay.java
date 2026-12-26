@@ -12,6 +12,8 @@ final class Lay {
     int W = 1080, H = 2340, screen = Ui.HOME, overlay = Ui.OV_NONE, world = 0;
     /** Set by App before every build: whether the play screen shows the retry pill. */
     boolean retryShown = false;
+    /** Set by App before every build: whether the result card is a lost challenge. */
+    boolean failCard = false;
 
     void build(Ui ui, int w, int h) {
         W = w; H = h; screen = ui.screen; overlay = ui.overlay; world = ui.world;
@@ -156,7 +158,7 @@ final class Lay {
         float s = W * 0.135f;
         put(Hot.PAUSE, W - m() - s, H * 0.016f, W - m(), H * 0.016f + s);
         // the one-tap retry sits in the field, never in the HUD band
-        if (retryShown) put(Hot.RETRY_NOW, W * 0.33f, H * 0.878f, W * 0.67f, H * 0.938f);
+        if (retryShown) put(Hot.RETRY_NOW, W * 0.24f, H * 0.872f, W * 0.76f, H * 0.936f);
     }
 
     private void info() {
@@ -174,6 +176,12 @@ final class Lay {
 
     private void clear() {
         float mg = W * 0.09f, w = W - 2 * mg;
+        if (failCard) {
+            // the retry is the one prominent button; the map is the small way out
+            put(Hot.RETRY, mg, H * 0.735f, W - mg, H * 0.802f);
+            put(Hot.MAP_BTN, W * 0.5f - w * 0.29f, H * 0.818f, W * 0.5f + w * 0.29f, H * 0.872f);
+            return;
+        }
         put(Hot.NEXT, mg, H * 0.735f, W - mg, H * 0.800f);
         put(Hot.RETRY, mg, H * 0.812f, mg + (w - W * 0.03f) / 2f, H * 0.872f);
         put(Hot.MAP_BTN, mg + (w + W * 0.03f) / 2f, H * 0.812f, W - mg, H * 0.872f);

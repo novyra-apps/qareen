@@ -10,6 +10,8 @@ interface Gfx {
     void translate(float x, float y);
     void rotate(float deg);
     void scale(float sx, float sy);
+    /** Multiplies the alpha of everything drawn after it, until alpha(1f) is called. */
+    void alpha(float a);
     void clip(float l, float t, float r, float b);
     void clipRound(float l, float t, float r, float b, float rad);
 

@@ -6,7 +6,6 @@ final class Sheets {
     private Sheets() { }
 
     private static void sheet(Gfx g, float W, float H, float top, float bottom, int accent) {
-        Design.dim(g, W, H);
         float mg = W * 0.055f;
         Design.panel(g, mg, top, W - mg, bottom, W * 0.052f, accent, 1f);
         g.roundRect(mg + W * 0.32f, top + H * 0.015f, W - mg - W * 0.32f, top + H * 0.021f, H * 0.004f, Design.alpha(Design.TXT, 0.20f));
@@ -87,13 +86,15 @@ final class Sheets {
         boolean chal = app.challengeMode && app.ch != null;
         boolean win = chal && app.challengeWon;
         int accent = chal ? (win ? Design.GREEN : Design.RED) : a;
-        sheet(g, W, H, H * 0.160f, H * 0.900f, accent);
+        boolean lost = chal && !win;
+        // a lost challenge carries less than a win, so its card is shorter and its content sits lower
+        sheet(g, W, H, H * (lost ? 0.300f : 0.160f), H * 0.900f, accent);
 
         float cx = W * 0.5f;
         Design.mid(g, chal ? (win ? "نجحت التحدي" : "التحدي ما نجح") : "أحسنت",
-                cx, H * 0.218f, Design.h1(W) * 1.15f, Design.TXT, true);
+                cx, H * (lost ? 0.372f : 0.218f), Design.h1(W) * 1.15f, Design.TXT, true);
         Design.mid(g, chal ? (app.ch.title + Design.sep() + app.ch.note) : ("المرحلة " + Design.ar(app.sim.level + 1)),
-                cx, H * 0.262f, Design.small(W), Design.TXT2, false);
+                cx, H * (lost ? 0.418f : 0.262f), Design.small(W), Design.TXT2, false);
 
         if (!chal) {
             int earned = 0;
@@ -135,24 +136,33 @@ final class Sheets {
                         Design.small(W), Design.TXT2, false);
             }
         } else {
-            Design.mid(g, Challenge.goalText(app.ch), cx, H * 0.360f, Design.body(W), Design.TXT2, false);
+            float gy = lost ? 0.485f : 0.360f, ty = lost ? 0.530f : 0.405f, iy = lost ? 0.625f : 0.500f;
+            Design.mid(g, Challenge.goalText(app.ch), cx, H * gy, Design.body(W), Design.TXT2, false);
             Design.mid(g, "وقتك " + Design.secs(app.clearTime) + " ث" + Design.sep() + "قطع " + Design.ar(app.clearShards),
-                    cx, H * 0.405f, Design.body(W), Design.TXT, true);
+                    cx, H * ty, Design.body(W), Design.TXT, true);
             if (win) {
-                g.circle(cx, H * 0.500f, W * 0.075f, Design.alpha(Design.GREEN, 0.16f));
-                Design.check(g, cx, H * 0.500f, W * 0.085f, Design.GREEN, W * 0.010f);
+                g.circle(cx, H * iy, W * 0.075f, Design.alpha(Design.GREEN, 0.16f));
+                Design.check(g, cx, H * iy, W * 0.085f, Design.GREEN, W * 0.010f);
             } else {
-                g.circle(cx, H * 0.500f, W * 0.075f, Design.alpha(Design.RED, 0.14f));
-                Design.cross(g, cx, H * 0.500f, W * 0.075f, Design.RED, W * 0.010f);
+                g.circle(cx, H * iy, W * 0.075f, Design.alpha(Design.RED, 0.14f));
+                Design.cross(g, cx, H * iy, W * 0.075f, Design.RED, W * 0.010f);
             }
         }
 
-        Renderer.pill(g, app.lay.at(Hot.NEXT), chal ? "تمام" : "التالي", 0, accent,
-                app.pressed == Hot.NEXT && app.pressedT > 0, W);
-        Renderer.pill(g, app.lay.at(Hot.RETRY), chal ? "أعد التحدي" : "أعد المحاولة", 1, accent,
-                app.pressed == Hot.RETRY && app.pressedT > 0, W);
-        Renderer.pill(g, app.lay.at(Hot.MAP_BTN), "الخريطة", 1, accent,
-                app.pressed == Hot.MAP_BTN && app.pressedT > 0, W);
+        if (chal && !win) {
+            // a lost challenge leads with the retry: one tap starts the level again
+            Renderer.pill(g, app.lay.at(Hot.RETRY), "أعد التحدي", 0, accent,
+                    app.pressed == Hot.RETRY && app.pressedT > 0, W);
+            Renderer.pill(g, app.lay.at(Hot.MAP_BTN), "الخريطة", 1, accent,
+                    app.pressed == Hot.MAP_BTN && app.pressedT > 0, W);
+        } else {
+            Renderer.pill(g, app.lay.at(Hot.NEXT), chal ? "تمام" : "التالي", 0, accent,
+                    app.pressed == Hot.NEXT && app.pressedT > 0, W);
+            Renderer.pill(g, app.lay.at(Hot.RETRY), chal ? "أعد التحدي" : "أعد المحاولة", 1, accent,
+                    app.pressed == Hot.RETRY && app.pressedT > 0, W);
+            Renderer.pill(g, app.lay.at(Hot.MAP_BTN), "الخريطة", 1, accent,
+                    app.pressed == Hot.MAP_BTN && app.pressedT > 0, W);
+        }
     }
 
     // ---------------- world finished ----------------

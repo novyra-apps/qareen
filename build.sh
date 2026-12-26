@@ -12,7 +12,7 @@ PEM=${PEM:-keys/tawam.cert.pem}
 rm -rf build && mkdir -p build/classes build/dex build/gen
 $BT/aapt2 compile --dir app/res -o build/res.zip
 $BT/aapt2 link -o build/base.apk -I "$AJ" --manifest app/AndroidManifest.xml \
-    --min-sdk-version 24 --target-sdk-version 34 --java build/gen build/res.zip
+    --min-sdk-version 24 --target-sdk-version 34 --java build/gen -A app/assets build/res.zip
 find app/src build/gen -name '*.java' > build/sources.txt
 java -jar "$ECJ" -source 8 -target 8 -encoding UTF-8 -nowarn -cp "$AJ" -d build/classes @build/sources.txt
 java -cp $BT/lib/d8.jar com.android.tools.r8.D8 --lib "$AJ" --min-api 24 --output build/dex $(find build/classes -name '*.class')
@@ -37,5 +37,8 @@ case "$(basename "$OUT")" in
   *"$VER"*) ;;
   *) echo "REFUSING: $OUT does not carry version $VER from the manifest"; exit 1 ;;
 esac
+# the album face ships as an asset; a build without it would silently fall back to the system font
+unzip -l "$OUT" | grep -q 'assets/fonts/BalooBhaijaan2-Bold.ttf' || {
+  echo "REFUSING: $OUT has no font asset"; exit 1; }
 $BT/aapt2 dump badging "$OUT" | head -1
 ls -la "$OUT"

@@ -33,6 +33,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         holder.addCallback(this);
         setFocusable(true);
         setKeepScreenOn(true);
+        AndroidGfx.loadFonts(c);
         prefs = new Prefs(c);
         app.store = prefs;
         app.load(prefs.read());

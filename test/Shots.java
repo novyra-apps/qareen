@@ -170,11 +170,32 @@ public class Shots {
         rebuild(app);
         shot(app, "15-challenge-fail");
 
+        // the sheet animation, caught mid-slide on the way in and on the way out
+        app.ui.overlay = Ui.OV_CLEAR;
+        app.overlayT = 0.07f;
+        rebuild(app);
+        shot(app, "21-sheet-opening");
+
+        app.ui.overlay = Ui.OV_NONE;
+        app.overlayOut = Ui.OV_CLEAR;
+        app.outT = 0.09f;
+        rebuild(app);
+        shot(app, "22-sheet-closing");
+        app.overlayOut = Ui.OV_NONE;
+        app.overlayT = 1f;
+
+        // settings on entry: the content is still sliding up
+        app.ui.screen = Ui.SET;
+        rebuild(app);
+        app.screenT = 0.07f;
+        shot(app, "23-settings-entry");
+        app.screenT = 1f;
+
         System.out.println("wrote " + dir);
     }
 
     /** Relayout and drop the transition veil, so a still shows the settled screen. */
-    static void rebuild(App app) { app.rebuild(); app.veil = 0f; }
+    static void rebuild(App app) { app.rebuild(); app.veil = 0f; app.screenT = 1f; }
 
     static void shot(App app, String name) throws Exception {
         BufferedImage img = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
