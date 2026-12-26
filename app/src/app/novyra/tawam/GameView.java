@@ -16,6 +16,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private final App app = new App();
     private final Prefs prefs;
     private Sfx sfx;
+    private Music music;
     private Vibrator vib;
     private Thread thread;
     private volatile boolean running;
@@ -36,6 +37,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         app.store = prefs;
         app.load(prefs.read());
         try { sfx = new Sfx(c); } catch (Throwable t) { sfx = null; }
+        try { music = new Music(c); } catch (Throwable t) { music = null; }
         try { vib = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE); } catch (Throwable t) { vib = null; }
     }
 
@@ -68,9 +70,16 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     void pauseApp() {
         paused = true;
         prefs.save(app.save());
+        if (music != null) music.setPaused(true);
     }
 
-    void resumeApp() { paused = false; }
+    void resumeApp() {
+        paused = false;
+        if (music != null) music.setPaused(false);
+    }
+
+    /** Release the audio players; called when the activity is going away for good. */
+    void destroy() { if (music != null) music.release(); }
 
     public boolean back() {
         if (app.ui.overlay != Ui.OV_NONE) {
@@ -105,6 +114,11 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             if (!paused) {
                 app.update(dt);
                 output();
+                if (music != null) {
+                    music.setEnabled(app.prog.sound);
+                    music.setTrack(app.musicWorld());
+                    music.update(dt, musicLevel());
+                }
             }
             android.graphics.Canvas c = null;
             try {
@@ -163,6 +177,12 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         }
     }
 
+    /** Music sits under the effects: quieter in the menus, quieter still behind a card. */
+    private float musicLevel() {
+        if (app.ui.overlay != Ui.OV_NONE) return 0.30f;
+        return app.ui.screen == Ui.PLAY ? 0.55f : 0.42f;
+    }
+
     private void buzz(int kind) {
         if (vib == null || !vib.hasVibrator()) return;
         try {
@@ -170,6 +190,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
                 if (kind == App.VIB_DIE) vib.vibrate(VibrationEffect.createOneShot(26, 90));
                 else if (kind == App.VIB_CLEAR) vib.vibrate(VibrationEffect.createWaveform(new long[]{0, 12, 45, 22}, -1));
                 else if (kind == App.VIB_STAR) vib.vibrate(VibrationEffect.createOneShot(10, 60));
+                else if (kind == App.VIB_NEAR) vib.vibrate(VibrationEffect.createOneShot(6, 35));
                 else vib.vibrate(VibrationEffect.createOneShot(8, 40));
             } else {
                 if (kind == App.VIB_CLEAR) vib.vibrate(new long[]{0, 12, 45, 22}, -1);

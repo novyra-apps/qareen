@@ -23,15 +23,64 @@ final class Renderer {
             else if (ui.screen == Ui.HELP) help(g, app, W, H);
         }
 
-        if (ui.overlay == Ui.OV_INFO) Sheets.info(g, app, W, H);
-        else if (ui.overlay == Ui.OV_PAUSE) Sheets.pause(g, app, W, H);
-        else if (ui.overlay == Ui.OV_CLEAR) Sheets.clear(g, app, W, H);
-        else if (ui.overlay == Ui.OV_WORLD) Sheets.world(g, app, W, H);
-        else if (ui.overlay == Ui.OV_END) Sheets.end(g, app, W, H);
-        else if (ui.overlay == Ui.OV_RESET) Sheets.reset(g, app, W, H);
-        else if (ui.overlay == Ui.OV_STUCK) Sheets.stuck(g, app, W, H);
+        if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE && app.retryShown) retryPill(g, app, W, H);
+
+        // a card slides up into place instead of appearing on a hard cut
+        if (ui.overlay != Ui.OV_NONE) {
+            g.save();
+            g.translate(0f, (1f - app.sheetIn()) * H * 0.030f);
+            if (ui.overlay == Ui.OV_INFO) Sheets.info(g, app, W, H);
+            else if (ui.overlay == Ui.OV_PAUSE) Sheets.pause(g, app, W, H);
+            else if (ui.overlay == Ui.OV_CLEAR) Sheets.clear(g, app, W, H);
+            else if (ui.overlay == Ui.OV_WORLD) Sheets.world(g, app, W, H);
+            else if (ui.overlay == Ui.OV_END) Sheets.end(g, app, W, H);
+            else if (ui.overlay == Ui.OV_RESET) Sheets.reset(g, app, W, H);
+            g.restore();
+        }
+
+        if (app.rippleT > 0f) ripple(g, app, W);
 
         if (app.toastT > 0f && app.toast != null) toast(g, app, W, H);
+
+        // the veil: a change of level or screen lifts from white instead of cutting
+        if (app.veil > 0.004f) {
+            g.rect(0f, 0f, W, H, Design.alpha(0xFFFFFFFF, Math.min(1f, app.veil) * 0.94f));
+        }
+    }
+
+    /** The ring that spreads from the finger on every tap. */
+    private static void ripple(Gfx g, App app, float W) {
+        float k = 1f - app.rippleT / 0.30f;
+        if (k < 0f) k = 0f;
+        float fade = 1f - k;
+        float rad = W * (0.015f + 0.085f * k);
+        g.arc(app.rippleX, app.rippleY, rad, 0f, 360f, Design.alpha(app.accentA(), fade * 0.45f),
+                Math.max(1.6f, W * 0.0045f * fade));
+        g.circle(app.rippleX, app.rippleY, W * 0.010f * fade, Design.alpha(0xFFFFFFFF, fade * 0.55f));
+    }
+
+    /** The one-tap retry: a small pill in the field, so a death never costs a screen. */
+    private static void retryPill(Gfx g, App app, float W, float H) {
+        float[] r = app.lay.at(Hot.RETRY_NOW);
+        if (r == null) return;
+        float k = Math.min(1f, app.retryT / 0.14f);
+        int acc = app.accentA();
+        boolean pressed = app.pressed == Hot.RETRY_NOW && app.pressedT > 0f;
+        float h = r[3] - r[1];
+        Design.panel(g, r[0], r[1], r[2], r[3], h * 0.5f, acc, k * (pressed ? 1.22f : 1f));
+
+        float cy = (r[1] + r[3]) * 0.5f;
+        float ir = h * 0.235f;
+        float ix = r[2] - W * 0.115f;
+        float lw = Math.max(1.8f, ir * 0.30f);
+        // a ring with a gap at the top right and an arrow head on the gap's lower edge
+        g.arc(ix, cy, ir, 300f, 280f, Design.alpha(acc, k), lw);
+        float ax = ix + (float) Math.cos(Math.toRadians(300f)) * ir;
+        float ay = cy + (float) Math.sin(Math.toRadians(300f)) * ir;
+        g.poly(new float[]{ax - ir * 0.42f, ay - ir * 0.10f, ax + ir * 0.42f, ay - ir * 0.10f, ax, ay + ir * 0.60f},
+                Design.alpha(acc, k));
+
+        Design.right(g, "إعادة", ix - ir * 1.9f, cy, Design.body(W) * 0.98f, Design.alpha(Design.TXT, k), true);
     }
 
     /** How full the climb rail is on a menu screen: -1 leaves it out (the map draws its own). */
@@ -197,7 +246,7 @@ final class Renderer {
         Design.trophyIcon(g, W * 0.845f, cy, W * 0.024f, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), W * 0.845f, cy + W * 0.042f, Design.tiny(W), Design.TXT2, false);
 
-        Design.mid(g, "توأم ١٫٣", axis, H * 0.955f, Design.tiny(W), Design.MUTED, false);
+        Design.mid(g, "توأم ١٫٤", axis, H * 0.955f, Design.tiny(W), Design.MUTED, false);
     }
 
     private static void tile(Gfx g, App app, int id, String title, String sub, int icon) {
@@ -375,7 +424,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], (ab[3] - ab[1]) * 0.5f, Design.LINE, 1.2f);
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.TXT, false);
         }
-        Design.mid(g, "توأم ١٫٣" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.885f, Design.tiny(W), Design.MUTED, false);
+        Design.mid(g, "توأم ١٫٤" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.885f, Design.tiny(W), Design.MUTED, false);
     }
 
     // ---------------- help ----------------

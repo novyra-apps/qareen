@@ -8,7 +8,7 @@ import android.media.SoundPool;
 final class Sfx {
 
     private final SoundPool pool;
-    private final int[] ids = new int[9];
+    private final int[] ids = new int[11];
 
     Sfx(Context c) {
         if (android.os.Build.VERSION.SDK_INT >= 21) {
@@ -30,13 +30,15 @@ final class Sfx {
         ids[App.SFX_STAR] = pool.load(c, R.raw.star, 1);
         ids[App.SFX_UNLOCK] = pool.load(c, R.raw.unlock, 1);
         ids[App.SFX_WIN] = pool.load(c, R.raw.win, 1);
+        ids[App.SFX_NEAR] = pool.load(c, R.raw.near, 1);
+        ids[App.SFX_START] = pool.load(c, R.raw.start, 1);
     }
 
     void play(int event) {
         if (event <= 0 || event >= ids.length) return;
         int id = ids[event];
         if (id == 0) return;
-        float vol = event == App.SFX_TAP ? 0.35f : 0.85f;
+        float vol = event == App.SFX_TAP ? 0.35f : (event == App.SFX_NEAR ? 0.45f : (event == App.SFX_START ? 0.60f : 0.85f));
         pool.play(id, vol, vol, 1, 0, 1f);
     }
 }

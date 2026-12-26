@@ -42,6 +42,11 @@ public class MainActivity extends Activity {
         if (view != null) view.pauseApp();
     }
 
+    @Override protected void onDestroy() {
+        if (view != null) view.destroy();
+        super.onDestroy();
+    }
+
     @Override protected void onResume() {
         super.onResume();
         if (view != null) view.resumeApp();

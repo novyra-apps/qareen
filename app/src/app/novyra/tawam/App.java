@@ -5,8 +5,8 @@ package app.novyra.tawam;
 final class App {
 
     static final int SFX_NONE = 0, SFX_TAP = 1, SFX_DIE = 2, SFX_CLEAR = 3, SFX_SHARD = 4, SFX_KEY = 5,
-            SFX_STAR = 6, SFX_UNLOCK = 7, SFX_WIN = 8;
-    static final int VIB_NONE = 0, VIB_TAP = 1, VIB_DIE = 2, VIB_CLEAR = 3, VIB_STAR = 4;
+            SFX_STAR = 6, SFX_UNLOCK = 7, SFX_WIN = 8, SFX_NEAR = 9, SFX_START = 10;
+    static final int VIB_NONE = 0, VIB_TAP = 1, VIB_DIE = 2, VIB_CLEAR = 3, VIB_STAR = 4, VIB_NEAR = 5;
 
     interface Store { void save(String s); }
 
@@ -36,14 +36,27 @@ final class App {
     float clock = 0f, appear = 1f, hint = 1f, clearAnim = 0f, toastT = 0f, pressedT = 0f;
     int pressed = Hot.NONE;
     String toast;
-    boolean stuckShown = false;
     float lastX, lastY;
     boolean dragging = false;
+    private float downX, downY;
+    private boolean moved = false;
+
+    /** A soft white veil over a change of screen or level: it lifts in about a quarter of a
+     *  second while the new screen is already live, so the change is smooth but never waits. */
+    float veil = 0f;
+    /** The ring that spreads from the finger on every tap. */
+    float rippleT = 0f, rippleX = 0f, rippleY = 0f;
+    /** The one-tap retry that replaces the old "this level is hard" card. */
+    boolean retryShown = false, retrySticky = false;
+    float retryT = 0f;
+    private int lastOverlay = Ui.OV_NONE;
+    private float overlayT = 1f;
 
     // ---------------- lifecycle ----------------
 
     void layout(int W, int H) {
         sim.layout(W, H);
+        lay.retryShown = retryShown;
         lay.build(ui, W, H);
     }
 
@@ -64,8 +77,15 @@ final class App {
         clock += dt;
         if (toastT > 0f) toastT = Math.max(0f, toastT - dt);
         if (pressedT > 0f) { pressedT -= dt; if (pressedT <= 0f) pressed = Hot.NONE; }
+        if (rippleT > 0f) rippleT = Math.max(0f, rippleT - dt);
+        if (veil > 0f) veil = Math.max(0f, veil - dt * 3.6f);
         if (appear > 0f) appear = Math.max(0f, appear - dt * 3.2f);
+        if (ui.overlay != lastOverlay) { lastOverlay = ui.overlay; overlayT = 0f; } else overlayT += dt;
         if (ui.overlay == Ui.OV_CLEAR) clearAnim = Math.min(1f, clearAnim + dt * 2.2f);
+        if (retryShown && !retrySticky) {
+            retryT += dt;
+            if (retryT > 2.6f) { retryShown = false; rebuild(); }
+        }
         if (ui.screen != Ui.PLAY || ui.overlay != Ui.OV_NONE) { hint = Math.max(0f, hint - dt * 0.8f); return; }
 
         int before = sim.state;
@@ -78,17 +98,27 @@ final class App {
             sfx = SFX_DIE;
             vib = VIB_DIE;
             appear = 1f;
-            if (!stuckShown && sim.deaths >= 4 && !challengeMode) {
-                stuckShown = true;
-                ui.overlay = Ui.OV_STUCK;
-                lay.build(ui, lay.W, lay.H);
-            }
+            // one tap on the retry pill starts the level again, with no card in the way;
+            // after four deaths it stays put until it is used
+            retryShown = true;
+            retryT = 0f;
+            if (sim.deaths >= 4) retrySticky = true;
+            rebuild();
         } else if (sim.event == Sim.EV_SHARD) {
             sfx = SFX_SHARD;
             vib = VIB_STAR;
         } else if (sim.event == Sim.EV_KEY) {
             sfx = SFX_KEY;
             vib = VIB_STAR;
+        } else if (sim.event == Sim.EV_NEAR) {
+            // a clean pass: sparks on both twins and a soft tick
+            float xa = sim.halfW + sim.u * sim.halfW, xb = sim.halfW - sim.u * sim.halfW, y = sim.yOf(sim.v);
+            fx.burst(xa, y, 0xFFFFFFFF, 5, 0.26f, lay.W);
+            fx.burst(xb, y, 0xFFFFFFFF, 5, 0.26f, lay.W);
+            fx.burst(xa, y, accentA(), 4, 0.20f, lay.W);
+            fx.burst(xb, y, accentB(), 4, 0.20f, lay.W);
+            sfx = SFX_NEAR;
+            vib = VIB_NEAR;
         } else if (sim.event == Sim.EV_CLEAR) {
             onClear();
         }
@@ -123,7 +153,7 @@ final class App {
             vib = VIB_CLEAR;
         }
         ui.overlay = Ui.OV_CLEAR;
-        lay.build(ui, lay.W, lay.H);
+        rebuild();
         persist();
     }
 
@@ -131,6 +161,8 @@ final class App {
 
     void down(float x, float y) {
         if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE) {
+            downX = x; downY = y;
+            moved = false;
             lastX = x; lastY = y;
             dragging = true;
             sim.nudgeRetry();
@@ -145,16 +177,51 @@ final class App {
         float dx = x - lastX;
         sim.drag(sim.mirror ? -dx : dx, y - lastY);
         lastX = x; lastY = y;
+        float mx = x - downX, my = y - downY;
+        if (mx * mx + my * my > lay.W * lay.W * 0.0004f) moved = true;
     }
 
-    void up() { dragging = false; }
+    void up() {
+        dragging = false;
+        // a finger that went down on the retry pill and did not drag is a retry, not a move
+        if (!moved && retryShown && ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE
+                && lay.hit(downX, downY) == Hot.RETRY_NOW) {
+            rippleX = downX; rippleY = downY; rippleT = 0.30f;
+            startLevel(sim.level);
+        }
+    }
 
     void tap(float x, float y) {
         int id = lay.hit(x, y);
         if (id == Hot.NONE) return;
+        rippleX = x; rippleY = y; rippleT = 0.30f;
         press(id);
         act(id);
+        rebuild();
+    }
+
+    /** Relayout, telling the layout whether the retry pill is on screen. */
+    void rebuild() {
+        lay.retryShown = retryShown;
         lay.build(ui, lay.W, lay.H);
+    }
+
+    /** How far a sheet has slid into place: 0 just opened, 1 settled. */
+    float sheetIn() {
+        float k = Math.min(1f, overlayT / 0.22f);
+        return 1f - (1f - k) * (1f - k);
+    }
+
+    /** Which world's music should be playing: the level in play, the world on show otherwise. */
+    int musicWorld() {
+        int w = ui.screen == Ui.PLAY ? sim.level / Levels.PER_WORLD : ui.world;
+        return Math.max(0, Math.min(Levels.WORLD_NAMES.length - 1, w));
+    }
+
+    private void go(int screen) {
+        if (ui.screen == screen) return;
+        ui.screen = screen;
+        if (veil < 0.75f) veil = 0.75f;
     }
 
     private void press(int id) {
@@ -172,16 +239,16 @@ final class App {
         if (ui.overlay != Ui.OV_NONE) { overlayAction(id); return; }
         if (ui.screen == Ui.HOME) {
             if (id == Hot.HERO) openInfo(prog.nextLevel());
-            else if (id == Hot.TILE_MAP) { ui.screen = Ui.MAP; ui.world = prog.nextLevel() / Levels.PER_WORLD; }
-            else if (id == Hot.TILE_CHAL) { ui.screen = Ui.CHAL; }
-            else if (id == Hot.TILE_SET) { ui.screen = Ui.SET; }
-            else if (id == Hot.TILE_HELP) { ui.screen = Ui.HELP; }
-            else if (id == Hot.DAILY) { ui.screen = Ui.CHAL; }
+            else if (id == Hot.TILE_MAP) { go(Ui.MAP); ui.world = prog.nextLevel() / Levels.PER_WORLD; }
+            else if (id == Hot.TILE_CHAL) { go(Ui.CHAL); }
+            else if (id == Hot.TILE_SET) { go(Ui.SET); }
+            else if (id == Hot.TILE_HELP) { go(Ui.HELP); }
+            else if (id == Hot.DAILY) { go(Ui.CHAL); }
             return;
         }
         if (id == Hot.BACK) {
             if (ui.screen == Ui.PLAY) { ui.overlay = Ui.OV_PAUSE; return; }
-            ui.screen = Ui.HOME;
+            go(Ui.HOME);
             return;
         }
         if (ui.screen == Ui.MAP) {
@@ -233,6 +300,7 @@ final class App {
         }
         if (ui.screen == Ui.PLAY) {
             if (id == Hot.PAUSE) { ui.overlay = Ui.OV_PAUSE; return; }
+            if (id == Hot.RETRY_NOW) { startLevel(sim.level); return; }
             return;
         }
     }
@@ -282,15 +350,10 @@ final class App {
             if (id == Hot.RESET_NO) { ui.overlay = Ui.OV_NONE; return; }
             return;
         }
-        if (ui.overlay == Ui.OV_STUCK) {
-            if (id == Hot.RETRY) { stuckShown = false; startLevel(sim.level); return; }
-            if (id == Hot.MAP_BTN) { toMap(); return; }
-            return;
-        }
     }
 
     private void toMap() {
-        ui.screen = Ui.MAP;
+        go(Ui.MAP);
         ui.world = sim.level / Levels.PER_WORLD;
         ui.overlay = Ui.OV_NONE;
         challengeMode = false;
@@ -309,9 +372,9 @@ final class App {
     void openInfo(int lvl) {
         ui.level = lvl;
         ui.world = lvl / Levels.PER_WORLD;
-        ui.screen = ui.screen == Ui.PLAY ? Ui.MAP : ui.screen;
+        if (ui.screen == Ui.PLAY) go(Ui.MAP);
         ui.overlay = Ui.OV_INFO;
-        lay.build(ui, lay.W, lay.H);
+        rebuild();
     }
 
     void startLevel(int lvl) {
@@ -319,7 +382,7 @@ final class App {
         if (lvl >= Levels.ALL.length) lvl = Levels.ALL.length - 1;
         ui.level = lvl;
         ui.world = lvl / Levels.PER_WORLD;
-        ui.screen = Ui.PLAY;
+        go(Ui.PLAY);
         ui.overlay = Ui.OV_NONE;
         sim.setLevel(lvl);
         Challenge.apply(sim, challengeMode ? ch : null);
@@ -328,13 +391,17 @@ final class App {
         challengeWon = false;
         clearAnim = 0f;
         appear = 1f;
+        veil = 1f;
+        retryShown = false;
+        retrySticky = false;
+        retryT = 0f;
+        sfx = SFX_START;
         fx.reset();
-        stuckShown = false;
         hint = (lvl < 3 && prog.opened < 6) ? 1f : 0f;
         prog.opened++;
         prog.lastLevel = lvl;
         persist();
-        lay.build(ui, lay.W, lay.H);
+        rebuild();
     }
 
     // ---------------- challenges ----------------

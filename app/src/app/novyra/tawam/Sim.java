@@ -4,7 +4,7 @@ package app.novyra.tawam;
 final class Sim {
 
     static final int PLAY = 0, DIE = 1, CLEAR = 2;
-    static final int EV_NONE = 0, EV_DIE = 1, EV_CLEAR = 2, EV_SHARD = 3, EV_KEY = 4;
+    static final int EV_NONE = 0, EV_DIE = 1, EV_CLEAR = 2, EV_SHARD = 3, EV_KEY = 4, EV_NEAR = 5;
 
     static final float TAU = 0.034f;
     static final float SENS = 1.16f;
@@ -25,6 +25,12 @@ final class Sim {
     int shardMask = 0;          // bit i = shard i of this level taken on the current run
     float chaseV = -1f;         // world v of the rising floor
     int runShards = 0, deaths = 0, shardTotal = 0;
+    /** Seconds of quiet before the next near miss can be reported, so one squeeze of an
+     *  edge is one spark instead of a stream of them. */
+    float nearCd = 0f;
+    /** The near-miss test is cheap but not free, so it runs about twelve times a second
+     *  rather than every frame; at 60 fps that is a fifth of the cost and it feels the same. */
+    float nearScan = 0f;
 
     // challenge modifiers (campaign leaves these at their defaults)
     float hazardScale = 1f, chaseScale = 1f;
@@ -63,6 +69,17 @@ final class Sim {
                     state = CLEAR;
                     timer = CLEAR_TIME;
                     event = EV_CLEAR;
+                } else {
+                    // survived a squeeze: the spark and the tick are the reward for a clean pass
+                    if (nearCd > 0f) nearCd -= dt;
+                    nearScan -= dt;
+                    if (nearScan <= 0f) {
+                        nearScan = 0.08f;
+                        if (nearCd <= 0f && event == EV_NONE && clearance() < r * 0.85f) {
+                            nearCd = 0.5f;
+                            event = EV_NEAR;
+                        }
+                    }
                 }
             }
         } else if (state == DIE) {
@@ -90,6 +107,8 @@ final class Sim {
     void nudgeRetry() { if (state == DIE) timer = Math.min(timer, 0.03f); }
 
     void respawn() {
+        nearCd = 0f;
+        nearScan = 0f;
         u = tu = START_U;
         v = tv = START_V;
         state = PLAY;
@@ -161,6 +180,48 @@ final class Sim {
         return false;
     }
 
+    /** How many pixels of air are left between the character and the closest live hazard.
+     *  Negative means it is already touching one. One side is enough: the level is mirrored. */
+    float clearance() {
+        Levels.Lv lv = Levels.ALL[level];
+        float best = Float.MAX_VALUE;
+        best = Math.min(best, clearance(lv.a));
+        best = Math.min(best, clearance(lv.b));
+        return best == Float.MAX_VALUE ? 9999f : best;
+    }
+
+    private float clearance(Levels.Ob[] arr) {
+        float best = Float.MAX_VALUE;
+        for (int i = 0; i < arr.length; i++) {
+            Levels.Ob o = arr[i];
+            if (o.kind == 5 && hasKey) continue;
+            if (o.kind == 6) continue;
+            float ou = o.u, ov = o.v;
+            if (o.kind == 1) ou += o.amp * (float) Math.sin(6.2831853 * hz() / o.period + o.phase);
+            else if (o.kind == 2) ov += o.amp * (float) Math.sin(6.2831853 * hz() / o.period + o.phase);
+            else if (o.kind == 3 && (float) Math.sin(6.2831853 * hz() / o.period + o.phase) <= 0.30f) continue;
+            float gap;
+            if (o.kind == 4) {
+                float th = o.phase + 6.2831853f * hz() / o.period;
+                float cs = (float) Math.cos(th), sn = (float) Math.sin(th);
+                float dx = (u - ou) * halfW, dy = (v - ov) * fieldH;
+                float lx = dx * cs + dy * sn;
+                float ly = -dx * sn + dy * cs;
+                float bl = o.w * halfW, hh = o.h * halfW * 0.5f;
+                float ex = Math.max(Math.max(-lx, lx - bl), 0f);
+                float ey = Math.max(Math.abs(ly) - hh, 0f);
+                gap = (float) Math.sqrt(ex * ex + ey * ey) - r;
+            } else {
+                float dx = Math.abs(u - ou) * halfW - o.w * halfW * 0.5f;
+                float dy = Math.abs(v - ov) * fieldH - o.h * fieldH * 0.5f;
+                float cx = dx > 0 ? dx : 0f, cy = dy > 0 ? dy : 0f;
+                gap = (float) Math.sqrt(cx * cx + cy * cy) - r;
+            }
+            if (gap < best) best = gap;
+        }
+        return best;
+    }
+
     /** Circle (this character, radius r) against one box, in normalised half-space units. */
     boolean hitsOne(float ou, float ov, Levels.Ob o) {
         if (o.kind == 4) {
@@ -191,6 +252,7 @@ final class Sim {
         s.level = level; s.state = state; s.timer = timer; s.time = time; s.event = event;
         s.hasKey = hasKey; s.shardMask = shardMask; s.chaseV = chaseV; s.chaseStart = chaseStart;
         s.runShards = runShards; s.deaths = deaths; s.shardTotal = shardTotal; s.camV = camV;
+        s.nearCd = nearCd; s.nearScan = nearScan;
         s.hazardScale = hazardScale; s.chaseScale = chaseScale; s.mirror = mirror; s.shardsOff = shardsOff;
         return s;
     }

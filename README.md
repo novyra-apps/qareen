@@ -60,6 +60,32 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
 - عدد التدرّجات بالرسمة الوحدة نزل من ١١١ لـ ١٩ بشاشة اللعب، والرسم كله صار بلا حجز ذاكرة داخل الحلقة.
 - اللعبة صارت تحدّ الإطار بـ ٦٠ بالثانية بدل ما ترسم أسرع من الشاشة.
 
+## What is new in 1.4 — the feel pass
+
+The rules, the level data, the HUD layout and the colours are untouched. What changed is how the game
+answers the player:
+
+- **A reaction to every action.** Ten synthesised effects: tap, shard, key, die, clear, star, unlock, win,
+  a soft rise when a level opens (`start`), and a short rush of air when a hazard goes past with less than a
+  body's width to spare (`near`). Every one of them comes with a matching haptic, from a 6 ms tick for a
+  clean pass to a 26 ms thump for a death.
+- **Sparks on a clean pass.** Skim a hazard without touching it and both twins throw a small burst of
+  sparks. The check runs about twelve times a second against the closest live hazard.
+- **One-tap retry, no card.** The "this level is hard" card is gone. Dying puts a small retry pill at the
+  bottom of the field for 2.6 seconds, and after four deaths it stays until it is used. One tap restarts
+  the level where it stands: no screen, no confirmation, no waiting. A drag that starts on the pill still
+  drags the pair; only a tap on it retries.
+- **Smooth changes.** A level or a screen change lifts in from a soft white veil over about a quarter of a
+  second, cards slide up into place instead of cutting in, and a ring spreads from the finger on every tap.
+  None of it blocks input: the new level is live from its first frame.
+- **Music per world.** One seamless loop for each of the five worlds, crossfaded over about a second when
+  the world changes. Each loop is a whole number of bars with oscillator frequencies quantised to the loop
+  length, so the seam is sample-exact and the loop cannot click.
+
+**Audio rights:** every sound and every loop is synthesised from oscillators and filtered noise by
+`tools/genaudio.py` in this repo. There is no sample library, no third-party asset and nothing to license;
+the generator can rebuild the two new effects and all five loops (`python3 tools/genaudio.py all`).
+
 ## What is in 1.0
 
 - **50 levels in 5 worlds**, three screens tall, camera follows the pair. Every row is a wall with two
@@ -69,11 +95,11 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
   under the time goal, clear it without dying. Missions give stars (0-3); themes unlock with stars.
 - **Screens**: home (continue card, world progress, daily challenge teaser), a world map that is a climb of
   ten glass floors per world, level briefing, play HUD with live mission ticks, pause, result card, world-complete
-  and game-complete cards, settings, how-to-play, reset confirmation, "stuck?" card after 4 deaths.
+  and game-complete cards, settings, how-to-play, reset confirmation.
 - **Daily and weekly challenges**: three per day plus one weekly, deterministic per date, reusing
   existing levels with one twist (fast hazards, mirrored controls, faster floor, no floor). They never
   touch campaign progress.
-- Sound (8 generated effects) and haptics, both switchable.
+- Sound and haptics, both switchable.
 
 ## What is new in 1.1 — the glass tower
 
@@ -148,7 +174,7 @@ aapt2 compile/link -> ecj -> d8 -> zipalign -> apksigner. The signing key is not
 
 ```
 SRC=$(find app/src -name '*.java' ! -name 'GameView.java' ! -name 'MainActivity.java' \
-      ! -name 'Sfx.java' ! -name 'Prefs.java' ! -name 'AndroidGfx.java')
+      ! -name 'Sfx.java' ! -name 'Music.java' ! -name 'Prefs.java' ! -name 'AndroidGfx.java')
 java -jar $ECJ -source 8 -target 8 -encoding UTF-8 -d out/classes $SRC \
      test/DesktopGfx.java test/Shots.java test/TestAll.java
 java -cp out/classes app.novyra.tawam.TestAll          # the suite

@@ -139,11 +139,11 @@ public class TestAll {
         for (int attempt = 0; attempt < 8; attempt++) {
             float fx = W * 0.5f, fy = H * 0.5f;
             app.down(fx, fy);
-            int step = 0;
+            int step = 0, total = 0;
             int deaths = s.deaths;
-            while (step < 60 * 40) {
+            while (total < 60 * 60) {
+                total++;
                 if (app.ui.overlay == Ui.OV_CLEAR) { outTime[0] = app.clearTime; app.up(); return true; }
-                if (app.ui.overlay == Ui.OV_STUCK) { tapHot(app, Hot.RETRY); break; }
                 if (s.deaths != deaths) {
                     // died: the run restarts from the bottom, so the route restarts with it
                     deaths = s.deaths;
@@ -193,8 +193,7 @@ public class TestAll {
         int[][] screens = {
             {Ui.HOME, Ui.OV_NONE}, {Ui.MAP, Ui.OV_NONE}, {Ui.CHAL, Ui.OV_NONE}, {Ui.SET, Ui.OV_NONE},
             {Ui.HELP, Ui.OV_NONE}, {Ui.PLAY, Ui.OV_NONE}, {Ui.MAP, Ui.OV_INFO}, {Ui.PLAY, Ui.OV_PAUSE},
-            {Ui.PLAY, Ui.OV_CLEAR}, {Ui.PLAY, Ui.OV_WORLD}, {Ui.PLAY, Ui.OV_END}, {Ui.SET, Ui.OV_RESET},
-            {Ui.PLAY, Ui.OV_STUCK}
+            {Ui.PLAY, Ui.OV_CLEAR}, {Ui.PLAY, Ui.OV_WORLD}, {Ui.PLAY, Ui.OV_END}, {Ui.SET, Ui.OV_RESET}
         };
         for (int[] sc : screens) {
             app.ui.screen = sc[0];

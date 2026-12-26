@@ -73,9 +73,31 @@ public class Shots {
         rebuild(app);
         shot(app, "07-clear");
 
-        app.ui.overlay = Ui.OV_STUCK;
+        // one tap retry: the pill sits in the field, never in the HUD band
+        app.ui.overlay = Ui.OV_NONE;
+        app.startLevel(11);
+        app.retryShown = true;
+        app.retryT = 0.4f;
+        app.sim.time = 4.8f;
         rebuild(app);
-        shot(app, "08-stuck");
+        shot(app, "08-retry");
+
+        // sparks from a clean pass, and the veil that carries a level change
+        app.retryShown = false;
+        app.startLevel(11);
+        app.sim.u = 0.30f; app.sim.tu = 0.30f; app.sim.v = 1.62f; app.sim.tv = 1.62f;
+        app.sim.camV = 1.07f; app.sim.time = 9.4f;
+        float px = W * 0.5f + app.sim.u * app.sim.halfW, py = app.sim.yOf(app.sim.v);
+        app.fx.burst(px, py, 0xFFFFFFFF, 6, 0.26f, W);
+        app.fx.burst(W * 0.5f - app.sim.u * app.sim.halfW, py, 0xFFFFFFFF, 6, 0.26f, W);
+        app.fx.update(0.06f);
+        rebuild(app);
+        shot(app, "16-near-miss");
+
+        app.veil = 0.62f;
+        shot(app, "17-transition");
+        app.veil = 0f;
+        app.fx.reset();
 
         app.ui.screen = Ui.CHAL;
         app.ui.overlay = Ui.OV_NONE;
@@ -120,7 +142,8 @@ public class Shots {
         System.out.println("wrote " + dir);
     }
 
-    static void rebuild(App app) { app.lay.build(app.ui, W, H); }
+    /** Relayout and drop the transition veil, so a still shows the settled screen. */
+    static void rebuild(App app) { app.rebuild(); app.veil = 0f; }
 
     static void shot(App app, String name) throws Exception {
         BufferedImage img = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);

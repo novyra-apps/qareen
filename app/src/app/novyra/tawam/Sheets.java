@@ -194,17 +194,4 @@ final class Sheets {
         Renderer.pill(g, app.lay.at(Hot.RESET_YES), "نعم، صفّر", 3, Design.RED, app.pressed == Hot.RESET_YES && app.pressedT > 0, W);
         Renderer.pill(g, app.lay.at(Hot.RESET_NO), "إلغاء", 1, Design.RED, app.pressed == Hot.RESET_NO && app.pressedT > 0, W);
     }
-
-    // ---------------- stuck ----------------
-
-    static void stuck(Gfx g, App app, float W, float H) {
-        int a = app.accentA();
-        sheet(g, W, H, H * 0.400f, H * 0.690f, a);
-        float cx = W * 0.5f;
-        Design.mid(g, "المرحلة صعبة؟", cx, H * 0.462f, Design.h1(W) * 1.02f, Design.TXT, true);
-        Renderer.wrapRight(g, "جرّب تمشي عالفتحة اليمين أول، وارجع للثانية بعد ما تعدّي القضيب. الأرضية ما بتستنى.",
-                W * 0.89f, H * 0.505f, Design.small(W), Design.TXT2, W * 0.72f, H * 0.030f);
-        Renderer.pill(g, app.lay.at(Hot.RETRY), "أعد المحاولة", 0, a, app.pressed == Hot.RETRY && app.pressedT > 0, W);
-        Renderer.pill(g, app.lay.at(Hot.MAP_BTN), "الخريطة", 1, a, app.pressed == Hot.MAP_BTN && app.pressedT > 0, W);
-    }
 }

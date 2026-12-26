@@ -10,6 +10,8 @@ final class Lay {
     final float[][] ov = new float[N][];
     private float[][] tgt = base;
     int W = 1080, H = 2340, screen = Ui.HOME, overlay = Ui.OV_NONE, world = 0;
+    /** Set by App before every build: whether the play screen shows the retry pill. */
+    boolean retryShown = false;
 
     void build(Ui ui, int w, int h) {
         W = w; H = h; screen = ui.screen; overlay = ui.overlay; world = ui.world;
@@ -31,7 +33,6 @@ final class Lay {
         else if (overlay == Ui.OV_WORLD) worldCard();
         else if (overlay == Ui.OV_END) endCard();
         else if (overlay == Ui.OV_RESET) resetCard();
-        else if (overlay == Ui.OV_STUCK) stuck();
         merge();
     }
 
@@ -141,6 +142,8 @@ final class Lay {
     private void play() {
         float s = W * 0.135f;
         put(Hot.PAUSE, W - m() - s, H * 0.016f, W - m(), H * 0.016f + s);
+        // the one-tap retry sits in the field, never in the HUD band
+        if (retryShown) put(Hot.RETRY_NOW, W * 0.33f, H * 0.878f, W * 0.67f, H * 0.938f);
     }
 
     private void info() {
@@ -179,9 +182,4 @@ final class Lay {
         put(Hot.RESET_NO, W * 0.53f, H * 0.545f, W * 0.91f, H * 0.612f);
     }
 
-    private void stuck() {
-        float mg = W * 0.09f;
-        put(Hot.RETRY, mg, H * 0.520f, W - mg, H * 0.585f);
-        put(Hot.MAP_BTN, mg, H * 0.597f, W - mg, H * 0.662f);
-    }
 }
