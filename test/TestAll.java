@@ -145,11 +145,14 @@ public class TestAll {
                 total++;
                 if (app.ui.overlay == Ui.OV_CLEAR) { outTime[0] = app.clearTime; app.up(); return true; }
                 if (s.deaths != deaths) {
-                    // died: the run restarts from the bottom, so the route restarts with it
+                    // died: the level holds until the retry pill is pressed, then the route
+                    // starts again from the bottom
                     deaths = s.deaths;
                     step = 0;
                     app.up();
-                    fx = W * 0.5f; fy = H * 0.5f;
+                    tapHot(app, Hot.RETRY_NOW);
+                    // the thumb stays where it was: a player does not move it to press a
+                    // full-width button that is already under the finger
                     app.down(fx, fy);
                 }
                 int kc = carrot(path, s, W * 0.045f);

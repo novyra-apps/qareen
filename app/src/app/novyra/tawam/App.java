@@ -141,6 +141,19 @@ final class App {
         if (before == Sim.DIE && sim.state == Sim.PLAY) appear = 1f;
     }
 
+    /** One tap on the retry pill: the level starts again from the bottom, exactly as the automatic
+     *  respawn used to do it. The run clock and the death count keep going, so the time mission and
+     *  the no-death mission mean what they always meant. */
+    void retryLevel() {
+        sim.respawn();
+        retryShown = false;
+        retrySticky = false;
+        retryT = 0f;
+        appear = 1f;
+        fx.reset();
+        rebuild();
+    }
+
     private void onClear() {
         runCleared = true;
         clearTime = sim.time;
@@ -182,7 +195,6 @@ final class App {
             moved = false;
             lastX = x; lastY = y;
             dragging = true;
-            sim.nudgeRetry();
             hint = 0f;
             return;
         }
@@ -204,7 +216,7 @@ final class App {
         if (!moved && retryShown && ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE
                 && lay.hit(downX, downY) == Hot.RETRY_NOW) {
             rippleX = downX; rippleY = downY; rippleT = 0.30f;
-            startLevel(sim.level);
+            retryLevel();
         }
     }
 
@@ -353,7 +365,7 @@ final class App {
         }
         if (ui.screen == Ui.PLAY) {
             if (id == Hot.PAUSE) { ui.overlay = Ui.OV_PAUSE; return; }
-            if (id == Hot.RETRY_NOW) { startLevel(sim.level); return; }
+            if (id == Hot.RETRY_NOW) { retryLevel(); return; }
             return;
         }
     }

@@ -75,12 +75,16 @@ public class Shots {
         rebuild(app);
         shot(app, "07-clear");
 
-        // one tap retry: the pill sits in the field, never in the HUD band
+        // a real death: the level holds, the twins are gone, the retry pill is the only way on
         app.ui.overlay = Ui.OV_NONE;
         app.startLevel(11);
-        app.retryShown = true;
-        app.retryT = 0.4f;
         app.sim.time = 4.8f;
+        float wallV = firstOf(Levels.ALL[11], 0);
+        app.sim.v = wallV; app.sim.tv = wallV;
+        app.sim.u = 0f; app.sim.tu = 0f;
+        app.sim.camV = Math.max(0f, Math.min(Levels.LVH - 1f, wallV - 0.55f));
+        for (int i = 0; i < 10 && app.sim.state != Sim.DIE; i++) app.update(1f / 60f);
+        app.retryT = 0.4f;
         rebuild(app);
         shot(app, "08-retry");
 

@@ -205,9 +205,15 @@ public class Test {
         }
         s.step(1f / 60f);
         check("collision kills instantly", placed && s.state == Sim.DIE, "");
+        // a death holds the level until the retry button: no timer may bring it back
         float t = 0f;
-        while (s.state == Sim.DIE && t < 1f) { s.step(1f / 60f); t += 1f / 60f; }
-        check("death -> playable under 0.5s", s.state == Sim.PLAY && t <= 0.5f, String.format("%.3fs", t));
+        float timeAtDeath = s.time, chaseAtDeath = s.chaseV;
+        while (t < 3f) { s.step(1f / 60f); t += 1f / 60f; }
+        check("a death never restarts itself", s.state == Sim.DIE, String.format("after %.1fs", t));
+        check("nothing moves while the level is held",
+                s.time == timeAtDeath && s.chaseV == chaseAtDeath, "");
+        s.respawn();
+        check("the retry button restarts the level", s.state == Sim.PLAY, "");
         check("respawn resets both characters", Math.abs(s.u - Sim.START_U) < 1e-6 && Math.abs(s.v - Sim.START_V) < 1e-6, "");
 
         Levels.Lv lv0 = Levels.ALL[0];

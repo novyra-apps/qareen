@@ -57,9 +57,11 @@ final class Sim {
     float hz() { return time * hazardScale; }
 
     void step(float dt) {
-        time += dt;
         event = EV_NONE;
         if (state == PLAY) {
+            // the run clock belongs to the live level: a death holds it, so a frozen level
+            // really is frozen (hazards, chase floor and timer all read this)
+            time += dt;
             updateMech(dt);
             float k = 1f - (float) Math.exp(-dt / TAU);
             u += (tu - u) * k;
@@ -91,8 +93,8 @@ final class Sim {
                 }
             }
         } else if (state == DIE) {
-            timer -= dt;
-            if (timer <= 0f) respawn();
+            // the level holds on the death: no timer, no respawn, nothing moves. The retry
+            // button is the only way on, so a death is a decision the player makes, not a hitch.
         } else if (state == CLEAR) {
             timer -= dt;
         }
@@ -147,8 +149,6 @@ final class Sim {
         tv += -dyPx * SENS / fieldH;
         clampTarget();
     }
-
-    void nudgeRetry() { if (state == DIE) timer = Math.min(timer, 0.03f); }
 
     void respawn() {
         nearCd = 0f;

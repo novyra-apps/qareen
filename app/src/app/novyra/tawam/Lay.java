@@ -64,16 +64,26 @@ final class Lay {
         put(Hot.BACK, W - m() - s, top, W - m(), top + s);
     }
 
+    /** The home column: five blocks, one gutter between them, the same gutter under the header and
+     *  above the ground. Nothing is spaced by eye, so no gap can grow into a hole. */
+    static final float HOME_HERO_TOP = 0.225f, HOME_HERO_H = 0.140f, HOME_TILE_H = 0.104f;
+    static final float HOME_DAILY_H = 0.086f, HOME_STATS_H = 0.074f, HOME_GUTTER = 0.0355f;
+    static final float HOME_STATS_TOP = HOME_HERO_TOP + HOME_HERO_H + HOME_GUTTER
+            + 2 * HOME_TILE_H + 2 * HOME_GUTTER + HOME_DAILY_H + HOME_GUTTER;
+
     private void home() {
         float mg = m();
-        put(Hot.HERO, mg, H * 0.205f, W - mg, H * 0.335f);
-        float tw = (W - 2 * mg - W * 0.045f) / 2f, th = H * 0.108f;
-        float y0 = H * 0.360f;
+        float heroTop = H * HOME_HERO_TOP;
+        put(Hot.HERO, mg, heroTop, W - mg, heroTop + H * HOME_HERO_H);
+        float tw = (W - 2 * mg - W * 0.045f) / 2f, th = H * HOME_TILE_H;
+        float y0 = heroTop + H * HOME_HERO_H + H * HOME_GUTTER;
         put(Hot.TILE_MAP, mg, y0, mg + tw, y0 + th);
         put(Hot.TILE_CHAL, mg + tw + W * 0.045f, y0, W - mg, y0 + th);
-        put(Hot.TILE_SET, mg, y0 + th + H * 0.020f, mg + tw, y0 + 2 * th + H * 0.020f);
-        put(Hot.TILE_HELP, mg + tw + W * 0.045f, y0 + th + H * 0.020f, W - mg, y0 + 2 * th + H * 0.020f);
-        put(Hot.DAILY, mg, H * 0.628f, W - mg, H * 0.700f);
+        float y1 = y0 + th + H * HOME_GUTTER;
+        put(Hot.TILE_SET, mg, y1, mg + tw, y1 + th);
+        put(Hot.TILE_HELP, mg + tw + W * 0.045f, y1, W - mg, y1 + th);
+        float dy = y1 + th + H * HOME_GUTTER;
+        put(Hot.DAILY, mg, dy, W - mg, dy + H * HOME_DAILY_H);
     }
 
     private void map() {

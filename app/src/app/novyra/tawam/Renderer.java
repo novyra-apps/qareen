@@ -216,8 +216,10 @@ final class Renderer {
         int a = app.accentA(), b = app.accentB();
         float axis = W * 0.5f;
 
+        // the column's own type scale: a short screen gets smaller type, never overlapping type
+        float uw = Math.min(W, H * 0.47f);
         // logo: two mirrored dots over the title
-        float ly = H * 0.072f, lr = W * 0.030f;
+        float ly = H * 0.072f, lr = uw * 0.030f;
         for (int i = 0; i < 5; i++) {
             float al = 0.10f + i * 0.05f;
             g.line(axis - lr * 2.4f, ly, axis + lr * 2.4f, ly, Design.alpha(0xFFFFFFFF, al * 0.5f), 1.5f);
@@ -225,15 +227,15 @@ final class Renderer {
         Design.orb(g, axis - lr * 2.4f, ly, lr, a);
         Design.orb(g, axis + lr * 2.4f, ly, lr, b);
 
-        Design.mid(g, "توأم", axis, H * 0.135f + H * 0.004f, Design.titleSize(W), Design.alpha(Design.SHADOW, 0.85f), true);
-        Design.mid(g, "توأم", axis, H * 0.135f, Design.titleSize(W), Design.ONBG, true);
-        Design.mid(g, "إصبع واحد يحرّك شخصيتين", axis, H * 0.176f, Design.body(W), Design.alpha(Design.ONBG, 0.85f), false);
+        Design.mid(g, "توأم", axis, H * 0.135f + H * 0.004f, Design.titleSize(uw), Design.alpha(Design.SHADOW, 0.85f), true);
+        Design.mid(g, "توأم", axis, H * 0.135f, Design.titleSize(uw), Design.ONBG, true);
+        Design.mid(g, "إصبع واحد يحرّك شخصيتين", axis, H * 0.176f, Design.body(uw), Design.alpha(Design.ONBG, 0.85f), false);
 
         // continue card
         float[] hero = app.lay.at(Hot.HERO);
         if (hero != null) {
             boolean pressed = app.pressed == Hot.HERO && app.pressedT > 0;
-            Design.panel(g, hero[0], hero[1], hero[2], hero[3], W * 0.045f, a, pressed ? 1.30f : 1f);
+            Design.panel(g, hero[0], hero[1], hero[2], hero[3], W * 0.050f, a, pressed ? 1.30f : 1f);
 
             int lvl = app.prog.nextLevel();
             int w = lvl / Levels.PER_WORLD;
@@ -265,9 +267,10 @@ final class Renderer {
         if (dl != null) {
             Challenge.C c = app.daily()[0];
             boolean done = app.prog.challengeDone(c.key);
-            g.roundRect(dl[0], dl[1] + (dl[3] - dl[1]) * 0.10f, dl[2], dl[3] + (dl[3] - dl[1]) * 0.10f, (dl[3] - dl[1]) * 0.30f, Design.alpha(Design.SHADOW, 0.5f));
-            g.roundRect(dl[0], dl[1], dl[2], dl[3], (dl[3] - dl[1]) * 0.30f, Design.CREAM);
-            g.roundRectStroke(dl[0], dl[1], dl[2], dl[3], (dl[3] - dl[1]) * 0.30f, Design.INK, 2.4f);
+            float dr = W * 0.050f;
+            g.roundRect(dl[0], dl[1] + (dl[3] - dl[1]) * 0.10f, dl[2], dl[3] + (dl[3] - dl[1]) * 0.10f, dr, Design.alpha(Design.SHADOW, 0.5f));
+            g.roundRect(dl[0], dl[1], dl[2], dl[3], dr, Design.CREAM);
+            g.roundRectStroke(dl[0], dl[1], dl[2], dl[3], dr, Design.INK, 2.4f);
             float icx = dl[0] + (dl[3] - dl[1]) * 0.52f, icy = (dl[1] + dl[3]) * 0.5f;
             g.circle(icx, icy, (dl[3] - dl[1]) * 0.34f, Design.alpha(Design.MG, 0.20f));
             if (done) Design.check(g, icx, icy, (dl[3] - dl[1]) * 0.30f, Design.GREEN, 2f);
@@ -277,29 +280,36 @@ final class Renderer {
                     dl[2] - W * 0.045f, icy + (dl[3] - dl[1]) * 0.20f, Design.tiny(W) * 1.05f, Design.TXT2, false);
         }
 
-        // stats bar
-        float sy = H * 0.735f, sh = H * 0.072f;
-        g.roundRect(W * 0.06f, sy + sh * 0.10f, W * 0.94f, sy + sh + sh * 0.10f, sh * 0.5f, Design.alpha(Design.SHADOW, 0.45f));
-        g.roundRect(W * 0.06f, sy, W * 0.94f, sy + sh, sh * 0.5f, Design.CREAM);
-        g.roundRectStroke(W * 0.06f, sy, W * 0.94f, sy + sh, sh * 0.5f, Design.INK, 2.2f);
-        float cy = sy + sh * 0.5f;
-        Design.star(g, W * 0.175f, cy, W * 0.022f, Design.GOLD);
-        Design.mid(g, Design.ar(app.prog.stars()), W * 0.175f, cy + W * 0.042f, Design.tiny(W), Design.TXT2, false);
-        Design.diamond(g, W * 0.40f, cy, W * 0.020f, 0xFF5FA8C8);
-        Design.ratio(g, Design.ar(app.prog.clearedCount()), Design.ar(Levels.ALL.length), W * 0.40f, cy + W * 0.042f, Design.tiny(W), Design.TXT2, false);
-        Design.flameIcon(g, W * 0.625f, cy, W * 0.024f, Design.MG);
-        Design.mid(g, Design.ar(app.prog.challengeStreak), W * 0.625f, cy + W * 0.042f, Design.tiny(W), Design.TXT2, false);
-        Design.trophyIcon(g, W * 0.845f, cy, W * 0.024f, Design.GOLD);
-        Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), W * 0.845f, cy + W * 0.042f, Design.tiny(W), Design.TXT2, false);
+        // stats bar: the last block of the same column, on the same gutter
+        float sy = H * Lay.HOME_STATS_TOP, sh = H * Lay.HOME_STATS_H;
+        float sr = W * 0.050f;
+        g.roundRect(W * 0.06f, sy + sh * 0.10f, W * 0.94f, sy + sh + sh * 0.10f, sr, Design.alpha(Design.SHADOW, 0.45f));
+        g.roundRect(W * 0.06f, sy, W * 0.94f, sy + sh, sr, Design.CREAM);
+        g.roundRectStroke(W * 0.06f, sy, W * 0.94f, sy + sh, sr, Design.INK, 2.2f);
+        // four equal quarters across the bar, so the icons line up with the grid above
+        float cy = sy + sh * 0.5f, cw = (W * 0.94f - W * 0.06f) / 4f;
+        float c0 = W * 0.06f + cw * 0.5f;
+        // the bar's own metrics, so the numbers stay inside it on a short screen
+        float ir = Math.min(W * 0.022f, sh * 0.19f);
+        float isz = Math.min(Design.tiny(W), sh * 0.30f);
+        float iy = cy + Math.min(W * 0.042f, sh * 0.25f);
+        Design.star(g, c0, cy, ir, Design.GOLD);
+        Design.mid(g, Design.ar(app.prog.stars()), c0, iy, isz, Design.TXT2, false);
+        Design.diamond(g, c0 + cw, cy, ir * 0.92f, 0xFF5FA8C8);
+        Design.ratio(g, Design.ar(app.prog.clearedCount()), Design.ar(Levels.ALL.length), c0 + cw, iy, isz, Design.TXT2, false);
+        Design.flameIcon(g, c0 + cw * 2f, cy, ir * 1.1f, Design.MG);
+        Design.mid(g, Design.ar(app.prog.challengeStreak), c0 + cw * 2f, iy, isz, Design.TXT2, false);
+        Design.trophyIcon(g, c0 + cw * 3f, cy, ir * 1.1f, Design.GOLD);
+        Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), c0 + cw * 3f, iy, isz, Design.TXT2, false);
 
-        Design.mid(g, "توأم ١٫٨", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        Design.mid(g, "توأم ١٫٩", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     private static void tile(Gfx g, App app, int id, String title, String sub, int icon) {
         float[] r = app.lay.at(id);
         if (r == null) return;
         boolean pressed = app.pressed == id && app.pressedT > 0;
-        float rad = (r[3] - r[1]) * 0.28f;
+        float rad = W_OF(r) * 0.050f;
         Design.panel(g, r[0], r[1], r[2], r[3], rad, app.accentA(), pressed ? 1.30f : 1f);
         float h = r[3] - r[1];
         float icx = r[0] + h * 0.50f, icy = (r[1] + r[3]) * 0.5f, s = h * 0.30f;
@@ -494,7 +504,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.INK, Math.max(2.4f, abh * 0.06f));
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.INK, true);
         }
-        Design.mid(g, "توأم ١٫٨" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        Design.mid(g, "توأم ١٫٩" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     // ---------------- help ----------------

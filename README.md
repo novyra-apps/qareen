@@ -4,8 +4,8 @@ Portrait one-thumb arcade game. Your finger moves the cyan character; the magent
 across the centre line, so dragging right sends one right and the other left. Every level is built
 so a move that saves one can kill the other. Both must reach their own door at the top.
 
-- Package `app.novyra.tawam` · versionName **1.8** · versionCode **20** · minSdk 24 · targetSdk 34 · portrait
-- This README describes **1.8**. The "what is new" sections below run newest first: 1.8, then 1.7, 1.6,
+- Package `app.novyra.tawam` · versionName **1.9** · versionCode **21** · minSdk 24 · targetSdk 34 · portrait
+- This README describes **1.9**. The "what is new" sections below run newest first: 1.9, then 1.8, 1.7, 1.6,
   1.5 and so on, so an older heading is history, not the current version.
 - No ads, no purchases, no network, no analytics. Only permission: `VIBRATE`.
 - The only bundled asset is the UI font, **Baloo Bhaijaan 2** by the Baloo 2 Project Authors, used under the
@@ -17,8 +17,8 @@ so a move that saves one can kill the other. Both must reach their own door at t
 
 لعبة توأم: إصبع واحد يحرّك شخصيتين، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
 
-- الإصدار **١٫٨**، versionName `1.8`، versionCode `20`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
-- هالـREADME بيوصف **١٫٨**. أقسام «ما الجديد» تحت مرتبة من الأحدث للأقدم: ١٫٨، بعده ١٫٧، ١٫٦، ١٫٥… فعنوان نسخة قديمة هو تاريخ، مش الإصدار الحالي.
+- الإصدار **١٫٩**، versionName `1.9`، versionCode `21`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
+- هالـREADME بيوصف **١٫٩**. أقسام «ما الجديد» تحت مرتبة من الأحدث للأقدم: ١٫٨، بعده ١٫٧، ١٫٦، ١٫٥… فعنوان نسخة قديمة هو تاريخ، مش الإصدار الحالي.
 - ٥٠ مرحلة في ٥ عوالم، كل مرحلة ثلاث شاشات، جدران بفتحتين متقابلتين، عقبات متحركة، مفتاح وحاجز ذهبي، ٣ قطع، وأرضية صاعدة تطاردك.
 - ثلاث مهمات لكل مرحلة: القطع الثلاث، الوقت، وبلا موت. المهمات تعطي نجوم، والنجوم تفتح الألوان.
 - الشاشات: الرئيسية، الخريطة، بطاقة المرحلة، اللعب، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، الإعدادات، طريقة اللعب.
@@ -95,6 +95,12 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem OUT=out/tawam-1.8.apk ./build.sh
 - الإعدادات والتحديات وكيف تلعب وأشكال التوأم: نفس المحتوى، بطاقات كريمي، مفاتيح تركوازي بحدّ حبر، وشيب «مختار» تركوازي.
 - كل شاشات البطاقات صار إلها مقبض سحب صغير فوق، وزر إغلاق دائرة كريمي بحدّ حبر.
 
+## ما الجديد في ١٫٩ — الخسارة بتحبس اللعب، مؤشر كامل، ورئيسية مرتّبة
+
+- **الخسارة بتحبس المرحلة.** وقت تموت، الوقت والعقبات والتوأم كلهن بيوقفوا، والملعب بيعتم شوي، والشاشة بتضل واقفة على حالة الخسارة. ما في إعادة تلقائية ولا مؤقت بيرجّع المرحلة: الإعادة بس لما تضغط الزر الأصفر. الضغطة بترجّع التوأمين لتحت تماماً زي الأول، بس الساعة وعدد الموتات بيكملوا، فمهمّة الوقت ومهمّة «بلا موت» بضلّوا معناهم.
+- **المؤشر الجانبي صار كامل.** شريط الصعود (نقاط + نجمة ذهبية عند ارتفاع التوأمين) كان مرسوم عند حافة اللوح فبينقصه نصّه. صار جوّا الهامش الأيمن للشاشة، كامل، وما بينقص منه شي. ورقم «١٢/٥٠» اللي كان مقصوص انشال من الملعب لأن رقم المرحلة موجود أصلاً بقرص الهيدر، وعدد المراحل الكلي عالخريطة.
+- **الرئيسية انرتّبت.** خمس بلوكات (البطاقة الرئيسية، صفّين من بطاقات، تحدي اليوم، شريط الإحصاءات) على شبكة وحدة: نفس الهامش الجانبي، ونفس المسافة بين كل بلوكين، ونفس الزاوية لكل البطاقات. الفراغ الميت تحت انشال، والشريط السفلي صار أرباع متساوية بتنطبق على شبكة البطاقات فوقه. انفحصت على ٧٢٠×١٢٨٠ و١٠٨٠×١٩٢٠ و١٠٨٠×٢٣٤٠ و١٤٤٠×٣١٢٠ و٧٦٨×١٠٢٤ (تابلت ٤:٣)، وعلى الشاشات القصيرة بيصغر الخط والشريط جوّا حدوده بدل ما يتنطّ.
+
 ## ما الجديد في ١٫٨ — كل حاجز إله شكله
 
 اللعب ما تغيّر: نفس المراحل، نفس التصادم، نفس التوقيت، نفس النصوص، ونفس ترتيب شاشة اللعب. اللي تغيّر إن كل نوع عقبة صار إله شكل بيقول شو بيعمل، بحدّ حبر وظل نازل وألوان الألبوم.
@@ -116,6 +122,46 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem OUT=out/tawam-1.8.apk ./build.sh
 - **الإعادة عند الخسارة:** بطاقة التحدي اللي ما نجح صارت تبدأ بزر «أعد التحدي» أصفر كبير بعرض البطاقة، وضغطة وحدة بترجّع المرحلة فوراً، و«الخريطة» صارت زر ثانوي أصغر تحته. وزر الإعادة اللي بيطلع بالملعب وقت الموت صار أصفر واضح، وما يختفي لحاله — يضل لحد ما تنضغط.
 - **حركة النوافذ:** كل بطاقة (المرحلة، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، التصفير، فشل التحدي) بتطلع من تحت مع تلاشي خفيف وارتداد بسيط بـ٢٢٠ مللي، وبتنزل بنفس الطريقة لما تنقفل بـ٢٠٠ مللي، والخلفية بتعتم تدريجياً. شاشة الإعدادات كمان بتدخل من تحت. الحركة ما بتمنع أي ضغطة: أول ما تنقفل البطاقة، الشاشة اللي تحتها جاهزة فوراً.
 - `build.sh` صار يرفض يبني إذا الخط مش موجود جوّا الـAPK.
+
+## What is new in 1.9 — a death holds the level, the rail is whole, the home screen is on a grid
+
+- **A death holds the level.** When the pair dies, the clock, the hazards and the twins all stop, the
+  board dims, and the screen stays on the loss. There is no automatic restart and no timer that brings
+  the level back: only the yellow retry button does. Pressing it puts the twins back at the bottom
+  exactly as the old respawn did, but the run clock and the death count keep going, so the time mission
+  and the no-death mission mean what they always meant.
+- **The side rail is whole.** The climb rail (dots plus a gold star at the pair's height) was drawn at
+  the board's edge, so half of it fell outside the clip. It now sits in the right margin of the screen,
+  entirely inside it. The clipped "12/50" counter is gone from the field: the level number is already
+  in the HUD pill and the total is on the map.
+- **The home screen is on a grid.** Five blocks (the continue card, two rows of tiles, the daily
+  challenge, the stats bar) share one column: the same side margin, the same gutter between every pair
+  of blocks, and the same corner radius on every card. The dead space under the column is gone and the
+  stats bar is four equal quarters that line up with the tiles above it. Rendered and checked at
+  720x1280, 1080x1920, 1080x2340, 1440x3120 and 768x1024 (a 4:3 tablet), where the type and the bar
+  scale down instead of running off.
+
+## What is new in 1.8 — every hazard says what it does
+
+The game is unchanged: same levels, same collision, same timing, same texts, same play-screen layout.
+What changed is the art: each hazard kind now has a shape that says what it does, drawn in the album
+style with an ink outline and a hard shadow.
+
+- **Fixed wall:** a brick wall in ink with cream mortar in a running bond. It reads as masonry, not as a line.
+- **Moving barrier:** a pink bar with an ink outline, white chevrons pointing along its travel (up/down or
+  left/right) and quiet motion lines behind it.
+- **Blinking gate:** closed it is a pink bar with ink lamps; open it is two ink posts with faint yellow
+  lamps, so the two states are told apart at a glance.
+- **Gold barrier:** a gold slab with an ink outline and one keyhole per lock, so it reads as "needs a key".
+- **Spinner blades:** a pink blade with an ink outline, a yellow hub with an ink centre and a small
+  rotation arrow at the side.
+- **Sudden wall:** before it appears its slot shows as a dashed ink outline with a yellow glow and a
+  pulsing warning triangle at both ends; once closed it is a yellow band with diagonal ink hazard
+  stripes and a warning triangle at each end.
+- **Chasing floor:** a pink band with ink teeth on its top edge and diagonal ink hatching inside.
+- **First-appearance line:** each new hazard kind gets one line the first time it shows up, once, like
+  the mechanic tips. What has been explained is stored in the save file (field `ob`), so it never comes
+  back after a restart.
 
 ## What is new in 1.7 — the album face, retry first, and moving sheets
 

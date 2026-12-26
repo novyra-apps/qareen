@@ -60,8 +60,14 @@ final class Field {
             g.circle(app.fx.px[i], app.fx.py[i], s.r * 0.15f * (0.4f + al), Design.alpha(app.fx.col[i], al * 0.85f));
         }
 
-        rail(g, app, W, H);
+        // the death holds here: the board dims and the twins are gone, so the frozen level
+        // reads as stopped rather than as a level that is still running
+        if (s.state == Sim.DIE) {
+            float m2 = W * 0.045f;
+            g.roundRect(m2, s.topPad + H * 0.012f, W - m2, H * 0.982f, W * 0.055f, Design.alpha(Design.INK, 0.12f));
+        }
         g.restore();
+        rail(g, app, W, H);
     }
 
     /** The tower behind the level: indigo depth, light shafts, dust. Nothing here moves, so the phone
@@ -420,23 +426,22 @@ final class Field {
         }
     }
 
-    /** The rail on the right: how far up this level the pair has climbed, and the level count. */
+    /** The climb rail: how far up this level the pair has climbed. It sits in the violet margin to the
+     *  right of the board, entirely inside the screen, so nothing of it is ever cut off. */
     private static void rail(Gfx g, App app, float W, float H) {
         Sim s = app.sim;
-        int a = app.accentA(), b = app.accentB();
-        float x = W * 0.958f;
-        float top = s.topPad + H * 0.085f;
-        float bot = H * 0.905f;
-        float w = Math.max(2.2f, W * 0.008f);
+        float board = W * 0.045f;                       // the board's own margin
+        float x = W - board * 0.55f;                     // halfway between the board edge and the screen edge
+        float top = s.topPad + H * 0.055f;
+        float bot = H * 0.895f;
+        float w = Math.max(2.0f, W * 0.007f);
         float frac = Math.max(0f, Math.min(1f, s.v / Levels.LVH));
         float fy = bot - (bot - top) * frac;
 
         for (float ty = top; ty < bot; ty += w * 4.2f) {
-            g.roundRect(x - w * 0.5f, ty, x + w * 0.5f, Math.min(bot, ty + w * 1.8f), w * 0.5f, Design.alpha(Design.INK, 0.35f));
+            g.roundRect(x - w * 0.5f, ty, x + w * 0.5f, Math.min(bot, ty + w * 1.8f), w * 0.5f,
+                    Design.alpha(Design.ONBG, 0.42f));
         }
-        Design.star(g, x, fy, w * 2.6f, Design.GOLD);
-
-        Design.ratio(g, Design.ar(s.level + 1), Design.ar(Levels.ALL.length), x - w * 5.4f, top + H * 0.008f,
-                Design.tiny(W) * 0.92f, Design.alpha(Design.TXT2, 0.80f), false);
+        Design.star(g, x, fy, w * 2.4f, Design.GOLD);
     }
 }
