@@ -4,7 +4,7 @@ Portrait one-thumb arcade game. Your finger moves the cyan character; the magent
 across the centre line, so dragging right sends one right and the other left. Every level is built
 so a move that saves one can kill the other. Both must reach their own door at the top.
 
-- Package `app.novyra.tawam` · versionName **1.0** · versionCode **10** · minSdk 24 · targetSdk 34 · portrait
+- Package `app.novyra.tawam` · versionName **1.1** · versionCode **11** · minSdk 24 · targetSdk 34 · portrait
 - No ads, no purchases, no network, no analytics. Only permission: `VIBRATE`. Free assets only.
 - Everything is drawn with Canvas (no images, no libraries) at 60 fps on a SurfaceView.
 - Arabic UI, right-to-left.
@@ -13,7 +13,7 @@ so a move that saves one can kill the other. Both must reach their own door at t
 
 لعبة توأم: إصبع واحد يحرّك شخصيتين، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
 
-- الإصدار **١٫٠**، versionName `1.0`، versionCode `10`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
+- الإصدار **١٫١**، versionName `1.1`، versionCode `11`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
 - ٥٠ مرحلة في ٥ عوالم، كل مرحلة ثلاث شاشات، جدران بفتحتين متقابلتين، عقبات متحركة، مفتاح وحاجز ذهبي، ٣ قطع، وأرضية صاعدة تطاردك.
 - ثلاث مهمات لكل مرحلة: القطع الثلاث، الوقت، وبلا موت. المهمات تعطي نجوم، والنجوم تفتح الألوان.
 - الشاشات: الرئيسية، الخريطة، بطاقة المرحلة، اللعب، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، الإعدادات، طريقة اللعب.
@@ -31,6 +31,16 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
+## ما الجديد في ١٫١ — برج الزجاج
+
+اللعبة نفسها والقواعد والتحكم وترتيب الشاشات ما تغيّرت. اللي تغيّر هو الشكل:
+
+- المراحل صارت جوّا برج زجاجي: أرضيات زجاجية مضاءة من فوق مع انعكاس تحت كل أرضية، وأعمدة ضوء نازلة من الأعلى، وغبار ضوء في الخلفية.
+- الشخصيتان صارتا كرتين زجاجيتين لامعتين بنفس السماوي والوردي، وكل وحدة إلها هالة بلونها.
+- الأبواب صارت أقواس زجاجية مضيئة بلون الشخصية، والعقبات المتحركة صارت أعمدة طاقة حمرا بقلب مضيء، والأرضية الصاعدة جدار طاقة أحمر.
+- شريط تقدّم عمودي عاليمين بيبيّن كم طلعت بالمرحلة، وتحته رقم المرحلة من ٥٠.
+- القوائم والبطاقات صارت زجاج مصنفر: حواف مضيئة وتدرّج خفيف.
+
 ## What is in 1.0
 
 - **50 levels in 5 worlds**, three screens tall, camera follows the pair. Every row is a wall with two
@@ -45,6 +55,19 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
   existing levels with one twist (fast hazards, mirrored controls, faster floor, no floor). They never
   touch campaign progress.
 - Sound (8 generated effects) and haptics, both switchable.
+
+## What is new in 1.1 — the glass tower
+
+Same game, same rules, same controls and the same screen layout. Only the look changed:
+
+- Levels are now inside a glass tower: lit glass floors with a reflection under each one, light shafts
+  from above, and drifting specks of light in the depth behind them.
+- Both characters are glossy glass orbs in the same cyan and magenta, each with its own halo.
+- Doors are glowing glass arches in the character's colour, moving hazards are red energy bars with a
+  hot core, and the rising floor is a wall of red energy.
+- A vertical progress rail on the right shows how far up the level the pair has climbed, with the
+  level count (n of 50) beside its top.
+- Menus and cards are frosted glass: lit edges, a soft gradient, a shadow under each panel.
 
 ## Architecture
 

@@ -8,9 +8,7 @@ final class Sheets {
     private static void sheet(Gfx g, float W, float H, float top, float bottom, int accent) {
         Design.dim(g, W, H);
         float mg = W * 0.055f;
-        g.roundRect(mg, top, W - mg, bottom, W * 0.052f, Design.SURF);
-        g.roundRectStroke(mg, top, W - mg, bottom, W * 0.052f, Design.LINE, 1.5f);
-        g.radial(W * 0.5f, top, W * 0.8f, Design.alpha(accent, 0.10f));
+        Design.panel(g, mg, top, W - mg, bottom, W * 0.052f, accent, 1f);
         g.roundRect(mg + W * 0.30f, top + H * 0.010f, W - mg - W * 0.30f, top + H * 0.016f, H * 0.004f, Design.alpha(Design.TXT, 0.18f));
     }
 

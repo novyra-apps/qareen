@@ -39,6 +39,13 @@ final class AndroidGfx implements Gfx {
     @Override public void scale(float sx, float sy) { c.scale(sx, sy); }
     @Override public void clip(float l, float t, float r, float b) { rect.set(l, t, r, b); c.clipRect(rect); }
 
+    @Override public void clipRound(float l, float t, float r, float b, float rad) {
+        path.reset();
+        rect.set(l, t, r, b);
+        path.addRoundRect(rect, rad, rad, Path.Direction.CW);
+        c.clipPath(path);
+    }
+
     @Override public void rect(float l, float t, float r, float b, int color) {
         fill.setColor(color);
         c.drawRect(l, t, r, b, fill);

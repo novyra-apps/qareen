@@ -114,10 +114,8 @@ final class Renderer {
             float al = 0.10f + i * 0.05f;
             g.line(axis - lr * 2.4f, ly, axis + lr * 2.4f, ly, Design.alpha(0xFFFFFFFF, al * 0.5f), 1.5f);
         }
-        g.radial(axis - lr * 2.4f, ly, lr * 4f, Design.alpha(a, 0.35f));
-        g.radial(axis + lr * 2.4f, ly, lr * 4f, Design.alpha(b, 0.35f));
-        g.circle(axis - lr * 2.4f, ly, lr, a);
-        g.circle(axis + lr * 2.4f, ly, lr, b);
+        Design.orb(g, axis - lr * 2.4f, ly, lr, a);
+        Design.orb(g, axis + lr * 2.4f, ly, lr, b);
 
         Design.mid(g, "توأم", axis, H * 0.135f, Design.titleSize(W), Design.TXT, true);
         Design.mid(g, "إصبع واحد يحرّك شخصيتين", axis, H * 0.176f, Design.body(W), Design.TXT2, false);
@@ -126,9 +124,7 @@ final class Renderer {
         float[] hero = app.lay.at(Hot.HERO);
         if (hero != null) {
             boolean pressed = app.pressed == Hot.HERO && app.pressedT > 0;
-            g.roundRect(hero[0], hero[1], hero[2], hero[3], W * 0.045f, pressed ? Design.SURF3 : Design.SURF);
-            g.roundRectStroke(hero[0], hero[1], hero[2], hero[3], W * 0.045f, Design.LINE, 1.5f);
-            g.radial(hero[0] + W * 0.12f, hero[1] + W * 0.10f, W * 0.45f, Design.alpha(a, 0.10f));
+            Design.panel(g, hero[0], hero[1], hero[2], hero[3], W * 0.045f, a, pressed ? 1.30f : 1f);
 
             int lvl = app.prog.nextLevel();
             int w = lvl / Levels.PER_WORLD;
@@ -184,7 +180,7 @@ final class Renderer {
         Design.trophyIcon(g, W * 0.845f, cy, W * 0.024f, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), W * 0.845f, cy + W * 0.042f, Design.tiny(W), Design.TXT2, false);
 
-        Design.mid(g, "توأم ١٫٠", axis, H * 0.955f, Design.tiny(W), 0xFF38455F, false);
+        Design.mid(g, "توأم ١٫١", axis, H * 0.955f, Design.tiny(W), 0xFF38455F, false);
     }
 
     private static void tile(Gfx g, App app, int id, String title, String sub, int icon) {
@@ -192,8 +188,7 @@ final class Renderer {
         if (r == null) return;
         boolean pressed = app.pressed == id && app.pressedT > 0;
         float rad = (r[3] - r[1]) * 0.28f;
-        g.roundRect(r[0], r[1], r[2], r[3], rad, pressed ? Design.SURF3 : Design.SURF);
-        g.roundRectStroke(r[0], r[1], r[2], r[3], rad, Design.LINE, 1.5f);
+        Design.panel(g, r[0], r[1], r[2], r[3], rad, app.accentA(), pressed ? 1.30f : 1f);
         float h = r[3] - r[1];
         float icx = r[0] + h * 0.50f, icy = (r[1] + r[3]) * 0.5f, s = h * 0.30f;
         int acc = app.accentA();
@@ -291,9 +286,8 @@ final class Renderer {
             boolean pressed = app.pressed == Hot.CHAL0 + i && app.pressedT > 0;
             float rad = W * 0.038f;
             int acc = i == 3 ? Design.GOLD : app.accentA();
-            g.roundRect(r[0], r[1], r[2], r[3], rad, pressed ? Design.SURF3 : Design.SURF);
-            g.roundRectStroke(r[0], r[1], r[2], r[3], rad, done ? Design.alpha(Design.GREEN, 0.55f) : Design.LINE, 1.5f);
-            g.radial(r[0] + W * 0.1f, r[1] + W * 0.05f, W * 0.5f, Design.alpha(acc, 0.07f));
+            Design.panel(g, r[0], r[1], r[2], r[3], rad, acc, pressed ? 1.30f : 1f);
+            if (done) g.roundRectStroke(r[0], r[1], r[2], r[3], rad, Design.alpha(Design.GREEN, 0.55f), 1.6f);
 
             float x = r[2] - W * 0.045f;
             Design.right(g, c.title, x, r[1] + (r[3] - r[1]) * 0.26f, Design.h2(W) * 0.92f, Design.TXT, true);
@@ -335,8 +329,8 @@ final class Renderer {
             if (r == null) continue;
             boolean unl = app.prog.themeUnlocked(i), sel = app.prog.theme == i;
             float rad = (r[3] - r[1]) * 0.22f;
-            g.roundRect(r[0], r[1], r[2], r[3], rad, sel ? Design.SURF2 : Design.SURF);
-            g.roundRectStroke(r[0], r[1], r[2], r[3], rad, sel ? Design.TH[i][0] : Design.LINE, sel ? 2.5f : 1.2f);
+            Design.panel(g, r[0], r[1], r[2], r[3], rad, Design.TH[i][0], sel ? 1.35f : 0.9f);
+            if (sel) g.roundRectStroke(r[0], r[1], r[2], r[3], rad, Design.TH[i][0], 2.4f);
             float cy = r[1] + (r[3] - r[1]) * 0.34f;
             g.circle(r[0] + (r[2] - r[0]) * 0.32f, cy, (r[3] - r[1]) * 0.15f, unl ? Design.TH[i][0] : 0xFF25314A);
             g.circle(r[0] + (r[2] - r[0]) * 0.56f, cy, (r[3] - r[1]) * 0.15f, unl ? Design.TH[i][1] : 0xFF25314A);
@@ -356,7 +350,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], (ab[3] - ab[1]) * 0.5f, Design.LINE, 1.2f);
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.TXT, false);
         }
-        Design.mid(g, "توأم ١٫٠" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.885f, Design.tiny(W), Design.MUTED, false);
+        Design.mid(g, "توأم ١٫١" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.885f, Design.tiny(W), Design.MUTED, false);
     }
 
     // ---------------- help ----------------
@@ -373,8 +367,7 @@ final class Renderer {
         float y = H * 0.205f, h = H * 0.112f, mg = W * 0.06f;
         for (int i = 0; i < rows.length; i++) {
             float top = y + i * (h + H * 0.016f);
-            g.roundRect(mg, top, W - mg, top + h, W * 0.035f, Design.SURF);
-            g.roundRectStroke(mg, top, W - mg, top + h, W * 0.035f, Design.LINE, 1.2f);
+            Design.panel(g, mg, top, W - mg, top + h, W * 0.035f, app.accentA(), 1f);
             float nx = W - mg - W * 0.062f;
             g.circle(nx, top + h * 0.5f, W * 0.036f, Design.alpha(app.accentA(), 0.16f));
             Design.mid(g, rows[i][0], nx, top + h * 0.5f, Design.body(W), app.accentA(), true);

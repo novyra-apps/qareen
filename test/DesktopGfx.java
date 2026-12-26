@@ -48,12 +48,27 @@ final class DesktopGfx implements Gfx {
         return new Color((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, (argb >>> 24) & 0xFF);
     }
 
-    @Override public void save() { g.setTransform((AffineTransform) g.getTransform().clone()); }
-    @Override public void restore() { }
+    private final java.util.ArrayList<AffineTransform> tfStack = new java.util.ArrayList<AffineTransform>();
+    private final java.util.ArrayList<java.awt.Shape> clipStack = new java.util.ArrayList<java.awt.Shape>();
+
+    /** Same contract as Canvas.save/restore: the transform and the clip both come back. */
+    @Override public void save() {
+        tfStack.add((AffineTransform) g.getTransform().clone());
+        clipStack.add(g.getClip());
+    }
+
+    @Override public void restore() {
+        if (!tfStack.isEmpty()) g.setTransform(tfStack.remove(tfStack.size() - 1));
+        if (!clipStack.isEmpty()) g.setClip(clipStack.remove(clipStack.size() - 1));
+    }
     @Override public void translate(float x, float y) { g.translate(x, y); }
     @Override public void rotate(float deg) { g.rotate(Math.toRadians(deg)); }
     @Override public void scale(float sx, float sy) { g.scale(sx, sy); }
     @Override public void clip(float l, float t, float r, float b) { g.clip(new Rectangle2D.Float(l, t, r - l, b - t)); }
+
+    @Override public void clipRound(float l, float t, float r, float b, float rad) {
+        g.clip(new RoundRectangle2D.Float(l, t, r - l, b - t, rad * 2, rad * 2));
+    }
 
     @Override public void rect(float l, float t, float r, float b, int color) {
         g.setColor(c(color));
@@ -112,10 +127,13 @@ final class DesktopGfx implements Gfx {
         return p;
     }
 
+    /** Canvas measures angles clockwise from 3 o'clock with y pointing down; Java2D measures the
+     *  other way round, so both the start and the direction are mirrored here. */
     @Override public void arc(float cx, float cy, float rad, float startDeg, float sweepDeg, int color, float w) {
         g.setColor(c(color));
         g.setStroke(new BasicStroke(w, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.draw(new java.awt.geom.Arc2D.Float(cx - rad, cy - rad, rad * 2, rad * 2, startDeg, sweepDeg, java.awt.geom.Arc2D.OPEN));
+        g.draw(new java.awt.geom.Arc2D.Float(cx - rad, cy - rad, rad * 2, rad * 2,
+                -(startDeg + sweepDeg), sweepDeg, java.awt.geom.Arc2D.OPEN));
     }
 
     @Override public void text(String s, float x, float y, float size, int color, int align, boolean boldFace) {

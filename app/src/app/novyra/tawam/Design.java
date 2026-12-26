@@ -3,11 +3,13 @@ package app.novyra.tawam;
 /** One visual system for the whole game: palette, type scale, cards, pills, icons. */
 final class Design {
 
-    static final int BG0 = 0xFF060912, BG1 = 0xFF0B1222;
-    static final int SURF = 0xFF111A2B, SURF2 = 0xFF17233A, SURF3 = 0xFF1E2C46;
-    static final int LINE = 0xFF26354F, LINE2 = 0xFF34486B;
-    static final int TXT = 0xFFF3F7FF, TXT2 = 0xFF97A7C2, MUTED = 0xFF5D6C88, DIS = 0xFF2A3550;
-    static final int CY = 0xFF35E0D0, MG = 0xFFFF3D8B, GOLD = 0xFFFFC64A, RED = 0xFFFF5A6E, GREEN = 0xFF4ADE80;
+    static final int BG0 = 0xFF04060D, BG1 = 0xFF121A3C;
+    static final int SURF = 0xFF141E38, SURF2 = 0xFF1A2646, SURF3 = 0xFF223055;
+    static final int LINE = 0xFF2A3A5C, LINE2 = 0xFF3D527E;
+    static final int TXT = 0xFFF4F8FF, TXT2 = 0xFFA6B6D4, MUTED = 0xFF6A7A99, DIS = 0xFF2A3550;
+    static final int CY = 0xFF35E0D0, MG = 0xFFFF3D8B, GOLD = 0xFFFFC64A, RED = 0xFFFF4A5E, GREEN = 0xFF4ADE80;
+    /** Light for glass edges, reflections and the tower's shafts. */
+    static final int GLASS = 0xFFC9DEFF;
 
     /** Theme accent pairs: {cyan, magenta} first, then six unlocked alternates. */
     static final int[][] TH = {
@@ -89,13 +91,14 @@ final class Design {
     /** A of B in Arabic reading order (a on the right, b on the left), drawn piece by piece so no
      *  bidirectional reordering can swap the two numbers. */
     static void ratio(Gfx g, String a, String b, float cx, float cy, float size, int color, boolean bold) {
-        float wa = g.textW(a, size, bold), wb = g.textW(b, size, bold), ws = g.textW("/", size, bold);
-        float gap = size * 0.10f;
-        float total = wa + ws + wb + gap * 2f;
+        float wa = g.textW(a, size, bold), wb = g.textW(b, size, bold);
+        float bar = size * 0.20f, gap = size * 0.26f;
+        float total = wa + wb + bar + gap * 2f;
         float left = cx - total * 0.5f;
         g.text(b, left, cy + size * 0.355f, size, color, Gfx.LEFT, bold);
-        g.text("/", left + wb + gap, cy + size * 0.355f, size, color, Gfx.LEFT, bold);
-        g.text(a, left + wb + gap + ws + gap, cy + size * 0.355f, size, color, Gfx.LEFT, bold);
+        float lx = left + wb + gap;
+        g.line(lx, cy - size * 0.32f, lx + bar, cy + size * 0.32f, color, Math.max(1.2f, size * 0.085f));
+        g.text(a, lx + bar + gap, cy + size * 0.355f, size, color, Gfx.LEFT, bold);
     }
 
     static void mid(Gfx g, String s, float cx, float cy, float size, int color, boolean bold) {
@@ -118,8 +121,78 @@ final class Design {
 
     static void screen(Gfx g, float W, float H, int accent) {
         g.vGrad(0, 0, W, H, BG1, BG0);
-        g.radial(W * 0.5f, -H * 0.06f, W * 1.05f, alpha(accent, 0.14f));
-        g.radial(W * 0.06f, H * 0.92f, W * 0.7f, alpha(0xFFFFFFFF, 0.035f));
+        g.radial(W * 0.54f, -H * 0.03f, W * 1.30f, alpha(0xFF7B63FF, 0.22f));
+        g.radial(W * 0.04f, H * 0.44f, W * 0.95f, alpha(accent, 0.10f));
+        g.radial(W * 0.96f, H * 0.90f, W * 0.80f, alpha(0xFFFFFFFF, 0.045f));
+        shafts(g, W, H, accent);
+        specks(g, W, H, 0f);
+    }
+
+    /** Light shafts from above, the tower's signature. Soft, so text stays readable on top. */
+    static void shafts(Gfx g, float W, float H, int accent) {
+        beam(g, W * 0.02f, W * 0.34f, W * 0.20f, W * 0.62f, 0f, H, 0xFFFFFFFF, 0.075f);
+        beam(g, W * 0.46f, W * 0.18f, W * 0.62f, W * 0.30f, 0f, H, 0xFFFFFFFF, 0.045f);
+        beam(g, W * 0.84f, W * 0.14f, W * 1.04f, W * 0.26f, 0f, H * 0.92f, accent, 0.070f);
+    }
+
+    /** One tapered beam drawn in stacked slices, fading out on the way down. */
+    static void beam(Gfx g, float x0, float w0, float x1, float w1, float y0, float y1, int color, float a) {
+        int layers = 10;
+        for (int i = 0; i < layers; i++) {
+            float f0 = i / (float) layers, f1 = (i + 1) / (float) layers;
+            float ya = y0 + (y1 - y0) * f0, yb = y0 + (y1 - y0) * f1;
+            float xa0 = x0 + (x1 - x0) * f0, xa1 = x0 + w0 + (x1 + w1 - x0 - w0) * f0;
+            float xb0 = x0 + (x1 - x0) * f1, xb1 = x0 + w0 + (x1 + w1 - x0 - w0) * f1;
+            g.poly(new float[]{xa0, ya, xa1, ya, xb1, yb, xb0, yb}, alpha(color, a * (1f - f0) * 0.55f));
+        }
+    }
+
+    /** Deterministic specks of dust or far-off light, so the tower never reads as flat black. */
+    static void specks(Gfx g, float W, float H, float scroll) {
+        for (int i = 0; i < 54; i++) {
+            float x = hash(i * 7 + 1) * W;
+            float y = (hash(i * 13 + 5) * H + scroll) % H;
+            if (y < 0f) y += H;
+            float r = W * (0.0015f + hash(i * 29 + 3) * 0.0028f);
+            g.circle(x, y, r, alpha(0xFFFFFFFF, 0.07f + hash(i * 37 + 11) * 0.20f));
+        }
+    }
+
+    static float hash(int n) {
+        int h = n * 374761393 + 668265263;
+        h = (h ^ (h >> 13)) * 1274126177;
+        return ((h ^ (h >> 16)) & 0x7FFFFFFF) / (float) 0x7FFFFFFF;
+    }
+
+    /** A vertical gradient that respects a rounded rect: two clipped passes cover all but the corners. */
+    static void glassFill(Gfx g, float l, float t, float r, float b, float rad, int top, int bottom) {
+        g.save();
+        g.clipRound(l, t, r, b, rad);
+        g.vGrad(l, t, r, b, top, bottom);
+        g.restore();
+    }
+
+    /** Frosted glass panel: soft shadow, translucent body, a lit top edge and an accent glow. */
+    static void panel(Gfx g, float l, float t, float r, float b, float rad, int accent, float k) {
+        float h = b - t;
+        g.roundRect(l, t + h * 0.035f, r, b + h * 0.055f, rad, alpha(0xFF02040A, 0.30f * k));
+        g.roundRect(l, t, r, b, rad, alpha(0xFF121C34, 0.88f * k));
+        glassFill(g, l, t, r, b, rad, alpha(0xFFFFFFFF, 0.075f * k), alpha(0xFFFFFFFF, 0.010f * k));
+        g.radial(l + (r - l) * 0.20f, t + h * 0.10f, (r - l) * 0.85f, alpha(accent, 0.10f * k));
+        g.roundRectStroke(l, t, r, b, rad, alpha(GLASS, 0.20f * k), 1.4f);
+        g.line(l + rad * 0.8f, t + 1.2f, r - rad * 0.8f, t + 1.2f, alpha(0xFFFFFFFF, 0.22f * k), 1.6f);
+    }
+
+    /** Glossy glass sphere: dark base, light from the top left, specular dot, rim light. */
+    static void orb(Gfx g, float x, float y, float r, int col) {
+        g.radial(x, y, r * 3.6f, alpha(col, 0.22f));
+        g.circle(x, y, r, dark(col, 0.50f));
+        g.radial(x - r * 0.26f, y - r * 0.28f, r * 1.55f, alpha(mix(col, 0xFFFFFFFF, 0.55f), 0.90f));
+        g.circle(x, y, r, alpha(col, 0.55f));
+        g.radial(x - r * 0.30f, y - r * 0.34f, r * 1.10f, alpha(mix(col, 0xFFFFFFFF, 0.80f), 0.75f));
+        g.arc(x, y, r * 0.94f, 20f, 130f, alpha(0xFFFFFFFF, 0.30f), Math.max(1.5f, r * 0.12f));
+        g.arc(x, y, r * 1.10f, 0f, 360f, alpha(col, 0.40f), Math.max(1.4f, r * 0.08f));
+        g.circle(x - r * 0.32f, y - r * 0.38f, r * 0.22f, alpha(0xFFFFFFFF, 0.88f));
     }
 
     static void dim(Gfx g, float W, float H) {

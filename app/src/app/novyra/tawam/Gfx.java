@@ -11,6 +11,7 @@ interface Gfx {
     void rotate(float deg);
     void scale(float sx, float sy);
     void clip(float l, float t, float r, float b);
+    void clipRound(float l, float t, float r, float b, float rad);
 
     void rect(float l, float t, float r, float b, int color);
     void roundRect(float l, float t, float r, float b, float rad, int color);
