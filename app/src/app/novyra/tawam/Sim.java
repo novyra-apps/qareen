@@ -10,7 +10,10 @@ final class Sim {
     static final float SENS = 1.16f;
     static final float START_U = 0.5f, START_V = 0.055f;
     static final float DIE_TIME = 0.15f, CLEAR_TIME = 0.52f;
-    static final float TOP_PAD_FRAC = 0.085f;
+    /** The play field starts where the HUD band ends, so nothing in the field can ever draw over the
+     *  timer, the level pill or the pause button. The HUD keeps its own, unchanged band. */
+    static final float TOP_PAD_FRAC = 0.1287f;
+    static final float HUD_FRAC = 0.085f;
 
     float halfW, fieldH, r, uMin, uMax, vMin, vMax, topPad;
 

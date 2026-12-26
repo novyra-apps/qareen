@@ -58,8 +58,8 @@ public class Bench {
         // ---- play screen, mid level, with a trail behind the pair ----
         app.ui.screen = Ui.PLAY;
         app.startLevel(11);
-        app.sim.u = 0.32f; app.sim.tu = 0.32f; app.sim.v = 1.15f; app.sim.tv = 1.15f;
-        app.sim.camV = 0.60f;
+        app.sim.u = 0.32f; app.sim.tu = 0.32f; app.sim.v = 1.55f; app.sim.tv = 1.55f;
+        app.sim.camV = 1.00f;
         app.sim.time = 9.4f;
         app.sim.hasKey = true;
         app.sim.shardMask = 1; app.sim.runShards = 1;

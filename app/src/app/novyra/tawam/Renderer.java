@@ -424,7 +424,7 @@ final class Renderer {
 
     private static void hud(Gfx g, App app, float W, float H) {
         Sim s = app.sim;
-        float top = s.topPad;
+        float top = H * Sim.HUD_FRAC;
         g.vGrad(0, 0, W, top * 1.35f, 0xE8FFFFFF, 0x00FFFFFF);
 
         // timer chip

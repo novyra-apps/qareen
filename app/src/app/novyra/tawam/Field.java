@@ -15,6 +15,10 @@ final class Field {
         if (!app.bgCached) staticBack(g, app, W, H);
         motion(g, app, W, H);
 
+        // the field never draws above its own top edge: the HUD band stays clean
+        g.save();
+        g.clip(0f, s.topPad, W, H);
+
         float yTop = s.yOf(Levels.LVH);
         drawDoor(g, app, axis + lv.doorU * s.halfW, lv.doorHalf * s.halfW, a, lv);
         drawDoor(g, app, axis - lv.doorU * s.halfW, lv.doorHalf * s.halfW, b, lv);
@@ -52,6 +56,7 @@ final class Field {
         }
 
         rail(g, app, W, H);
+        g.restore();
     }
 
     /** The tower behind the level: indigo depth, light shafts, dust. Nothing here moves, so the phone
