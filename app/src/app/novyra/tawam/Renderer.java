@@ -15,7 +15,9 @@ final class Renderer {
             Field.draw(g, app, W, H);
             hud(g, app, W, H);
         } else {
-            Design.screen(g, W, H, a);
+            float climb = ui.screen == Ui.HOME ? app.prog.clearedCount() / (float) Levels.ALL.length
+                    : (ui.screen == Ui.MAP ? -1f : 0.5f);
+            Design.screen(g, W, H, a, b, climb);
             if (ui.screen == Ui.HOME) home(g, app, W, H);
             else if (ui.screen == Ui.MAP) map(g, app, W, H);
             else if (ui.screen == Ui.CHAL) challenges(g, app, W, H);
@@ -180,7 +182,7 @@ final class Renderer {
         Design.trophyIcon(g, W * 0.845f, cy, W * 0.024f, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), W * 0.845f, cy + W * 0.042f, Design.tiny(W), Design.TXT2, false);
 
-        Design.mid(g, "توأم ١٫١", axis, H * 0.955f, Design.tiny(W), 0xFF38455F, false);
+        Design.mid(g, "توأم ١٫٢", axis, H * 0.955f, Design.tiny(W), 0xFF38455F, false);
     }
 
     private static void tile(Gfx g, App app, int id, String title, String sub, int icon) {
@@ -207,7 +209,7 @@ final class Renderer {
     // ---------------- map ----------------
 
     private static void map(Gfx g, App app, float W, float H) {
-        int a = app.accentA();
+        int a = app.accentA(), b = app.accentB();
         header(g, app, W, H, "الخريطة", null);
 
         for (int i = 0; i < 5; i++) {
@@ -224,52 +226,59 @@ final class Renderer {
             }
         }
 
-        int w = app.ui.world;
-        Design.mid(g, Levels.WORLD_NAMES[w], W * 0.5f, H * 0.198f, Design.h1(W), Design.TXT, true);
-        Design.mid(g, Levels.WORLD_NOTES[w], W * 0.5f, H * 0.232f, Design.small(W), Design.TXT2, false);
+        int w = app.ui.world, n = Levels.PER_WORLD;
+        Design.mid(g, Levels.WORLD_NAMES[w], W * 0.5f, H * 0.196f, Design.h2(W) * 1.15f, Design.TXT, true);
+        Design.mid(g, Levels.WORLD_NOTES[w], W * 0.5f, H * 0.229f, Design.tiny(W) * 1.05f, Design.TXT2, false);
 
-        // path
-        float rad = W * 0.070f;
-        float prevX = 0f, prevY = 0f;
-        for (int i = 0; i < 10; i++) {
-            float[] r = app.lay.at(Hot.NODE0 + i);
-            if (r == null) continue;
-            float cx = (r[0] + r[2]) * 0.5f, cy = (r[1] + r[3]) * 0.5f;
-            if (i > 0) {
-                int lvl = w * Levels.PER_WORLD + i;
-                boolean open = app.prog.isUnlocked(lvl);
-                g.line(prevX, prevY, cx, cy, open ? Design.alpha(a, 0.45f) : 0xFF1B2740, W * 0.008f);
-            }
-            prevX = cx; prevY = cy;
-        }
-        for (int i = 0; i < 10; i++) {
-            float[] r = app.lay.at(Hot.NODE0 + i);
-            if (r == null) continue;
-            int lvl = w * Levels.PER_WORLD + i;
-            float cx = (r[0] + r[2]) * 0.5f, cy = (r[1] + r[3]) * 0.5f;
-            boolean cleared = app.prog.isCleared(lvl), open = app.prog.isUnlocked(lvl);
-            boolean here = lvl == app.prog.nextLevel();
-            if (cleared) {
-                g.circle(cx, cy, rad, Design.alpha(a, 0.16f));
-                g.arc(cx, cy, rad - W * 0.004f, 0, 360, a, W * 0.008f);
-                Design.mid(g, Design.ar(lvl + 1), cx, cy - W * 0.012f, Design.h2(W), Design.TXT, true);
-                stars(g, cx, cy + rad * 0.98f, W * 0.014f, W * 0.030f, app.prog.starsOf(lvl), 3, Design.GOLD);
-            } else if (open) {
-                g.circle(cx, cy, rad, Design.SURF2);
-                g.arc(cx, cy, rad - W * 0.004f, 0, 360, here ? a : Design.LINE2, W * 0.008f);
-                Design.mid(g, Design.ar(lvl + 1), cx, cy, Design.h2(W), Design.TXT, true);
-                if (here) {
-                    g.radial(cx, cy, rad * 2.4f, Design.alpha(a, 0.20f));
-                    Design.mid(g, "تابع", cx, cy + rad * 1.55f, Design.tiny(W), a, true);
-                }
+        float[] low = Lay.floorBox(W, H, 0), high = Lay.floorBox(W, H, n - 1);
+
+        // the building's inner walls, converging upward
+        g.line(W * 0.03f, low[3] + H * 0.075f, W * 0.21f, high[1] - H * 0.105f, Design.alpha(Design.GLASS, 0.11f), 2.2f);
+        g.line(W * 0.97f, low[3] + H * 0.075f, W * 0.79f, high[1] - H * 0.105f, Design.alpha(Design.GLASS, 0.11f), 2.2f);
+
+        // the world below and the world above, faint
+        Design.farFloor(g, W * 0.07f, low[3] + H * 0.060f, W * 0.93f, 1f);
+        Design.farFloor(g, W * 0.20f, high[1] - H * 0.055f, W * 0.80f, 1f);
+
+        int here = app.prog.nextLevel();
+        for (int i = n - 1; i >= 0; i--) {
+            float[] r = Lay.floorBox(W, H, i);
+            int lvl = w * n + i;
+            boolean cleared = app.prog.isCleared(lvl), open = app.prog.isUnlocked(lvl), cur = lvl == here;
+            float h = r[3] - r[1], cx = (r[0] + r[2]) * 0.5f;
+            if (cur) g.radial(cx, r[1], (r[2] - r[0]) * 0.55f, Design.alpha(a, 0.20f));
+            Design.slab(g, r[0], r[1], r[2], r[3], W * 0.030f);
+            if (!open) g.roundRect(r[0], r[1], r[2], r[3], W * 0.017f, Design.alpha(0xFF04060D, 0.58f));
+            if (cur) g.line(r[0] + W * 0.02f, r[1] + 1.5f, r[2] - W * 0.02f, r[1] + 1.5f, Design.alpha(a, 0.95f), 3f);
+
+            float numX = r[2] - h * 0.82f;
+            Design.mid(g, Design.ar(lvl + 1), numX, (r[1] + r[3]) * 0.5f, Design.body(W) * 0.95f,
+                    open ? Design.TXT : Design.MUTED, true);
+            if (open) {
+                stars(g, numX, r[3] + h * 0.52f, W * 0.0135f, W * 0.032f, app.prog.starsOf(lvl), 3, Design.GOLD);
             } else {
-                g.circle(cx, cy, rad, 0xFF0C1320);
-                Design.lock(g, cx, cy, rad * 0.72f, 0xFF39465F);
+                Design.lock(g, r[0] + h * 0.80f, (r[1] + r[3]) * 0.5f, h * 0.40f, 0xFF4E5C77);
+            }
+
+            if (cur) {
+                float or = h * 0.25f, oy = r[1] - or * 0.62f;
+                Design.orb(g, cx - h * 0.60f, oy, or, a);
+                Design.orb(g, cx + h * 0.60f, oy, or, b);
+                Design.mid(g, "تابع", r[0] + W * 0.075f, r[1] - h * 0.46f, Design.tiny(W) * 1.1f, a, true);
+            } else if (cleared) {
+                Design.check(g, r[0] + h * 0.80f, (r[1] + r[3]) * 0.5f, h * 0.40f, Design.alpha(a, 0.85f), 2.6f);
             }
         }
 
-        Design.mid(g, "نجوم العالم " + Design.ar(app.prog.starsInWorld(w)) + " من " + Design.ar(Levels.PER_WORLD * 3),
-                W * 0.5f, H * 0.930f, Design.small(W), Design.TXT2, false);
+        // the rail: one tick per floor, the dot where the player stands
+        float[] ticks = new float[n];
+        for (int i = 0; i < n; i++) ticks[i] = Lay.floorBox(W, H, i)[1];
+        int idx = here - w * n;
+        float frac = idx <= 0 ? 0f : Math.min(1f, idx / (float) n);
+        Design.climbRail(g, W * 0.958f, high[1] - H * 0.028f, low[3] + H * 0.028f, frac, a, b, ticks);
+
+        Design.mid(g, "نجوم العالم " + Design.ar(app.prog.starsInWorld(w)) + " من " + Design.ar(n * 3),
+                W * 0.5f, H * 0.940f, Design.small(W), Design.TXT2, false);
     }
 
     // ---------------- challenges ----------------
@@ -350,7 +359,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], (ab[3] - ab[1]) * 0.5f, Design.LINE, 1.2f);
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.TXT, false);
         }
-        Design.mid(g, "توأم ١٫١" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.885f, Design.tiny(W), Design.MUTED, false);
+        Design.mid(g, "توأم ١٫٢" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.885f, Design.tiny(W), Design.MUTED, false);
     }
 
     // ---------------- help ----------------

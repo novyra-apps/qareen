@@ -4,7 +4,7 @@ Portrait one-thumb arcade game. Your finger moves the cyan character; the magent
 across the centre line, so dragging right sends one right and the other left. Every level is built
 so a move that saves one can kill the other. Both must reach their own door at the top.
 
-- Package `app.novyra.tawam` · versionName **1.1** · versionCode **11** · minSdk 24 · targetSdk 34 · portrait
+- Package `app.novyra.tawam` · versionName **1.2** · versionCode **13** · minSdk 24 · targetSdk 34 · portrait
 - No ads, no purchases, no network, no analytics. Only permission: `VIBRATE`. Free assets only.
 - Everything is drawn with Canvas (no images, no libraries) at 60 fps on a SurfaceView.
 - Arabic UI, right-to-left.
@@ -13,7 +13,7 @@ so a move that saves one can kill the other. Both must reach their own door at t
 
 لعبة توأم: إصبع واحد يحرّك شخصيتين، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
 
-- الإصدار **١٫١**، versionName `1.1`، versionCode `11`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
+- الإصدار **١٫٢**، versionName `1.2`، versionCode `13`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
 - ٥٠ مرحلة في ٥ عوالم، كل مرحلة ثلاث شاشات، جدران بفتحتين متقابلتين، عقبات متحركة، مفتاح وحاجز ذهبي، ٣ قطع، وأرضية صاعدة تطاردك.
 - ثلاث مهمات لكل مرحلة: القطع الثلاث، الوقت، وبلا موت. المهمات تعطي نجوم، والنجوم تفتح الألوان.
 - الشاشات: الرئيسية، الخريطة، بطاقة المرحلة، اللعب، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، الإعدادات، طريقة اللعب.
@@ -41,6 +41,15 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
 - شريط تقدّم عمودي عاليمين بيبيّن كم طلعت بالمرحلة، وتحته رقم المرحلة من ٥٠.
 - القوائم والبطاقات صارت زجاج مصنفر: حواف مضيئة وتدرّج خفيف.
 
+## ما الجديد في ١٫٢ — اللعبة كلها داخل البرج
+
+الشكل صار هو عالم اللعبة، مو بس خلفية لشاشة اللعب. القواعد والتحكم وترتيب شاشة اللعب ما تغيّرت.
+
+- الخريطة صارت صعود بالبرج: كل مرحلة طابق زجاجي، الطوابق تتضيّق وتتقارب كل ما طلعت، والأرضية اللي إنت واقف عليها فيها الكرتين وعلامة «تابع». تحتك طابق العالم اللي خلص، وفوقك طابق العالم الجاي، فالتقدّم بينقرأ كطلوع.
+- شريط صعود عاليمين بعرض الشاشة كلها، عليه علامة لكل طابق ونقطة بمكانك، من أول الشاشة لآخرها.
+- كل الشاشات (الرئيسية، التحديات، الإعدادات، طريقة اللعب، والبطاقات) صارت جوّا نفس البرج: جدران داخلية بتضيق لفوق، طوابق زجاجية بعيدة بلمعة وانعكاس، ونفس الضوء النازل من فوق.
+- الرئيسية إلها شريط الصعود كمان، بيبيّن كم مرحلة خلّصت من ٥٠.
+
 ## What is in 1.0
 
 - **50 levels in 5 worlds**, three screens tall, camera follows the pair. Every row is a wall with two
@@ -48,8 +57,8 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
   between rows; a key opens the gold barrier; 3 shards per level; a rising floor chases you.
 - **Three missions per level**, shown before you start and marked after: collect all 3 shards, finish
   under the time goal, clear it without dying. Missions give stars (0-3); themes unlock with stars.
-- **Screens**: home (continue card, world progress, daily challenge teaser), world map with a 10-node
-  path per world, level briefing, play HUD with live mission ticks, pause, result card, world-complete
+- **Screens**: home (continue card, world progress, daily challenge teaser), a world map that is a climb of
+  ten glass floors per world, level briefing, play HUD with live mission ticks, pause, result card, world-complete
   and game-complete cards, settings, how-to-play, reset confirmation, "stuck?" card after 4 deaths.
 - **Daily and weekly challenges**: three per day plus one weekly, deterministic per date, reusing
   existing levels with one twist (fast hazards, mirrored controls, faster floor, no floor). They never
@@ -68,6 +77,20 @@ Same game, same rules, same controls and the same screen layout. Only the look c
 - A vertical progress rail on the right shows how far up the level the pair has climbed, with the
   level count (n of 50) beside its top.
 - Menus and cards are frosted glass: lit edges, a soft gradient, a shadow under each panel.
+
+## What is new in 1.2 — the whole game inside the tower
+
+The tower is now the game's world, not just a backdrop for the play screen. The rules, the controls and
+the play HUD are untouched.
+
+- The map is a climb up the building: every level is a glass floor, the floors narrow and tighten as you
+  go up, and the floor you stand on carries the two orbs and a "continue" mark. The world below shows as a
+  faint floor under your feet and the next world as one overhead, so progress reads as height.
+- A climb rail runs the full height of the right edge, ticked once per floor, with the dot at your place.
+- Every screen (home, challenges, settings, how-to-play, and all the cards) now sits inside the same
+  tower: inner walls converging upward, far glass floors with a lit edge and a reflection, the same light
+  from above.
+- The home screen carries the climb rail too, showing how many of the 50 levels are behind you.
 
 ## Architecture
 

@@ -79,12 +79,23 @@ final class Lay {
             float x = m() + i * (cw + W * 0.018f);
             put(Hot.WORLD0 + i, x, H * 0.118f, x + cw, H * 0.168f);
         }
-        float y0 = H * 0.283f, step = H * 0.0625f, rad = W * 0.060f;
-        for (int i = 0; i < 10; i++) {
-            float cx = (i % 2 == 0) ? W * 0.315f : W * 0.685f;
-            float cy = y0 + i * step;
-            put(Hot.NODE0 + i, cx - rad, cy - rad, cx + rad, cy + rad);
+        for (int i = 0; i < Levels.PER_WORLD; i++) {
+            float[] f = floorBox(W, H, i);
+            put(Hot.NODE0 + i, f[0], f[1] - (f[3] - f[1]) * 0.45f, f[2], f[3] + (f[3] - f[1]) * 0.45f);
         }
+    }
+
+    /** One floor of the tower on the map screen: i = 0 is the lowest floor (the first level of the
+     *  world), the floors get closer together and narrower toward the top so the climb reads as height. */
+    static float[] floorBox(float W, float H, int i) {
+        int n = Levels.PER_WORLD;
+        float top = H * 0.282f, bot = H * 0.880f;
+        float s0 = (bot - top) / (n - 0.09f * (n - 1));
+        float y = bot;
+        for (int k = 0; k < i; k++) y -= s0 * (1f - 0.18f * k / (n - 1));
+        float h = W * 0.060f;
+        float half = W * (0.405f - 0.075f * i / (float) (n - 1));
+        return new float[]{W * 0.5f - half, y - h, W * 0.5f + half, y};
     }
 
     private void challenges() {

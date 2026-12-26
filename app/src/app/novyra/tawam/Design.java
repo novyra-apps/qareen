@@ -119,13 +119,115 @@ final class Design {
         if (stroke != 0) g.roundRectStroke(l, t, r, b, rad, stroke, Math.max(1.5f, (r - l) * 0.005f));
     }
 
-    static void screen(Gfx g, float W, float H, int accent) {
+    static void screen(Gfx g, float W, float H, int accent) { screen(g, W, H, accent, accent, 0.5f); }
+
+    static void screen(Gfx g, float W, float H, int accent, int accent2, float climb) {
         g.vGrad(0, 0, W, H, BG1, BG0);
         g.radial(W * 0.54f, -H * 0.03f, W * 1.30f, alpha(0xFF7B63FF, 0.22f));
         g.radial(W * 0.04f, H * 0.44f, W * 0.95f, alpha(accent, 0.10f));
         g.radial(W * 0.96f, H * 0.90f, W * 0.80f, alpha(0xFFFFFFFF, 0.045f));
         shafts(g, W, H, accent);
+        tower(g, W, H, accent, accent2, climb);
         specks(g, W, H, 0f);
+    }
+
+    /** The building every screen sits inside: inner walls converging upward, far glass floors stacking
+     *  away from the player, and the climb rail on the right. Pass a negative climb to leave the rail out. */
+    static void tower(Gfx g, float W, float H, int accent, int accent2, float climb) {
+        g.line(W * 0.01f, H * 1.02f, W * 0.115f, -H * 0.03f, alpha(GLASS, 0.075f), 2.2f);
+        g.line(W * 0.99f, H * 1.02f, W * 0.885f, -H * 0.03f, alpha(GLASS, 0.075f), 2.2f);
+        int n = 7;
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) (n - 1);
+            float y = H * (1.00f - 0.95f * t);
+            float half = W * (0.50f - 0.17f * t);
+            farFloor(g, W * 0.5f - half, y, W * 0.5f + half, 0.45f + 0.55f * (1f - t));
+        }
+        if (climb >= 0f) climbRail(g, W * 0.966f, H * 0.115f, H * 0.895f, climb, accent, accent2, null);
+    }
+
+    /** A far floor seen edge-on: a lit line, a soft glow and a faint reflection below it. */
+    static void farFloor(Gfx g, float l, float y, float r, float k) {
+        float w = r - l;
+        if (w < 4f) return;
+        g.radial((l + r) * 0.5f, y, w * 0.62f, alpha(0xFFFFFFFF, 0.055f * k));
+        g.rect(l, y, r, y + Math.max(2f, w * 0.010f), alpha(0xFFBFD8FF, 0.05f * k));
+        g.line(l, y, r, y, alpha(GLASS, 0.20f * k), 1.6f);
+        for (int i = 1; i <= 3; i++) {
+            float yy = y + w * 0.018f * i;
+            g.line(l + w * 0.05f * i, yy, r - w * 0.05f * i, yy, alpha(GLASS, 0.05f * k / i), 1.2f);
+        }
+    }
+
+    /** The climb rail: how far up the tower the player is, with a tick for every floor passed. */
+    static void climbRail(Gfx g, float x, float top, float bot, float frac, int ca, int cb, float[] ticks) {
+        float w = Math.max(2.0f, (bot - top) * 0.0085f);
+        float f = Math.max(0f, Math.min(1f, frac));
+        float fy = bot - (bot - top) * f;
+        g.roundRect(x - w, top, x + w, bot, w, alpha(0xFFFFFFFF, 0.09f));
+        g.line(x, top + w, x, bot - w, alpha(0xFFFFFFFF, 0.10f), 1.2f);
+        g.save();
+        g.clip(x - w, fy, x + w, bot);
+        g.vGrad(x - w, fy, x + w, bot, ca, cb);
+        g.restore();
+        if (ticks != null) {
+            for (int i = 0; i < ticks.length; i++) {
+                float ty = ticks[i];
+                if (ty < top || ty > bot) continue;
+                boolean passed = ty >= fy - 1f;
+                g.line(x - w * 2.6f, ty, x - w * 1.1f, ty, alpha(passed ? ca : 0xFFFFFFFF, passed ? 0.85f : 0.22f), 1.5f);
+            }
+        } else {
+            for (int i = 1; i < 5; i++) {
+                float ty = bot - (bot - top) * i / 5f;
+                g.line(x - w * 2.4f, ty, x - w * 1.1f, ty, alpha(0xFFFFFFFF, 0.22f), 1.4f);
+            }
+        }
+        g.roundRect(x - w, fy - w * 0.7f, x + w, fy + w * 0.7f, w * 0.7f, alpha(ca, 0.95f));
+        g.radial(x, fy, w * 5f, alpha(0xFFFFFFFF, 0.22f));
+        g.circle(x, fy, w * 1.25f, 0xF2FFFFFF);
+    }
+
+    /** A glass floor slab: a lit top surface, a ribbed glass front and a short reflection. */
+    static void slab(Gfx g, float l, float t, float r, float b, float rad) {
+        float h = b - t, w = r - l;
+        if (h < 1f || w < 1f) return;
+        float rr = Math.min(rad * 0.55f, h * 0.18f);
+        float cx = (l + r) * 0.5f;
+
+        // the floor below catches the slab, faintly
+        g.radial(cx, b + h * 0.34f, w * 0.62f, alpha(0xFFBFD8FF, 0.10f));
+        g.line(l + w * 0.14f, b + 1.5f, r - w * 0.14f, b + 1.5f, alpha(0xFFDCEBFF, 0.18f), 1.6f);
+
+        // glass body, light at the top and settling darker toward the floor
+        g.roundRect(l, t, r, b, rr, alpha(0xFF22355A, 0.95f));
+        glassFill(g, l, t, r, b, rr, alpha(0xFF5478AE, 0.55f), alpha(0xFF12203A, 0.28f));
+
+        // lit top surface
+        float topH = t + h * 0.34f;
+        g.roundRect(l, t, r, topH, rr, 0xFF3C5988);
+        glassFill(g, l, t, r, topH, rr, alpha(0xFFFFFFFF, 0.22f), alpha(0xFFFFFFFF, 0.05f));
+        g.line(l + rr * 0.7f, t + 1.4f, r - rr * 0.7f, t + 1.4f, alpha(0xFFF6FAFF, 0.92f), Math.max(1.9f, h * 0.052f));
+        g.line(l + rr * 0.7f, topH, r - rr * 0.7f, topH, alpha(0xFFFFFFFF, 0.10f), 1.3f);
+
+        // ribs down the glass front
+        int ribs = Math.max(2, Math.round(w / (h * 1.35f)));
+        for (int k = 1; k < ribs; k++) {
+            float x = l + w * k / (float) ribs;
+            g.line(x, topH + h * 0.10f, x, b - h * 0.16f, alpha(0xFFFFFFFF, 0.065f), 1.4f);
+        }
+
+        // little sprouts on the top surface, as in the concept
+        int sp = Math.max(2, Math.round(w / (h * 1.5f)));
+        float tick = Math.max(1.3f, h * 0.032f);
+        for (int k = 0; k < sp; k++) {
+            float x = l + w * (k + 0.5f) / sp;
+            g.line(x, t + h * 0.10f, x, t + h * 0.26f, alpha(0xFF06101F, 0.30f), tick);
+        }
+
+        g.line(l + rr, b - 1.2f, r - rr, b - 1.2f, alpha(0xFF06101F, 0.35f), Math.max(1.4f, h * 0.04f));
+        g.line(l + rr, b - h * 0.10f, r - rr, b - h * 0.10f, alpha(0xFFBFD8FF, 0.16f), 1.3f);
+        g.roundRectStroke(l, t, r, b, rr, alpha(GLASS, 0.38f), 1.5f);
     }
 
     /** Light shafts from above, the tower's signature. Soft, so text stays readable on top. */

@@ -133,48 +133,6 @@ final class Field {
         }
     }
 
-    /** One glass floor slab: a lit top surface, a ribbed glass front and a short reflection. */
-    private static void slab(Gfx g, float l, float t, float r, float b, float rad) {
-        float h = b - t, w = r - l;
-        if (h < 1f || w < 1f) return;
-        float rr = Math.min(rad * 0.55f, h * 0.18f);
-        float cx = (l + r) * 0.5f;
-
-        // the floor below catches the slab, faintly
-        g.radial(cx, b + h * 0.34f, w * 0.62f, Design.alpha(0xFFBFD8FF, 0.10f));
-        g.line(l + w * 0.14f, b + 1.5f, r - w * 0.14f, b + 1.5f, Design.alpha(0xFFDCEBFF, 0.18f), 1.6f);
-
-        // glass body, light at the top and settling darker toward the floor
-        g.roundRect(l, t, r, b, rr, Design.alpha(0xFF22355A, 0.95f));
-        Design.glassFill(g, l, t, r, b, rr, Design.alpha(0xFF5478AE, 0.55f), Design.alpha(0xFF12203A, 0.28f));
-
-        // lit top surface
-        float topH = t + h * 0.34f;
-        g.roundRect(l, t, r, topH, rr, 0xFF3C5988);
-        Design.glassFill(g, l, t, r, topH, rr, Design.alpha(0xFFFFFFFF, 0.22f), Design.alpha(0xFFFFFFFF, 0.05f));
-        g.line(l + rr * 0.7f, t + 1.4f, r - rr * 0.7f, t + 1.4f, Design.alpha(0xFFF6FAFF, 0.92f), Math.max(1.9f, h * 0.052f));
-        g.line(l + rr * 0.7f, topH, r - rr * 0.7f, topH, Design.alpha(0xFFFFFFFF, 0.10f), 1.3f);
-
-        // ribs down the glass front
-        int ribs = Math.max(2, Math.round(w / (h * 1.35f)));
-        for (int k = 1; k < ribs; k++) {
-            float x = l + w * k / (float) ribs;
-            g.line(x, topH + h * 0.10f, x, b - h * 0.16f, Design.alpha(0xFFFFFFFF, 0.065f), 1.4f);
-        }
-
-        // little sprouts on the top surface, as in the concept
-        int sp = Math.max(2, Math.round(w / (h * 1.5f)));
-        float tick = Math.max(1.3f, h * 0.032f);
-        for (int k = 0; k < sp; k++) {
-            float x = l + w * (k + 0.5f) / sp;
-            g.line(x, t + h * 0.10f, x, t + h * 0.26f, Design.alpha(0xFF06101F, 0.30f), tick);
-        }
-
-        g.line(l + rr, b - 1.2f, r - rr, b - 1.2f, Design.alpha(0xFF06101F, 0.35f), Math.max(1.4f, h * 0.04f));
-        g.line(l + rr, b - h * 0.10f, r - rr, b - h * 0.10f, Design.alpha(0xFFBFD8FF, 0.16f), 1.3f);
-        g.roundRectStroke(l, t, r, b, rr, Design.alpha(Design.GLASS, 0.38f), 1.5f);
-    }
-
     /** A moving or blinking hazard: a red energy bar with a hot core. */
     private static void energyBar(Gfx g, float l, float t, float r, float b, float rad, float k) {
         float h = b - t;
@@ -248,7 +206,7 @@ final class Field {
             } else if (o.kind == 1 || o.kind == 2) {
                 energyBar(g, cxp - hw, cyp - hh, cxp + hw, cyp + hh, rad, 1f);
             } else {
-                slab(g, cxp - hw, cyp - hh, cxp + hw, cyp + hh, rad);
+                Design.slab(g, cxp - hw, cyp - hh, cxp + hw, cyp + hh, rad);
             }
         }
     }
