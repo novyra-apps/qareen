@@ -4,7 +4,7 @@ Portrait one-thumb arcade game. Your finger moves the cyan character; the magent
 across the centre line, so dragging right sends one right and the other left. Every level is built
 so a move that saves one can kill the other. Both must reach their own door at the top.
 
-- Package `app.novyra.tawam` · versionName **1.2** · versionCode **13** · minSdk 24 · targetSdk 34 · portrait
+- Package `app.novyra.tawam` · versionName **1.3** · versionCode **14** · minSdk 24 · targetSdk 34 · portrait
 - No ads, no purchases, no network, no analytics. Only permission: `VIBRATE`. Free assets only.
 - Everything is drawn with Canvas (no images, no libraries) at 60 fps on a SurfaceView.
 - Arabic UI, right-to-left.
@@ -13,7 +13,7 @@ so a move that saves one can kill the other. Both must reach their own door at t
 
 لعبة توأم: إصبع واحد يحرّك شخصيتين، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
 
-- الإصدار **١٫٢**، versionName `1.2`، versionCode `13`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
+- الإصدار **١٫٣**، versionName `1.3`، versionCode `14`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
 - ٥٠ مرحلة في ٥ عوالم، كل مرحلة ثلاث شاشات، جدران بفتحتين متقابلتين، عقبات متحركة، مفتاح وحاجز ذهبي، ٣ قطع، وأرضية صاعدة تطاردك.
 - ثلاث مهمات لكل مرحلة: القطع الثلاث، الوقت، وبلا موت. المهمات تعطي نجوم، والنجوم تفتح الألوان.
 - الشاشات: الرئيسية، الخريطة، بطاقة المرحلة، اللعب، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، الإعدادات، طريقة اللعب.
@@ -49,6 +49,16 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
 - شريط صعود عاليمين بعرض الشاشة كلها، عليه علامة لكل طابق ونقطة بمكانك، من أول الشاشة لآخرها.
 - كل الشاشات (الرئيسية، التحديات، الإعدادات، طريقة اللعب، والبطاقات) صارت جوّا نفس البرج: جدران داخلية بتضيق لفوق، طوابق زجاجية بعيدة بلمعة وانعكاس، ونفس الضوء النازل من فوق.
 - الرئيسية إلها شريط الصعود كمان، بيبيّن كم مرحلة خلّصت من ٥٠.
+
+## ما الجديد في ١٫٣ — نهار زجاجي وإطار أخف
+
+الشكل صار نهار بدل ليل: خلفية فاتحة دافئة من فوق ورمادية زرقا من تحت، ضوء شمس ناعم، زجاج فاتح، وألوان البيئة أقل تشبّعاً. الشخصيتان ضلّوا بنفس السماوي والوردي وبقوا أوضح شي بالشاشة، والأزرار اللي بتنضغط إلها تباين قوي.
+
+- كل الشاشات صارت جوّا نفس البرج النهاري: جدران بتضيق لفوق، طوابق زجاج فاتح بلمعة وانعكاس، وشريط صعود.
+- الخريطة نفسها: طوابق زجاج فاتح بتضيق لفوق، والطابق اللي إنت عليه مضيء بخط ملوّن والكرتين واقفين عليه.
+- الأداء: الخلفية الثابتة (التدرّجات، ضوء الشمس، الطوابق البعيدة، الغبار، شريط الصعود) صارت ترسم مرة وحدة بالذاكرة وتنعرض كل إطار كصورة، بدل ما تنحسب كل إطار. الظلال والتدرّجات التقيلة انشالت من الرسم لكل إطار، والتدرّج الواحد للطابق صار ألوان مسطحة.
+- عدد التدرّجات بالرسمة الوحدة نزل من ١١١ لـ ١٩ بشاشة اللعب، والرسم كله صار بلا حجز ذاكرة داخل الحلقة.
+- اللعبة صارت تحدّ الإطار بـ ٦٠ بالثانية بدل ما ترسم أسرع من الشاشة.
 
 ## What is in 1.0
 
@@ -91,6 +101,22 @@ the play HUD are untouched.
   tower: inner walls converging upward, far glass floors with a lit edge and a reflection, the same light
   from above.
 - The home screen carries the climb rail too, showing how many of the 50 levels are behind you.
+
+## What is new in 1.3 — daylight glass, lighter frame
+
+Day instead of night: a warm light background at the top of the tower and a cool grey-blue at the bottom, soft
+sunlight, light glass, and a calmer environment. The two characters keep their cyan and rose and stay the most
+saturated thing on screen; anything tappable keeps a strong contrast.
+
+- Every screen sits in the same daylight tower: inner walls converging upward, light glass floors with a lit
+  edge and a reflection, and the climb rail.
+- The map is the same tower: light glass floors narrowing upward, the floor you stand on lit with a coloured
+  edge and the pair standing on it.
+- Performance: the static layer of a frame (the gradients, the sunlight, the far floors, the dust, the rail)
+  is now rendered once into a bitmap and blitted every frame instead of being recomputed. The heavy shadow
+  and gradient work is gone from the per-frame path, and a floor slab is drawn in flat tones.
+- Gradient fills per frame on the play screen went from 111 to 19, the whole frame is allocation-free, and
+  the render thread is capped at one frame per vsync instead of drawing faster than the display.
 
 ## Architecture
 

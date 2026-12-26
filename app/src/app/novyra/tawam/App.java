@@ -19,6 +19,9 @@ final class App {
     Store store;
     int sfx = SFX_NONE, vib = VIB_NONE;
 
+    /** True while the host draws a cached background layer underneath the frame. */
+    boolean bgCached = false;
+
     boolean challengeMode = false;
     Challenge.C ch;
     Challenge.C[] dailyCache;

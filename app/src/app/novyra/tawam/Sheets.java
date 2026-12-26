@@ -19,11 +19,11 @@ final class Sheets {
             g.circle(icx, y, W * 0.030f, Design.alpha(Design.GREEN, 0.18f));
             Design.check(g, icx, y, W * 0.034f, Design.GREEN, W * 0.007f);
         } else {
-            g.circle(icx, y, W * 0.030f, 0x14FFFFFF);
-            g.arc(icx, y, W * 0.030f, 0, 360, 0xFF33415C, 1.5f);
-            if (kind == Missions.SHARDS) Design.diamond(g, icx, y, W * 0.014f, 0xFF6B7C99);
-            else if (kind == Missions.TIME) Design.clockIcon(g, icx, y, W * 0.030f, 0xFF6B7C99, 2f);
-            else Design.star(g, icx, y, W * 0.014f, 0xFF6B7C99);
+            g.circle(icx, y, W * 0.030f, Design.alpha(Design.TXT, 0.07f));
+            g.arc(icx, y, W * 0.030f, 0, 360, 0xFFB6C0C9, 1.5f);
+            if (kind == Missions.SHARDS) Design.diamond(g, icx, y, W * 0.014f, Design.MUTED);
+            else if (kind == Missions.TIME) Design.clockIcon(g, icx, y, W * 0.030f, Design.MUTED, 2f);
+            else Design.star(g, icx, y, W * 0.014f, Design.MUTED);
         }
         Design.right(g, Missions.title(kind), x - W * 0.062f, y - W * 0.012f, size, done ? Design.TXT : Design.TXT2, true);
         Design.right(g, Missions.detail(kind, lvl), x - W * 0.062f, y + W * 0.030f, Design.small(W) * 0.92f, Design.MUTED, false);
@@ -44,7 +44,7 @@ final class Sheets {
         float[] cl = app.lay.at(Hot.CLOSE);
         if (cl != null) {
             float cx = (cl[0] + cl[2]) * 0.5f, cy = (cl[1] + cl[3]) * 0.5f, r = (cl[2] - cl[0]) * 0.5f;
-            g.circle(cx, cy, r * 0.82f, 0x14FFFFFF);
+            g.circle(cx, cy, r * 0.82f, Design.alpha(Design.TXT, 0.07f));
             Design.cross(g, cx, cy, r * 0.9f, Design.TXT2, 2f);
         }
 
@@ -106,8 +106,8 @@ final class Sheets {
                     g.radial(sx, sy, rad * 3f, Design.alpha(Design.GOLD, 0.22f));
                     Design.star(g, sx, sy, rad * scale, Design.GOLD);
                 } else {
-                    Design.star(g, sx, sy, rad, 0xFF1B2740);
-                    g.polyStroke(Renderer.starPts(sx, sy, rad), 0xFF35435F, 1.5f);
+                    Design.star(g, sx, sy, rad, 0xFFDDE4EA);
+                    g.polyStroke(Renderer.starPts(sx, sy, rad), 0xFFB6C0C9, 1.5f);
                 }
             }
             Design.mid(g, Design.ar(earned) + " من " + Design.ar(3) + " مهمات", cx, H * 0.415f, Design.small(W), Design.TXT2, false);

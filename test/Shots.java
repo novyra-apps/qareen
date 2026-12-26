@@ -49,6 +49,7 @@ public class Shots {
         // play: level 12 part way up
         app.startLevel(11);
         app.sim.u = 0.32f; app.sim.tu = 0.32f; app.sim.v = 1.15f; app.sim.tv = 1.15f;
+        app.sim.camV = 0.60f;          // as the camera would sit with the pair at this height
         app.sim.time = 9.4f;
         app.sim.hasKey = true;
         app.sim.shardMask = 1; app.sim.runShards = 1;

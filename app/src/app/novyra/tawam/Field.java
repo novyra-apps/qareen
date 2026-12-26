@@ -12,8 +12,8 @@ final class Field {
         int a = app.accentA(), b = app.accentB();
         float axis = W * 0.5f;
 
-        backdrop(g, app, W, H);
-        seam(g, app, W, H);
+        if (!app.bgCached) staticBack(g, app, W, H);
+        motion(g, app, W, H);
 
         float yTop = s.yOf(Levels.LVH);
         drawDoor(g, app, axis + lv.doorU * s.halfW, lv.doorHalf * s.halfW, a, lv);
@@ -32,9 +32,9 @@ final class Field {
             int k = (app.fx.ti - 1 - i + Fx.TRAIL * 2) % Fx.TRAIL;
             float al = (1f - i / (float) app.fx.tn) * 0.20f;
             float uu = app.fx.tu[k], vv = app.fx.tv[k];
-            float rr = s.r * (0.60f - i * 0.030f);
-            g.radial(axis + uu * s.halfW, s.yOf(vv), rr * 1.5f, Design.alpha(a, al));
-            g.radial(axis - uu * s.halfW, s.yOf(vv), rr * 1.5f, Design.alpha(b, al));
+            float rr = s.r * (0.52f - i * 0.030f);
+            g.circle(axis + uu * s.halfW, s.yOf(vv), rr, Design.alpha(a, al * 1.6f));
+            g.circle(axis - uu * s.halfW, s.yOf(vv), rr, Design.alpha(b, al * 1.6f));
         }
 
         float cxA = axis + s.u * s.halfW, cxB = axis - s.u * s.halfW, cy = s.yOf(s.v);
@@ -54,31 +54,34 @@ final class Field {
         rail(g, app, W, H);
     }
 
-    /** The tower behind the level: indigo depth, light shafts, far glass floors drifting with the climb. */
-    private static void backdrop(Gfx g, App app, float W, float H) {
-        Sim s = app.sim;
-        g.vGrad(0, 0, W, H, 0xFF1A2350, 0xFF05070F);
-        g.radial(W * 0.52f, -H * 0.02f, W * 1.30f, Design.alpha(0xFF7B63FF, 0.24f));
-        g.radial(W * 0.05f, H * 0.34f, W * 0.95f, Design.alpha(app.accentA(), 0.10f));
-        g.radial(W * 0.96f, H * 0.82f, W * 0.85f, Design.alpha(app.accentB(), 0.09f));
+    /** The tower behind the level: indigo depth, light shafts, dust. Nothing here moves, so the phone
+     *  renders it once into a cached layer and blits it every frame. */
+    static void staticBack(Gfx g, App app, float W, float H) {
+        g.vGrad(0, 0, W, H, Design.BG1, Design.BG0);
+        g.radial(W * 0.52f, -H * 0.05f, W * 1.25f, Design.alpha(0xFFFFE9B8, 0.50f));
+        g.radial(W * 0.05f, H * 0.34f, W * 0.95f, Design.alpha(app.accentA(), 0.07f));
+        g.radial(W * 0.96f, H * 0.84f, W * 0.85f, Design.alpha(0xFF8FA6B8, 0.14f));
         Design.shafts(g, W, H, app.accentA());
+        Design.specks(g, W, H, 0f);
+        seam(g, app, W, H);
+    }
 
+    /** The far floors drifting past as the pair climbs: two cheap strokes each, no gradients. */
+    static void motion(Gfx g, App app, float W, float H) {
+        Sim s = app.sim;
         float step = H * 0.150f;
         float off = (s.camV * s.fieldH * 0.28f) % step;
         for (float y = H + step - off; y > -step; y -= step) {
-            g.radial(W * 0.5f, y, W * 0.62f, Design.alpha(0xFFFFFFFF, 0.030f));
-            g.rect(0, y, W, y + H * 0.009f, Design.alpha(0xFFFFFFFF, 0.020f));
-            g.line(0, y, W, y, Design.alpha(Design.GLASS, 0.10f), 1.4f);
+            g.rect(0, y, W, y + H * 0.005f, Design.alpha(0xFFFFFFFF, 0.30f));
+            g.line(0, y, W, y, Design.alpha(Design.GLASS, 0.16f), 1.4f);
         }
-
-        Design.specks(g, W, H, s.camV * H * 0.22f);
     }
 
     /** The mirror line, as a lit seam in glass. */
     private static void seam(Gfx g, App app, float W, float H) {
         Sim s = app.sim;
         float axis = W * 0.5f;
-        g.vGrad(axis - W * 0.010f, s.topPad, axis + W * 0.010f, H, 0x22FFFFFF, 0x00FFFFFF);
+        g.vGrad(axis - W * 0.010f, s.topPad, axis + W * 0.010f, H, Design.alpha(Design.TXT, 0.13f), 0x00FFFFFF);
         g.line(axis, s.topPad, axis, H, Design.alpha(0xFFFFFFFF, 0.22f), 1.6f);
         g.line(axis - 1.6f, s.topPad, axis - 1.6f, H, Design.alpha(app.accentA(), 0.14f), 1.2f);
         g.line(axis + 1.6f, s.topPad, axis + 1.6f, H, Design.alpha(app.accentB(), 0.14f), 1.2f);
@@ -97,7 +100,7 @@ final class Field {
         float arch = halfPx;
         float glow = near ? 1f : 0.55f;
 
-        g.radial(x, y0 + arch * 0.5f, halfPx * 3.2f, Design.alpha(col, 0.20f * glow));
+        g.radial(x, y0 + arch * 0.8f, halfPx * 2.6f, Design.alpha(col, 0.26f * glow));
 
         // body: arch on top, straight sides down to the floor of the level
         g.roundRect(x - halfPx, y0, x + halfPx, y0 + arch * 2f, arch, Design.alpha(col, 0.16f * glow));
@@ -111,9 +114,8 @@ final class Field {
         g.line(x + halfPx, y0 + arch, x + halfPx, y0 + h, Design.alpha(col, 0.90f * glow), w);
         g.line(x - halfPx, y0 + h, x + halfPx, y0 + h, Design.alpha(col, near ? 1f : 0.7f), w * 1.1f);
 
-        // inner light and a dot at the centre of the arch
-        g.radial(x, y0 + arch * 0.9f, halfPx * 1.1f, Design.alpha(col, 0.28f * glow));
-        g.circle(x, y0 + arch * 0.95f, Math.max(1.6f, halfPx * 0.13f), Design.alpha(0xFFFFFFFF, 0.85f));
+        // a bright dot at the centre of the arch
+        g.circle(x, y0 + arch * 0.95f, Math.max(1.8f, halfPx * 0.15f), Design.alpha(0xFFFFFFFF, 0.90f));
     }
 
     /** The rising floor: a wall of red energy with a hot top edge. */
@@ -139,8 +141,8 @@ final class Field {
         if (h < 1f) return;
         float rr = Math.min(rad, h * 0.45f);
         g.radial((l + r) * 0.5f, (t + b) * 0.5f, Math.max(r - l, h) * 0.95f, Design.alpha(Design.RED, 0.22f * k));
-        g.roundRect(l, t, r, b, rr, Design.alpha(Design.RED, 0.42f * k));
-        Design.glassFill(g, l, t, r, b, rr, Design.alpha(0xFFFFB9C0, 0.34f * k), Design.alpha(0xFFB01C2C, 0.30f * k));
+        g.roundRect(l, t, r, b, rr, Design.alpha(Design.RED, 0.92f * k));
+        Design.glassFill(g, l, t, r, b, rr, Design.alpha(0xFFFFC9CF, 0.55f * k), Design.alpha(0xFFA81C28, 0.45f * k));
         g.line(l + rr, (t + b) * 0.5f, r - rr, (t + b) * 0.5f, Design.alpha(0xFFFFE9EA, 0.80f * k), Math.max(1.8f, h * 0.11f));
         g.line(l + rr, t + 1.2f, r - rr, t + 1.2f, Design.alpha(0xFFFFD5DA, 0.45f * k), 1.4f);
         g.roundRectStroke(l, t, r, b, rr, Design.alpha(0xFFFF8A95, 0.70f * k), 1.5f);
@@ -232,12 +234,11 @@ final class Field {
             for (int side = 1; side >= -1; side -= 2) {
                 float x = axis + side * lv.shU[i] * s.halfW, y = s.yOf(lv.shV[i]);
                 if (y < s.topPad - H * 0.08f || y > H + H * 0.08f) continue;
-                float pulse = 1f + 0.12f * (float) Math.sin(s.time * 6.0 + i);
-                g.radial(x, y, r * 3.6f * pulse, Design.alpha(0xFFCFEBFF, 0.22f));
-                Design.diamond(g, x, y, r * 0.80f, Design.alpha(0xFF9FD8FF, 0.55f));
-                Design.diamond(g, x, y, r * 0.52f, 0xFFEAF6FF);
+                Design.diamond(g, x, y, r * 0.95f, Design.alpha(0xFFDCEBF5, 0.22f));
+                Design.diamond(g, x, y, r * 0.80f, Design.alpha(0xFF5FA8C8, 0.55f));
+                Design.diamond(g, x, y, r * 0.52f, 0xFFFFFFFF);
                 g.polyStroke(new float[]{x, y - r * 0.80f, x + r * 0.58f, y, x, y + r * 0.80f, x - r * 0.58f, y,
-                        x, y - r * 0.80f}, 0xFF7FD8FF, 2.5f);
+                        x, y - r * 0.80f}, 0xFF3F8FB0, 2.5f);
             }
         }
     }
@@ -253,8 +254,8 @@ final class Field {
         float frac = Math.max(0f, Math.min(1f, s.v / Levels.LVH));
         float fy = bot - (bot - top) * frac;
 
-        g.roundRect(x - w, top, x + w, bot, w, Design.alpha(0xFFFFFFFF, 0.10f));
-        g.line(x, top + w, x, bot - w, Design.alpha(0xFFFFFFFF, 0.10f), 1.2f);
+        g.roundRect(x - w, top, x + w, bot, w, Design.alpha(Design.GLASS, 0.25f));
+        g.line(x, top + w, x, bot - w, Design.alpha(0xFFFFFFFF, 0.60f), 1.2f);
 
         g.save();
         g.clip(x - w, fy, x + w, bot);
@@ -264,11 +265,11 @@ final class Field {
 
         for (int i = 1; i < 5; i++) {
             float ty = bot - (bot - top) * i / 5f;
-            g.line(x - w * 2.4f, ty, x - w * 1.1f, ty, Design.alpha(0xFFFFFFFF, 0.22f), 1.4f);
+            g.line(x - w * 2.4f, ty, x - w * 1.1f, ty, Design.alpha(Design.GLASS, 0.40f), 1.4f);
         }
 
-        g.radial(x, fy, w * 5f, Design.alpha(0xFFFFFFFF, 0.22f));
-        g.circle(x, fy, w * 1.25f, 0xF2FFFFFF);
+        g.radial(x, fy, w * 5f, Design.alpha(0xFFFFFFFF, 0.55f));
+        g.circle(x, fy, w * 1.25f, 0xFFFFFFFF);
 
         Design.ratio(g, Design.ar(s.level + 1), Design.ar(Levels.ALL.length), x - w * 5.4f, top + H * 0.008f,
                 Design.tiny(W) * 0.92f, Design.alpha(Design.TXT2, 0.80f), false);

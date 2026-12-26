@@ -3,29 +3,34 @@ package app.novyra.tawam;
 /** One visual system for the whole game: palette, type scale, cards, pills, icons. */
 final class Design {
 
-    static final int BG0 = 0xFF04060D, BG1 = 0xFF121A3C;
-    static final int SURF = 0xFF141E38, SURF2 = 0xFF1A2646, SURF3 = 0xFF223055;
-    static final int LINE = 0xFF2A3A5C, LINE2 = 0xFF3D527E;
-    static final int TXT = 0xFFF4F8FF, TXT2 = 0xFFA6B6D4, MUTED = 0xFF6A7A99, DIS = 0xFF2A3550;
-    static final int CY = 0xFF35E0D0, MG = 0xFFFF3D8B, GOLD = 0xFFFFC64A, RED = 0xFFFF4A5E, GREEN = 0xFF4ADE80;
-    /** Light for glass edges, reflections and the tower's shafts. */
-    static final int GLASS = 0xFFC9DEFF;
+    /** Daylight glass: a warm sky at the top of the tower and cool shade at the bottom. */
+    static final int BG0 = 0xFFC9D8E6, BG1 = 0xFFFDF9F1;
+    static final int SURF = 0xFFF8F6F0, SURF2 = 0xFFEFECE4, SURF3 = 0xFFE4E0D6;
+    static final int LINE = 0xFFDCD8CE, LINE2 = 0xFFBFBAAE;
+    static final int TXT = 0xFF243039, TXT2 = 0xFF5C6873, MUTED = 0xFF8D98A2, DIS = 0xFFC8CED4;
+    static final int CY = 0xFF0E9B90, MG = 0xFFDD4E7C, GOLD = 0xFFE0A020, RED = 0xFFD4503F, GREEN = 0xFF2E9C5C;
+    /** Cool glass edges, ribs and reflections: reads as glass on a light background. */
+    static final int GLASS = 0xFF7E93A6;
 
     /** Theme accent pairs: {cyan, magenta} first, then six unlocked alternates. */
     static final int[][] TH = {
-        {0xFF35E0D0, 0xFFFF3D8B},
-        {0xFFFFA23C, 0xFFB06BFF},
-        {0xFF63E67A, 0xFF2FBEE8},
-        {0xFF8FD8FF, 0xFFE8F4FF},
-        {0xFFFF7A45, 0xFFFFD84A},
-        {0xFFFFD166, 0xFFFFF3D6},
-        {0xFFB98CFF, 0xFFFF7AD9}
+        {0xFF0E9B90, 0xFFDD4E7C},
+        {0xFFE07A32, 0xFF7B5BD6},
+        {0xFF2E9C5C, 0xFF1E8FB0},
+        {0xFF3B7CB0, 0xFF6E7A88},
+        {0xFFD9552C, 0xFFB98A1E},
+        {0xFFB07A16, 0xFF8A6A32},
+        {0xFF7455B8, 0xFFB84584}
     };
     static final String[] TH_NAME = {"نيون", "غروب", "غابة", "جليد", "جمر", "ذهب", "بنفسج"};
     /** Stars needed to unlock each theme. Theme 0 is always open. */
     static final int[] TH_NEED = {0, 6, 18, 36, 60, 90, 120};
 
     static final char[] AR = {'\u0660','\u0661','\u0662','\u0663','\u0664','\u0665','\u0666','\u0667','\u0668','\u0669'};
+
+    /** Scratch geometry, reused by every shape helper so a frame allocates nothing. */
+    private static final float[] PTS = new float[24];
+    private static final float[] STAR = new float[20];
 
     private Design() { }
 
@@ -119,13 +124,15 @@ final class Design {
         if (stroke != 0) g.roundRectStroke(l, t, r, b, rad, stroke, Math.max(1.5f, (r - l) * 0.005f));
     }
 
-    static void screen(Gfx g, float W, float H, int accent) { screen(g, W, H, accent, accent, 0.5f); }
+    static void screen(Gfx g, float W, float H, int accent) { screenStatic(g, W, H, accent, accent, 0.5f); }
 
-    static void screen(Gfx g, float W, float H, int accent, int accent2, float climb) {
+    /** Everything that does not move: gradients, sun light, shafts, the tower, dust. Drawn once into a
+     *  cached layer on the phone and once per frame off-device. */
+    static void screenStatic(Gfx g, float W, float H, int accent, int accent2, float climb) {
         g.vGrad(0, 0, W, H, BG1, BG0);
-        g.radial(W * 0.54f, -H * 0.03f, W * 1.30f, alpha(0xFF7B63FF, 0.22f));
-        g.radial(W * 0.04f, H * 0.44f, W * 0.95f, alpha(accent, 0.10f));
-        g.radial(W * 0.96f, H * 0.90f, W * 0.80f, alpha(0xFFFFFFFF, 0.045f));
+        g.radial(W * 0.52f, -H * 0.06f, W * 1.25f, alpha(0xFFFFE9B8, 0.55f));      // sun pooling at the top
+        g.radial(W * 0.05f, H * 0.42f, W * 0.95f, alpha(accent, 0.07f));
+        g.radial(W * 0.95f, H * 0.93f, W * 0.85f, alpha(0xFF8FA6B8, 0.16f));       // cool shade at the floor
         shafts(g, W, H, accent);
         tower(g, W, H, accent, accent2, climb);
         specks(g, W, H, 0f);
@@ -134,14 +141,14 @@ final class Design {
     /** The building every screen sits inside: inner walls converging upward, far glass floors stacking
      *  away from the player, and the climb rail on the right. Pass a negative climb to leave the rail out. */
     static void tower(Gfx g, float W, float H, int accent, int accent2, float climb) {
-        g.line(W * 0.01f, H * 1.02f, W * 0.115f, -H * 0.03f, alpha(GLASS, 0.075f), 2.2f);
-        g.line(W * 0.99f, H * 1.02f, W * 0.885f, -H * 0.03f, alpha(GLASS, 0.075f), 2.2f);
-        int n = 7;
+        g.line(W * 0.01f, H * 1.02f, W * 0.115f, -H * 0.03f, alpha(GLASS, 0.22f), 2.2f);
+        g.line(W * 0.99f, H * 1.02f, W * 0.885f, -H * 0.03f, alpha(GLASS, 0.22f), 2.2f);
+        int n = 5;
         for (int i = 0; i < n; i++) {
             float t = i / (float) (n - 1);
-            float y = H * (1.00f - 0.95f * t);
-            float half = W * (0.50f - 0.17f * t);
-            farFloor(g, W * 0.5f - half, y, W * 0.5f + half, 0.45f + 0.55f * (1f - t));
+            float y = H * (1.00f - 0.94f * t);
+            float half = W * (0.42f - 0.12f * t);
+            farFloor(g, W * 0.5f - half, y, W * 0.5f + half, 0.30f + 0.25f * (1f - t));
         }
         if (climb >= 0f) climbRail(g, W * 0.966f, H * 0.115f, H * 0.895f, climb, accent, accent2, null);
     }
@@ -150,13 +157,10 @@ final class Design {
     static void farFloor(Gfx g, float l, float y, float r, float k) {
         float w = r - l;
         if (w < 4f) return;
-        g.radial((l + r) * 0.5f, y, w * 0.62f, alpha(0xFFFFFFFF, 0.055f * k));
-        g.rect(l, y, r, y + Math.max(2f, w * 0.010f), alpha(0xFFBFD8FF, 0.05f * k));
-        g.line(l, y, r, y, alpha(GLASS, 0.20f * k), 1.6f);
-        for (int i = 1; i <= 3; i++) {
-            float yy = y + w * 0.018f * i;
-            g.line(l + w * 0.05f * i, yy, r - w * 0.05f * i, yy, alpha(GLASS, 0.05f * k / i), 1.2f);
-        }
+        g.line(l, y, r, y, alpha(GLASS, 0.30f * k), 1.6f);
+        g.rect(l, y, r, y + Math.max(2f, w * 0.009f), alpha(0xFFFFFFFF, 0.85f * k));
+        g.line(l + w * 0.05f, y + w * 0.020f, r - w * 0.05f, y + w * 0.020f, alpha(GLASS, 0.16f * k), 1.2f);
+        g.line(l + w * 0.10f, y + w * 0.036f, r - w * 0.10f, y + w * 0.036f, alpha(GLASS, 0.08f * k), 1.2f);
     }
 
     /** The climb rail: how far up the tower the player is, with a tick for every floor passed. */
@@ -164,8 +168,8 @@ final class Design {
         float w = Math.max(2.0f, (bot - top) * 0.0085f);
         float f = Math.max(0f, Math.min(1f, frac));
         float fy = bot - (bot - top) * f;
-        g.roundRect(x - w, top, x + w, bot, w, alpha(0xFFFFFFFF, 0.09f));
-        g.line(x, top + w, x, bot - w, alpha(0xFFFFFFFF, 0.10f), 1.2f);
+        g.roundRect(x - w, top, x + w, bot, w, alpha(GLASS, 0.22f));
+        g.line(x, top + w, x, bot - w, alpha(0xFFFFFFFF, 0.55f), 1.2f);
         g.save();
         g.clip(x - w, fy, x + w, bot);
         g.vGrad(x - w, fy, x + w, bot, ca, cb);
@@ -175,17 +179,17 @@ final class Design {
                 float ty = ticks[i];
                 if (ty < top || ty > bot) continue;
                 boolean passed = ty >= fy - 1f;
-                g.line(x - w * 2.6f, ty, x - w * 1.1f, ty, alpha(passed ? ca : 0xFFFFFFFF, passed ? 0.85f : 0.22f), 1.5f);
+                g.line(x - w * 2.6f, ty, x - w * 1.1f, ty, alpha(passed ? ca : GLASS, passed ? 0.85f : 0.35f), 1.5f);
             }
         } else {
             for (int i = 1; i < 5; i++) {
                 float ty = bot - (bot - top) * i / 5f;
-                g.line(x - w * 2.4f, ty, x - w * 1.1f, ty, alpha(0xFFFFFFFF, 0.22f), 1.4f);
+                g.line(x - w * 2.4f, ty, x - w * 1.1f, ty, alpha(GLASS, 0.35f), 1.4f);
             }
         }
         g.roundRect(x - w, fy - w * 0.7f, x + w, fy + w * 0.7f, w * 0.7f, alpha(ca, 0.95f));
-        g.radial(x, fy, w * 5f, alpha(0xFFFFFFFF, 0.22f));
-        g.circle(x, fy, w * 1.25f, 0xF2FFFFFF);
+        g.radial(x, fy, w * 5f, alpha(0xFFFFFFFF, 0.55f));
+        g.circle(x, fy, w * 1.25f, 0xFFFFFFFF);
     }
 
     /** A glass floor slab: a lit top surface, a ribbed glass front and a short reflection. */
@@ -196,25 +200,24 @@ final class Design {
         float cx = (l + r) * 0.5f;
 
         // the floor below catches the slab, faintly
-        g.radial(cx, b + h * 0.34f, w * 0.62f, alpha(0xFFBFD8FF, 0.10f));
-        g.line(l + w * 0.14f, b + 1.5f, r - w * 0.14f, b + 1.5f, alpha(0xFFDCEBFF, 0.18f), 1.6f);
+        g.line(l + w * 0.10f, b + h * 0.30f, r - w * 0.10f, b + h * 0.30f, alpha(GLASS, 0.12f), h * 0.34f);
+        g.line(l + w * 0.14f, b + 1.5f, r - w * 0.14f, b + 1.5f, alpha(0xFFFFFFFF, 0.85f), 1.6f);
 
-        // glass body, light at the top and settling darker toward the floor
-        g.roundRect(l, t, r, b, rr, alpha(0xFF22355A, 0.95f));
-        glassFill(g, l, t, r, b, rr, alpha(0xFF5478AE, 0.55f), alpha(0xFF12203A, 0.28f));
+        // light glass body in flat tones: no gradient, so a floor costs no shader
+        g.roundRect(l, t, r, b, rr, alpha(0xFFC6D6E4, 0.97f));
+        g.rect(l, t + h * 0.40f, r, t + h * 0.70f, alpha(0xFFAEC3D6, 0.60f));
 
         // lit top surface
         float topH = t + h * 0.34f;
-        g.roundRect(l, t, r, topH, rr, 0xFF3C5988);
-        glassFill(g, l, t, r, topH, rr, alpha(0xFFFFFFFF, 0.22f), alpha(0xFFFFFFFF, 0.05f));
-        g.line(l + rr * 0.7f, t + 1.4f, r - rr * 0.7f, t + 1.4f, alpha(0xFFF6FAFF, 0.92f), Math.max(1.9f, h * 0.052f));
-        g.line(l + rr * 0.7f, topH, r - rr * 0.7f, topH, alpha(0xFFFFFFFF, 0.10f), 1.3f);
+        g.roundRect(l, t, r, topH, rr, alpha(0xFFF0F7FC, 0.99f));
+        g.line(l + rr * 0.7f, t + 1.4f, r - rr * 0.7f, t + 1.4f, alpha(0xFFFFFFFF, 0.98f), Math.max(1.9f, h * 0.052f));
+        g.line(l + rr * 0.7f, topH, r - rr * 0.7f, topH, alpha(GLASS, 0.30f), 1.3f);
 
         // ribs down the glass front
         int ribs = Math.max(2, Math.round(w / (h * 1.35f)));
         for (int k = 1; k < ribs; k++) {
             float x = l + w * k / (float) ribs;
-            g.line(x, topH + h * 0.10f, x, b - h * 0.16f, alpha(0xFFFFFFFF, 0.065f), 1.4f);
+            g.line(x, topH + h * 0.10f, x, b - h * 0.16f, alpha(GLASS, 0.16f), 1.4f);
         }
 
         // little sprouts on the top surface, as in the concept
@@ -222,41 +225,42 @@ final class Design {
         float tick = Math.max(1.3f, h * 0.032f);
         for (int k = 0; k < sp; k++) {
             float x = l + w * (k + 0.5f) / sp;
-            g.line(x, t + h * 0.10f, x, t + h * 0.26f, alpha(0xFF06101F, 0.30f), tick);
+            g.line(x, t + h * 0.10f, x, t + h * 0.26f, alpha(0xFF6E8398, 0.28f), tick);
         }
 
-        g.line(l + rr, b - 1.2f, r - rr, b - 1.2f, alpha(0xFF06101F, 0.35f), Math.max(1.4f, h * 0.04f));
-        g.line(l + rr, b - h * 0.10f, r - rr, b - h * 0.10f, alpha(0xFFBFD8FF, 0.16f), 1.3f);
-        g.roundRectStroke(l, t, r, b, rr, alpha(GLASS, 0.38f), 1.5f);
+        g.line(l + rr, b - 1.2f, r - rr, b - 1.2f, alpha(GLASS, 0.45f), Math.max(1.4f, h * 0.04f));
+        g.roundRectStroke(l, t, r, b, rr, alpha(GLASS, 0.75f), 1.6f);
     }
 
     /** Light shafts from above, the tower's signature. Soft, so text stays readable on top. */
     static void shafts(Gfx g, float W, float H, int accent) {
-        beam(g, W * 0.02f, W * 0.34f, W * 0.20f, W * 0.62f, 0f, H, 0xFFFFFFFF, 0.075f);
-        beam(g, W * 0.46f, W * 0.18f, W * 0.62f, W * 0.30f, 0f, H, 0xFFFFFFFF, 0.045f);
-        beam(g, W * 0.84f, W * 0.14f, W * 1.04f, W * 0.26f, 0f, H * 0.92f, accent, 0.070f);
+        beam(g, W * 0.02f, W * 0.34f, W * 0.20f, W * 0.62f, 0f, H, 0xFFFFFDF4, 0.55f);
+        beam(g, W * 0.46f, W * 0.18f, W * 0.62f, W * 0.30f, 0f, H, 0xFFFFFDF4, 0.32f);
+        beam(g, W * 0.84f, W * 0.14f, W * 1.04f, W * 0.26f, 0f, H * 0.92f, 0xFFFFF6E4, 0.30f);
     }
 
     /** One tapered beam drawn in stacked slices, fading out on the way down. */
     static void beam(Gfx g, float x0, float w0, float x1, float w1, float y0, float y1, int color, float a) {
-        int layers = 10;
+        int layers = 8;
         for (int i = 0; i < layers; i++) {
             float f0 = i / (float) layers, f1 = (i + 1) / (float) layers;
             float ya = y0 + (y1 - y0) * f0, yb = y0 + (y1 - y0) * f1;
             float xa0 = x0 + (x1 - x0) * f0, xa1 = x0 + w0 + (x1 + w1 - x0 - w0) * f0;
             float xb0 = x0 + (x1 - x0) * f1, xb1 = x0 + w0 + (x1 + w1 - x0 - w0) * f1;
-            g.poly(new float[]{xa0, ya, xa1, ya, xb1, yb, xb0, yb}, alpha(color, a * (1f - f0) * 0.55f));
+            PTS[0] = xa0; PTS[1] = ya; PTS[2] = xa1; PTS[3] = ya;
+            PTS[4] = xb1; PTS[5] = yb; PTS[6] = xb0; PTS[7] = yb;
+            g.poly(PTS, 8, alpha(color, a * (1f - f0) * 0.55f));
         }
     }
 
     /** Deterministic specks of dust or far-off light, so the tower never reads as flat black. */
     static void specks(Gfx g, float W, float H, float scroll) {
-        for (int i = 0; i < 54; i++) {
+        for (int i = 0; i < 32; i++) {
             float x = hash(i * 7 + 1) * W;
             float y = (hash(i * 13 + 5) * H + scroll) % H;
             if (y < 0f) y += H;
             float r = W * (0.0015f + hash(i * 29 + 3) * 0.0028f);
-            g.circle(x, y, r, alpha(0xFFFFFFFF, 0.07f + hash(i * 37 + 11) * 0.20f));
+            g.circle(x, y, r, alpha(0xFF6E8398, 0.06f + hash(i * 37 + 11) * 0.12f));
         }
     }
 
@@ -277,47 +281,54 @@ final class Design {
     /** Frosted glass panel: soft shadow, translucent body, a lit top edge and an accent glow. */
     static void panel(Gfx g, float l, float t, float r, float b, float rad, int accent, float k) {
         float h = b - t;
-        g.roundRect(l, t + h * 0.035f, r, b + h * 0.055f, rad, alpha(0xFF02040A, 0.30f * k));
-        g.roundRect(l, t, r, b, rad, alpha(0xFF121C34, 0.88f * k));
-        glassFill(g, l, t, r, b, rad, alpha(0xFFFFFFFF, 0.075f * k), alpha(0xFFFFFFFF, 0.010f * k));
-        g.radial(l + (r - l) * 0.20f, t + h * 0.10f, (r - l) * 0.85f, alpha(accent, 0.10f * k));
-        g.roundRectStroke(l, t, r, b, rad, alpha(GLASS, 0.20f * k), 1.4f);
-        g.line(l + rad * 0.8f, t + 1.2f, r - rad * 0.8f, t + 1.2f, alpha(0xFFFFFFFF, 0.22f * k), 1.6f);
+        g.roundRect(l, t + h * 0.040f, r, b + h * 0.060f, rad, alpha(0xFF5A6B7A, 0.14f * k));
+        g.roundRect(l, t, r, b, rad, alpha(0xFFFFFFFF, 0.965f * k));
+        glassFill(g, l, t, r, b, rad, alpha(0xFFFFFFFF, 0.75f * k), alpha(0xFFEDF3F8, 0.55f * k));
+        g.radial(l + (r - l) * 0.22f, t + h * 0.10f, (r - l) * 0.85f, alpha(accent, 0.07f * k));
+        g.roundRectStroke(l, t, r, b, rad, alpha(GLASS, 0.32f * k), 1.4f);
+        g.line(l + rad * 0.8f, t + 1.2f, r - rad * 0.8f, t + 1.2f, alpha(0xFFFFFFFF, 0.95f * k), 1.6f);
     }
 
     /** Glossy glass sphere: dark base, light from the top left, specular dot, rim light. */
     static void orb(Gfx g, float x, float y, float r, int col) {
-        g.radial(x, y, r * 3.6f, alpha(col, 0.22f));
-        g.circle(x, y, r, dark(col, 0.50f));
-        g.radial(x - r * 0.26f, y - r * 0.28f, r * 1.55f, alpha(mix(col, 0xFFFFFFFF, 0.55f), 0.90f));
-        g.circle(x, y, r, alpha(col, 0.55f));
-        g.radial(x - r * 0.30f, y - r * 0.34f, r * 1.10f, alpha(mix(col, 0xFFFFFFFF, 0.80f), 0.75f));
-        g.arc(x, y, r * 0.94f, 20f, 130f, alpha(0xFFFFFFFF, 0.30f), Math.max(1.5f, r * 0.12f));
-        g.arc(x, y, r * 1.10f, 0f, 360f, alpha(col, 0.40f), Math.max(1.4f, r * 0.08f));
-        g.circle(x - r * 0.32f, y - r * 0.38f, r * 0.22f, alpha(0xFFFFFFFF, 0.88f));
+        g.radial(x, y, r * 3.2f, alpha(col, 0.20f));
+        g.circle(x, y, r * 1.06f, alpha(0xFF5A6B7A, 0.16f));
+        g.circle(x, y, r, dark(col, 0.18f));
+        g.radial(x - r * 0.28f, y - r * 0.30f, r * 1.45f, alpha(mix(col, 0xFFFFFFFF, 0.62f), 0.90f));
+        g.arc(x, y, r * 1.04f, 0f, 360f, alpha(col, 0.55f), Math.max(1.4f, r * 0.09f));
+        g.circle(x - r * 0.30f, y - r * 0.36f, r * 0.24f, alpha(0xFFFFFFFF, 0.95f));
     }
 
     static void dim(Gfx g, float W, float H) {
-        g.rect(0, 0, W, H, 0xE005070D);
+        g.rect(0, 0, W, H, alpha(0xFF2A3640, 0.44f));
     }
 
     static void star(Gfx g, float cx, float cy, float rad, int color) {
-        float[] p = new float[20];
+        g.poly(starPts(cx, cy, rad), color);
+    }
+
+    /** Star outline into the shared scratch array. Consumed immediately by the next draw call. */
+    static float[] starPts(float cx, float cy, float rad) {
         for (int i = 0; i < 10; i++) {
             double a = -Math.PI / 2 + i * Math.PI / 5;
             float rr = (i % 2 == 0) ? rad : rad * 0.46f;
-            p[i * 2] = cx + (float) Math.cos(a) * rr;
-            p[i * 2 + 1] = cy + (float) Math.sin(a) * rr;
+            STAR[i * 2] = cx + (float) Math.cos(a) * rr;
+            STAR[i * 2 + 1] = cy + (float) Math.sin(a) * rr;
         }
-        g.poly(p, color);
+        return STAR;
     }
 
     static void diamond(Gfx g, float cx, float cy, float rad, int color) {
-        g.poly(new float[]{cx, cy - rad, cx + rad * 0.72f, cy, cx, cy + rad, cx - rad * 0.72f, cy}, color);
+        PTS[0] = cx; PTS[1] = cy - rad; PTS[2] = cx + rad * 0.72f; PTS[3] = cy;
+        PTS[4] = cx; PTS[5] = cy + rad; PTS[6] = cx - rad * 0.72f; PTS[7] = cy;
+        g.poly(PTS, 8, color);
     }
 
     static void check(Gfx g, float cx, float cy, float s, int color, float w) {
-        g.polyStroke(new float[]{cx - s * 0.5f, cy + s * 0.02f, cx - s * 0.12f, cy + s * 0.42f, cx + s * 0.55f, cy - s * 0.42f}, color, w);
+        PTS[0] = cx - s * 0.5f; PTS[1] = cy + s * 0.02f;
+        PTS[2] = cx - s * 0.12f; PTS[3] = cy + s * 0.42f;
+        PTS[4] = cx + s * 0.55f; PTS[5] = cy - s * 0.42f;
+        g.polyStroke(PTS, 6, color, w);
     }
 
     static void cross(Gfx g, float cx, float cy, float s, int color, float w) {
@@ -336,7 +347,9 @@ final class Design {
     }
 
     static void playIcon(Gfx g, float cx, float cy, float s, int color) {
-        g.poly(new float[]{cx - s * 0.42f, cy - s * 0.62f, cx + s * 0.62f, cy, cx - s * 0.42f, cy + s * 0.62f}, color);
+        PTS[0] = cx - s * 0.42f; PTS[1] = cy - s * 0.62f; PTS[2] = cx + s * 0.62f; PTS[3] = cy;
+        PTS[4] = cx - s * 0.42f; PTS[5] = cy + s * 0.62f;
+        g.poly(PTS, 6, color);
     }
 
     static void pauseIcon(Gfx g, float cx, float cy, float s, int color) {
@@ -347,7 +360,9 @@ final class Design {
 
     /** Back chevron for a right-to-left screen: points right. */
     static void backIcon(Gfx g, float cx, float cy, float s, int color, float w) {
-        g.polyStroke(new float[]{cx - s * 0.26f, cy - s * 0.42f, cx + s * 0.24f, cy, cx - s * 0.26f, cy + s * 0.42f}, color, w);
+        PTS[0] = cx - s * 0.26f; PTS[1] = cy - s * 0.42f; PTS[2] = cx + s * 0.24f; PTS[3] = cy;
+        PTS[4] = cx - s * 0.26f; PTS[5] = cy + s * 0.42f;
+        g.polyStroke(PTS, 6, color, w);
     }
 
     static void clockIcon(Gfx g, float cx, float cy, float s, int color, float w) {

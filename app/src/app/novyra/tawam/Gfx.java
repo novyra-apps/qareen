@@ -21,7 +21,9 @@ interface Gfx {
     void vGrad(float l, float t, float r, float b, int top, int bottom);
     void radial(float cx, float cy, float rad, int color);
     void poly(float[] pts, int color);
+    void poly(float[] pts, int n, int color);
     void polyStroke(float[] pts, int color, float w);
+    void polyStroke(float[] pts, int n, int color, float w);
     void arc(float cx, float cy, float rad, float startDeg, float sweepDeg, int color, float w);
 
     void text(String s, float x, float y, float size, int color, int align, boolean bold);

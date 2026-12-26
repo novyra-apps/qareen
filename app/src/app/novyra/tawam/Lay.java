@@ -85,17 +85,27 @@ final class Lay {
         }
     }
 
+    private static float[][] floors;
+    private static float floorsW, floorsH;
+
     /** One floor of the tower on the map screen: i = 0 is the lowest floor (the first level of the
-     *  world), the floors get closer together and narrower toward the top so the climb reads as height. */
+     *  world), the floors get closer together and narrower toward the top so the climb reads as height.
+     *  Computed once per size and shared, so a frame allocates nothing. */
     static float[] floorBox(float W, float H, int i) {
-        int n = Levels.PER_WORLD;
-        float top = H * 0.282f, bot = H * 0.880f;
-        float s0 = (bot - top) / (n - 0.09f * (n - 1));
-        float y = bot;
-        for (int k = 0; k < i; k++) y -= s0 * (1f - 0.18f * k / (n - 1));
-        float h = W * 0.060f;
-        float half = W * (0.405f - 0.075f * i / (float) (n - 1));
-        return new float[]{W * 0.5f - half, y - h, W * 0.5f + half, y};
+        if (floors == null || floorsW != W || floorsH != H) {
+            int n = Levels.PER_WORLD;
+            floors = new float[n][];
+            floorsW = W; floorsH = H;
+            float top = H * 0.282f, bot = H * 0.880f;
+            float s0 = (bot - top) / (n - 0.09f * (n - 1));
+            float y = bot, h = W * 0.060f;
+            for (int k = 0; k < n; k++) {
+                float half = W * (0.405f - 0.105f * k / (float) (n - 1));
+                floors[k] = new float[]{W * 0.5f - half, y - h, W * 0.5f + half, y};
+                y -= s0 * (1f - 0.18f * k / (n - 1));
+            }
+        }
+        return floors[i];
     }
 
     private void challenges() {

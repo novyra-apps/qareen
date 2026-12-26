@@ -109,21 +109,25 @@ final class DesktopGfx implements Gfx {
         g.fill(new Ellipse2D.Float(cx - rad, cy - rad, rad * 2, rad * 2));
     }
 
-    @Override public void poly(float[] pts, int color) {
+    @Override public void poly(float[] pts, int color) { poly(pts, pts.length, color); }
+
+    @Override public void poly(float[] pts, int n, int color) {
         g.setColor(c(color));
-        g.fill(path(pts));
+        g.fill(path(pts, n));
     }
 
-    @Override public void polyStroke(float[] pts, int color, float w) {
+    @Override public void polyStroke(float[] pts, int color, float w) { polyStroke(pts, pts.length, color, w); }
+
+    @Override public void polyStroke(float[] pts, int n, int color, float w) {
         g.setColor(c(color));
         g.setStroke(new BasicStroke(w, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.draw(path(pts));
+        g.draw(path(pts, n));
     }
 
-    private static Path2D path(float[] pts) {
+    private static Path2D path(float[] pts, int n) {
         Path2D.Float p = new Path2D.Float();
         p.moveTo(pts[0], pts[1]);
-        for (int i = 2; i + 1 < pts.length; i += 2) p.lineTo(pts[i], pts[i + 1]);
+        for (int i = 2; i + 1 < n; i += 2) p.lineTo(pts[i], pts[i + 1]);
         return p;
     }
 

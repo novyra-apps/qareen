@@ -12,7 +12,7 @@ import android.graphics.Typeface;
 /** Gfx on a real Canvas. Same drawing calls as the desktop preview renderer. */
 final class AndroidGfx implements Gfx {
 
-    private final Canvas c;
+    private Canvas c;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -21,6 +21,8 @@ final class AndroidGfx implements Gfx {
     private final RectF rect = new RectF();
     private final Typeface bold = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
     private final Typeface reg = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL);
+
+    void setCanvas(Canvas c) { this.c = c; }
 
     AndroidGfx(Canvas c) {
         this.c = c;
@@ -92,24 +94,28 @@ final class AndroidGfx implements Gfx {
         shader.setShader(null);
     }
 
-    @Override public void poly(float[] pts, int color) {
+    @Override public void poly(float[] pts, int color) { poly(pts, pts.length, color); }
+
+    @Override public void poly(float[] pts, int n, int color) {
         fill.setColor(color);
-        toPath(pts);
+        toPath(pts, n);
         c.drawPath(path, fill);
     }
 
-    @Override public void polyStroke(float[] pts, int color, float w) {
+    @Override public void polyStroke(float[] pts, int color, float w) { polyStroke(pts, pts.length, color, w); }
+
+    @Override public void polyStroke(float[] pts, int n, int color, float w) {
         stroke.setColor(color);
         stroke.setStrokeWidth(w);
-        toPath(pts);
+        toPath(pts, n);
         c.drawPath(path, stroke);
     }
 
-    private void toPath(float[] pts) {
+    private void toPath(float[] pts, int n) {
         path.reset();
-        if (pts.length < 4) return;
+        if (n < 4) return;
         path.moveTo(pts[0], pts[1]);
-        for (int i = 2; i + 1 < pts.length; i += 2) path.lineTo(pts[i], pts[i + 1]);
+        for (int i = 2; i + 1 < n; i += 2) path.lineTo(pts[i], pts[i + 1]);
     }
 
     @Override public void arc(float cx, float cy, float rad, float startDeg, float sweepDeg, int color, float w) {

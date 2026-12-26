@@ -21,6 +21,10 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private volatile boolean running;
     private volatile boolean paused;
     private AndroidGfx gfx;
+    private android.graphics.Bitmap bgBmp;
+    private android.graphics.Canvas bgCanvas;
+    private AndroidGfx bgGfx;
+    private long bgKey = Long.MIN_VALUE;
 
     public GameView(Context c) {
         super(c);
@@ -107,6 +111,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
                 c = holder.lockCanvas();
                 if (c != null) {
                     if (gfx == null) gfx = new AndroidGfx(c);
+                    paintFrame(gfx, c);
                     Renderer.draw(gfx, app);
                 }
             } catch (Throwable t) {
@@ -116,7 +121,34 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
                     try { holder.unlockCanvasAndPost(c); } catch (Throwable t) { }
                 }
             }
+            // hold the loop to one frame per vsync: without this the thread can spin a second frame
+            // into the same refresh, which shows up as uneven motion and costs battery
+            long spent = (System.nanoTime() - now) / 1000000L;
+            if (spent < 16L) {
+                try { Thread.sleep(16L - spent); } catch (InterruptedException e) { }
+            }
         }
+    }
+
+    /** Draw the static background once into a bitmap, then blit it. Everything that never moves for
+     *  this screen, size, theme and progress is drawn here, so a normal frame is one bitmap plus the
+     *  few things that actually animate. */
+    private void paintFrame(AndroidGfx g, android.graphics.Canvas c) {
+        int w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0) { app.bgCached = false; return; }
+        if (bgBmp == null || bgBmp.getWidth() != w || bgBmp.getHeight() != h) {
+            bgBmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            bgCanvas = new android.graphics.Canvas(bgBmp);
+            if (bgGfx == null) bgGfx = new AndroidGfx(bgCanvas); else bgGfx.setCanvas(bgCanvas);
+            bgKey = Long.MIN_VALUE;
+        }
+        long key = Renderer.bgKey(app);
+        if (key != bgKey) {
+            Renderer.background(bgGfx, app);
+            bgKey = key;
+        }
+        c.drawBitmap(bgBmp, 0f, 0f, null);
+        app.bgCached = true;
     }
 
     /** Play whatever the frame asked for. */
