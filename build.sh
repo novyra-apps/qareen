@@ -28,4 +28,14 @@ else
   cp build/aligned.apk "$OUT"
   echo "WARNING: unsigned (no $PK8 / $PEM)"
 fi
+# the file name must agree with the manifest, or a build can go out labelled as the
+# previous release (that happened once: 1.5 shipped with the 1.4 manifest)
+VER=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' app/AndroidManifest.xml)
+CODE=$(sed -n 's/.*android:versionCode="\([^"]*\)".*/\1/p' app/AndroidManifest.xml)
+echo "manifest: versionName=$VER versionCode=$CODE"
+case "$(basename "$OUT")" in
+  *"$VER"*) ;;
+  *) echo "REFUSING: $OUT does not carry version $VER from the manifest"; exit 1 ;;
+esac
+$BT/aapt2 dump badging "$OUT" | head -1
 ls -la "$OUT"
