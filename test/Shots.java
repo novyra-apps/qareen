@@ -30,6 +30,8 @@ public class Shots {
             app.prog.shards[i] = 3;
         }
         app.prog.challengeStreak = 4;
+        for (int i = 0; i < 5; i++) app.prog.markCrown(10 + i * 2);   // hard paths taken on a few levels
+        app.prog.skin = 2;
         app.prog.lastLevel = 11;
         app.ui.world = 1;
         app.ui.level = 11;
@@ -99,10 +101,39 @@ public class Shots {
         app.veil = 0f;
         app.fx.reset();
 
+        // a new mechanic, with the one line it gets the first time it appears
+        app.ui.overlay = Ui.OV_NONE;
+        app.startLevel(6);                 // level 7: the door starts moving
+        app.sim.time = 1.9f;
+        app.sim.u = app.sim.doorU() - 0.06f; app.sim.tu = app.sim.u;
+        app.sim.v = 2.55f; app.sim.tv = 2.55f; app.sim.camV = 2.0f;
+        rebuild(app);
+        shot(app, "18-mechanic-door");
+
+        app.startLevel(11);                // level 12: a wall appears across the lane
+        app.sim.time = 3.2f;               // solid phase
+        app.sim.u = 0.42f; app.sim.tu = 0.42f; app.sim.v = 1.50f; app.sim.tv = 1.50f;
+        app.sim.camV = 0.95f;
+        app.sim.wallSolid = true;          // otherwise the still is taken mid-warning
+        app.tip = Mechanic.line(Mechanic.WALL);
+        app.tipT = 4.4f;
+        rebuild(app);
+        shot(app, "19-mechanic-wall");
+
         app.ui.screen = Ui.CHAL;
         app.ui.overlay = Ui.OV_NONE;
+        app.prog.challengeStreak = 4;
+        app.prog.lastChallengeDay = (int) (Challenge.today() - 1);
         rebuild(app);
         shot(app, "09-challenges");
+
+        // cosmetics: what the stars and the crowns buy
+        for (int i = 0; i < 8; i++) app.prog.markCrown(i * 2);
+        app.prog.skin = 2;
+        app.ui.screen = Ui.SKIN;
+        app.ui.overlay = Ui.OV_NONE;
+        rebuild(app);
+        shot(app, "20-cosmetics");
 
         app.ui.screen = Ui.SET;
         rebuild(app);

@@ -80,6 +80,11 @@ final class Design {
 
     static int dark(int c, float f) { return mix(c, 0xFF000000, f); }
 
+    // ---- the twins' shapes: what stars (and the crowns) buy ----
+    static final String[] SKIN_NAME = {"زجاج", "هالة", "حلقة", "نجمة", "شعلة", "تاج"};
+    static final int[] SKIN_NEED = {0, 10, 22, 36, 54, 0};
+    static final int SKIN_CROWN = 5, SKIN_CROWNS = 8;
+
     // ---- type ----
     static float titleSize(float W) { return W * 0.098f; }
     static float h1(float W) { return W * 0.062f; }
@@ -290,13 +295,39 @@ final class Design {
     }
 
     /** Glossy glass sphere: dark base, light from the top left, specular dot, rim light. */
-    static void orb(Gfx g, float x, float y, float r, int col) {
+    static void orb(Gfx g, float x, float y, float r, int col) { orb(g, x, y, r, col, 0); }
+
+    /** The same twin in one of the six shapes the stars buy. The colour never changes. */
+    static void orb(Gfx g, float x, float y, float r, int col, int style) {
+        if (style == 1) {
+            g.radial(x, y, r * 4.4f, alpha(col, 0.26f));
+            g.arc(x, y, r * 1.55f, 0f, 360f, alpha(col, 0.55f), Math.max(1.4f, r * 0.10f));
+            g.arc(x, y, r * 1.90f, 0f, 360f, alpha(0xFFFFFFFF, 0.45f), Math.max(1.2f, r * 0.07f));
+        }
         g.radial(x, y, r * 3.2f, alpha(col, 0.20f));
         g.circle(x, y, r * 1.06f, alpha(0xFF5A6B7A, 0.16f));
         g.circle(x, y, r, dark(col, 0.18f));
         g.radial(x - r * 0.28f, y - r * 0.30f, r * 1.45f, alpha(mix(col, 0xFFFFFFFF, 0.62f), 0.90f));
         g.arc(x, y, r * 1.04f, 0f, 360f, alpha(col, 0.55f), Math.max(1.4f, r * 0.09f));
         g.circle(x - r * 0.30f, y - r * 0.36f, r * 0.24f, alpha(0xFFFFFFFF, 0.95f));
+
+        if (style == 2) {
+            g.arc(x, y, r * 0.70f, 0f, 360f, alpha(0xFFFFFFFF, 0.85f), Math.max(1.6f, r * 0.13f));
+            g.circle(x, y, r * 0.16f, alpha(0xFFFFFFFF, 0.95f));
+        } else if (style == 3) {
+            star(g, x, y, r * 0.62f, alpha(0xFFFFFFFF, 0.92f));
+        } else if (style == 4) {
+            float fy = y - r * 1.30f, s = r * 0.62f;
+            g.poly(new float[]{x, fy - s, x + s * 0.62f, fy + s * 0.55f, x, fy + s * 0.20f, x - s * 0.62f, fy + s * 0.55f},
+                    alpha(mix(col, 0xFFFFD9A0, 0.45f), 0.95f));
+            g.circle(x, fy + s * 0.45f, s * 0.34f, alpha(0xFFFFFFFF, 0.85f));
+        } else if (style == 5) {
+            float cy = y - r * 1.45f, w = r * 0.78f, h = r * 0.52f;
+            g.poly(new float[]{x - w, cy + h, x - w, cy - h * 0.30f, x - w * 0.45f, cy + h * 0.25f,
+                    x, cy - h * 0.70f, x + w * 0.45f, cy + h * 0.25f, x + w, cy - h * 0.30f, x + w, cy + h},
+                    GOLD);
+            g.circle(x, cy + h * 0.30f, r * 0.10f, alpha(0xFFFFFFFF, 0.9f));
+        }
     }
 
     static void dim(Gfx g, float W, float H) {

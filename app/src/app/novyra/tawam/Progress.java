@@ -18,6 +18,9 @@ final class Progress {
     int challengeStreak = 0, lastChallengeDay = -1;
     int lastLevel = 0;                 // where "continue" points, for resume after a restart
     int opened = 0;                    // levels ever opened (for the how-to card)
+    long crowns = 0;                   // bit i = level i's optional hard path was taken
+    int skin = 0;                      // which shape the twins wear
+    int mechSeen = 0;                  // bit m = mechanic m has been introduced already
 
     boolean isCleared(int lvl) { return (cleared & (1L << lvl)) != 0; }
 
@@ -64,6 +67,40 @@ final class Progress {
     boolean allCleared() { return clearedCount() == Levels.ALL.length; }
 
     boolean themeUnlocked(int i) { return stars() >= Design.TH_NEED[i]; }
+
+    boolean hasCrown(int lvl) { return (crowns & (1L << lvl)) != 0; }
+
+    void markCrown(int lvl) { crowns |= (1L << lvl); }
+
+    int crownCount() {
+        int n = 0;
+        for (int i = 0; i < Levels.ALL.length; i++) if (hasCrown(i)) n++;
+        return n;
+    }
+
+    boolean mechSeen(int m) { return m > 0 && (mechSeen & (1 << m)) != 0; }
+
+    void markMech(int m) { if (m > 0) mechSeen |= (1 << m); }
+
+    /** A skin is bought with stars, except the crown set, which only the hard paths open. */
+    boolean skinUnlocked(int i) {
+        if (i == Design.SKIN_CROWN) return crownCount() >= Design.SKIN_CROWNS;
+        return stars() >= Design.SKIN_NEED[i];
+    }
+
+    String skinNeedText(int i) {
+        if (i == Design.SKIN_CROWN) return Design.ar(Design.SKIN_CROWNS) + " تاج";
+        return Design.ar(Design.SKIN_NEED[i]) + " نجمة";
+    }
+
+    /** The streak as it stands today: a missed day breaks it before the next run does. */
+    int liveStreak() {
+        if (lastChallengeDay < 0) return 0;
+        long today = Challenge.today();
+        return lastChallengeDay >= today - 1 ? challengeStreak : 0;
+    }
+
+    boolean streakToday() { return lastChallengeDay == Challenge.today(); }
 
     int themeStarsNeeded(int i) { return Design.TH_NEED[i]; }
 
@@ -113,6 +150,7 @@ final class Progress {
         b.append(";th=").append(theme).append(";so=").append(sound ? 1 : 0).append(";ha=").append(haptics ? 1 : 0);
         b.append(";lp=").append(lastLevel).append(";op=").append(opened);
         b.append(";cs=").append(challengeStreak).append(";cd=").append(lastChallengeDay);
+        b.append(";cr=").append(crowns).append(";sk=").append(skin).append(";ms=").append(mechSeen);
         b.append(";ch=");
         boolean first = true;
         for (String k : challenges) { if (!first) b.append(','); b.append(k); first = false; }
@@ -135,6 +173,9 @@ final class Progress {
                 else if (k.equals("op")) opened = Integer.parseInt(v);
                 else if (k.equals("cs")) challengeStreak = Integer.parseInt(v);
                 else if (k.equals("cd")) lastChallengeDay = Integer.parseInt(v);
+                else if (k.equals("cr")) crowns = Long.parseLong(v);
+                else if (k.equals("sk")) skin = Integer.parseInt(v);
+                else if (k.equals("ms")) mechSeen = Integer.parseInt(v);
                 else if (k.equals("m")) {
                     String[] a = v.split(",");
                     for (int i = 0; i < a.length && i < mission.length; i++) mission[i] = Integer.parseInt(a[i]);
@@ -154,5 +195,6 @@ final class Progress {
         }
         if (theme < 0 || theme >= Design.TH.length) theme = 0;
         if (lastLevel < 0 || lastLevel >= Levels.ALL.length) lastLevel = 0;
+        if (skin < 0 || skin >= Design.SKIN_NAME.length) skin = 0;
     }
 }

@@ -60,6 +60,25 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem ./build.sh
 - عدد التدرّجات بالرسمة الوحدة نزل من ١١١ لـ ١٩ بشاشة اللعب، والرسم كله صار بلا حجز ذاكرة داخل الحلقة.
 - اللعبة صارت تحدّ الإطار بـ ٦٠ بالثانية بدل ما ترسم أسرع من الشاشة.
 
+## What is new in 1.5 — the addictiveness pass
+
+Rules, level data, HUD layout, palette and the 1.4 feel work are untouched.
+
+- **A new mechanic every five levels.** Levels 1-5 teach the plain game. From level 6 the rules change
+  every five levels and cycle round a little harder each time: a door that slides (6-10), a wall that
+  appears across the lane with a 0.9 s warning (11-15), and the twins trading roles so the finger's
+  direction inverts for 4.5 s at a time (16-20). Each one is introduced by a single line the first time
+  it ever appears and by nothing else. The mechanic is a modifier on the level, not a change to it.
+- **The optional hard path.** Every level carries one gold crown on the far side from its door, high up:
+  a detour with real risk. Taking it marks the level crowned (a gold crown on the map, a line on the
+  result card) and crowns are the only thing that opens the sixth twin shape.
+- **Cosmetics for the twins.** Six shapes - glass, halo, ring, star, flame, crown - bought with stars
+  (0, 10, 22, 36, 54) and, for the crown shape, with 8 crowns. Reached from Settings, and the shape
+  applies everywhere the twins are drawn.
+- **The daily streak.** The three daily challenges were already seeded by date so they are the same all
+  day; the streak is now visible on the challenge screen, counts a day only when a challenge is finished,
+  and breaks by itself when a day is missed.
+
 ## What is new in 1.4 — the feel pass
 
 The rules, the level data, the HUD layout and the colours are untouched. What changed is how the game

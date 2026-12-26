@@ -20,14 +20,16 @@ final class Field {
         g.clip(0f, s.topPad, W, H);
 
         float yTop = s.yOf(Levels.LVH);
-        drawDoor(g, app, axis + lv.doorU * s.halfW, lv.doorHalf * s.halfW, a, lv);
-        drawDoor(g, app, axis - lv.doorU * s.halfW, lv.doorHalf * s.halfW, b, lv);
+        float doorU = s.doorU();
+        drawDoor(g, app, axis + doorU * s.halfW, lv.doorHalf * s.halfW, a, doorU, lv.doorHalf);
+        drawDoor(g, app, axis - doorU * s.halfW, lv.doorHalf * s.halfW, b, doorU, lv.doorHalf);
         int topLine = Design.alpha(Design.GLASS, 0.28f);
-        g.line(0, yTop, axis - (lv.doorU + lv.doorHalf) * s.halfW, yTop, topLine, 2.5f);
-        g.line(axis - (lv.doorU - lv.doorHalf) * s.halfW, yTop, axis + (lv.doorU - lv.doorHalf) * s.halfW, yTop, topLine, 2.5f);
-        g.line(axis + (lv.doorU + lv.doorHalf) * s.halfW, yTop, W, yTop, topLine, 2.5f);
+        g.line(0, yTop, axis - (doorU + lv.doorHalf) * s.halfW, yTop, topLine, 2.5f);
+        g.line(axis - (doorU - lv.doorHalf) * s.halfW, yTop, axis + (doorU - lv.doorHalf) * s.halfW, yTop, topLine, 2.5f);
+        g.line(axis + (doorU + lv.doorHalf) * s.halfW, yTop, W, yTop, topLine, 2.5f);
 
         drawChase(g, app, W, H);
+        if (s.mech == Mechanic.WALL) drawWall(g, app, W, H);
         drawObs(g, app, lv.a, 1f, a, b, W, H);
         drawObs(g, app, lv.b, -1f, a, b, W, H);
         drawPickups(g, app, lv, a, b, W, H);
@@ -46,8 +48,9 @@ final class Field {
             float sc = 1f;
             if (s.state == Sim.PLAY && app.appear > 0f) sc = 1f + app.appear * 0.55f;
             if (s.state == Sim.CLEAR) sc = Math.max(0.25f, s.timer / Sim.CLEAR_TIME) * 1.08f;
-            dot(g, cxA, cy, s.r * sc, a);
-            dot(g, cxB, cy, s.r * sc, b);
+            int skin = app.prog.skin;
+            dot(g, cxA, cy, s.r * sc, a, skin);
+            dot(g, cxB, cy, s.r * sc, b, skin);
         }
 
         for (int i = 0; i < app.fx.pn; i++) {
@@ -92,16 +95,16 @@ final class Field {
         g.line(axis + 1.6f, s.topPad, axis + 1.6f, H, Design.alpha(app.accentB(), 0.14f), 1.2f);
     }
 
-    static void dot(Gfx g, float x, float y, float r, int col) {
-        Design.orb(g, x, y, r, col);
+    static void dot(Gfx g, float x, float y, float r, int col, int style) {
+        Design.orb(g, x, y, r, col, style);
     }
 
     /** A door as an arch cut into the glass, glowing in the character's colour. */
-    private static void drawDoor(Gfx g, App app, float x, float halfPx, int col, Levels.Lv lv) {
+    private static void drawDoor(Gfx g, App app, float x, float halfPx, int col, float doorU, float doorHalf) {
         Sim s = app.sim;
         float y0 = s.yOf(Levels.LVH);
         float h = s.fieldH * 0.12f;
-        boolean near = Math.abs(s.u - lv.doorU) <= lv.doorHalf;
+        boolean near = Math.abs(s.u - doorU) <= doorHalf;
         float arch = halfPx;
         float glow = near ? 1f : 0.55f;
 
@@ -121,6 +124,31 @@ final class Field {
 
         // a bright dot at the centre of the arch
         g.circle(x, y0 + arch * 0.95f, Math.max(1.8f, halfPx * 0.15f), Design.alpha(0xFFFFFFFF, 0.90f));
+    }
+
+    /** The wall that appears: a glass gate that warns, closes, then opens again. */
+    private static void drawWall(Gfx g, App app, float W, float H) {
+        Sim s = app.sim;
+        float y = s.yOf(s.wallV());
+        if (y < s.topPad - H * 0.1f || y > H + H * 0.1f) return;
+        float h = s.fieldH * 0.030f;
+        float phase = s.time % 4.4f;
+        float warn = phase > 1.70f && phase < 2.60f ? (phase - 1.70f) / 0.90f : (s.wallSolid ? 1f : 0f);
+        if (!s.wallSolid) {
+            g.roundRectStroke(0, y - h * 0.5f, W, y + h * 0.5f, h * 0.35f,
+                    Design.alpha(Design.RED, 0.16f + 0.34f * warn), 1.6f + 1.4f * warn);
+            for (float x = W * 0.06f; x < W; x += W * 0.12f) {
+                g.line(x, y - h * 0.20f, x + W * 0.05f, y + h * 0.20f,
+                        Design.alpha(Design.RED, 0.10f + 0.25f * warn), 1.4f);
+            }
+            return;
+        }
+        g.radial(W * 0.5f, y, W * 0.70f, Design.alpha(Design.RED, 0.18f));
+        g.roundRect(0, y - h * 0.5f, W, y + h * 0.5f, h * 0.35f, Design.alpha(Design.RED, 0.30f));
+        Design.glassFill(g, 0, y - h * 0.5f, W, y + h * 0.5f, h * 0.35f,
+                Design.alpha(0xFFFFC9CF, 0.42f), Design.alpha(0xFFA81C28, 0.22f));
+        g.roundRectStroke(0, y - h * 0.5f, W, y + h * 0.5f, h * 0.35f, Design.alpha(0xFFFF8A95, 0.85f), 2.2f);
+        g.line(0, y, W, y, Design.alpha(0xFFFFE9EA, 0.75f), Math.max(1.6f, h * 0.16f));
     }
 
     /** The rising floor: a wall of red energy with a hot top edge. */
@@ -231,6 +259,21 @@ final class Field {
                 g.line(x + r * 0.16f, y, x + r * 1.2f, y, Design.GOLD, 4f);
                 g.line(x + r * 1.2f, y, x + r * 1.2f, y + r * 0.52f, Design.GOLD, 4f);
                 g.line(x + r * 0.76f, y, x + r * 0.76f, y + r * 0.4f, Design.GOLD, 4f);
+            }
+        }
+        // the optional hard path: a gold crown on the far side, high up
+        if (!s.hasCrown) {
+            for (int side = 1; side >= -1; side -= 2) {
+                float x = axis + side * s.crownU * s.halfW, y = s.yOf(s.crownV);
+                if (y > s.topPad - H * 0.08f && y < H + H * 0.08f) {
+                    float pulse = 1f + 0.10f * (float) Math.sin(s.time * 4.2);
+                    g.radial(x, y, r * 3.6f * pulse, Design.alpha(Design.GOLD, 0.30f));
+                    g.arc(x, y, r * 1.15f, 0f, 360f, Design.alpha(Design.GOLD, 0.85f), 2.4f);
+                    float w = r * 0.72f, hh = r * 0.48f;
+                    g.poly(new float[]{x - w, y + hh, x - w, y - hh * 0.35f, x - w * 0.42f, y + hh * 0.22f,
+                            x, y - hh * 0.78f, x + w * 0.42f, y + hh * 0.22f, x + w, y - hh * 0.35f, x + w, y + hh},
+                            Design.GOLD);
+                }
             }
         }
         if (s.shardsOff) return;

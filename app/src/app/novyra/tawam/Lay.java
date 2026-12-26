@@ -4,7 +4,7 @@ package app.novyra.tawam;
  *  so a button can never be drawn somewhere it is not tappable. */
 final class Lay {
 
-    static final int N = Hot.CHAL0 + 8;
+    static final int N = Hot.SKIN0 + 8;
     final float[][] r = new float[N][];
     final float[][] base = new float[N][];
     final float[][] ov = new float[N][];
@@ -24,6 +24,7 @@ final class Lay {
         else if (screen == Ui.CHAL) challenges();
         else if (screen == Ui.SET) settings();
         else if (screen == Ui.HELP) help();
+        else if (screen == Ui.SKIN) skins();
         else if (screen == Ui.PLAY) play();
 
         tgt = ov;
@@ -130,8 +131,20 @@ final class Lay {
             float y = H * 0.392f + cy * (sh + H * 0.026f);
             put(Hot.THEME0 + i, x, y, x + sw, y + sh);
         }
-        put(Hot.RESET, mg, H * 0.665f, W - mg, H * 0.720f);
-        put(Hot.ABOUT, mg, H * 0.735f, W - mg, H * 0.790f);
+        put(Hot.SKIN_BTN, mg, H * 0.622f, W - mg, H * 0.672f);
+        put(Hot.RESET, mg, H * 0.690f, W - mg, H * 0.740f);
+        put(Hot.ABOUT, mg, H * 0.752f, W - mg, H * 0.802f);
+    }
+
+    private void skins() {
+        back();
+        float mg = m(), gw = (W - 2 * mg - W * 0.030f) / 2f, gh = H * 0.168f;
+        for (int i = 0; i < Design.SKIN_NAME.length; i++) {
+            int cx = i % 2, cy = i / 2;
+            float x = mg + cx * (gw + W * 0.030f);
+            float y = H * 0.208f + cy * (gh + H * 0.030f);
+            put(Hot.SKIN0 + i, x, y, x + gw, y + gh);
+        }
     }
 
     private void help() {

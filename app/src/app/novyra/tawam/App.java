@@ -46,6 +46,10 @@ final class App {
     float veil = 0f;
     /** The ring that spreads from the finger on every tap. */
     float rippleT = 0f, rippleX = 0f, rippleY = 0f;
+    /** The one line a new mechanic gets the first time it appears, and nothing else. */
+    String tip;
+    float tipT = 0f;
+
     /** The one-tap retry that replaces the old "this level is hard" card. */
     boolean retryShown = false, retrySticky = false;
     float retryT = 0f;
@@ -76,6 +80,7 @@ final class App {
     void update(float dt) {
         clock += dt;
         if (toastT > 0f) toastT = Math.max(0f, toastT - dt);
+        if (tipT > 0f) tipT = Math.max(0f, tipT - dt);
         if (pressedT > 0f) { pressedT -= dt; if (pressedT <= 0f) pressed = Hot.NONE; }
         if (rippleT > 0f) rippleT = Math.max(0f, rippleT - dt);
         if (veil > 0f) veil = Math.max(0f, veil - dt * 3.6f);
@@ -110,6 +115,12 @@ final class App {
         } else if (sim.event == Sim.EV_KEY) {
             sfx = SFX_KEY;
             vib = VIB_STAR;
+        } else if (sim.event == Sim.EV_CROWN) {
+            float xa = sim.halfW + sim.u * sim.halfW, xb = sim.halfW - sim.u * sim.halfW, y = sim.yOf(sim.v);
+            fx.burst(xa, y, Design.GOLD, 14, 0.42f, lay.W);
+            fx.burst(xb, y, Design.GOLD, 14, 0.42f, lay.W);
+            sfx = SFX_STAR;
+            vib = VIB_CLEAR;
         } else if (sim.event == Sim.EV_NEAR) {
             // a clean pass: sparks on both twins and a soft tick
             float xa = sim.halfW + sim.u * sim.halfW, xb = sim.halfW - sim.u * sim.halfW, y = sim.yOf(sim.v);
@@ -131,6 +142,7 @@ final class App {
         clearShards = sim.runShards;
         clearDeaths = sim.deaths;
         clearAnim = 0f;
+        if (sim.hasCrown) prog.markCrown(sim.level);
         if (challengeMode && ch != null) {
             challengeWon = Challenge.done(ch, clearShards, clearTime, clearDeaths);
             if (challengeWon) {
@@ -175,7 +187,7 @@ final class App {
     void move(float x, float y) {
         if (!dragging || ui.screen != Ui.PLAY || ui.overlay != Ui.OV_NONE) { lastX = x; lastY = y; return; }
         float dx = x - lastX;
-        sim.drag(sim.mirror ? -dx : dx, y - lastY);
+        sim.drag(sim.effMirror() ? -dx : dx, y - lastY);
         lastX = x; lastY = y;
         float mx = x - downX, my = y - downY;
         if (mx * mx + my * my > lay.W * lay.W * 0.0004f) moved = true;
@@ -290,8 +302,20 @@ final class App {
                 persist();
                 return;
             }
+            if (id == Hot.SKIN_BTN) { go(Ui.SKIN); return; }
             if (id == Hot.RESET) { ui.overlay = Ui.OV_RESET; return; }
             if (id == Hot.ABOUT) { ui.screen = Ui.HELP; return; }
+            return;
+        }
+        if (ui.screen == Ui.SKIN) {
+            if (id >= Hot.SKIN0 && id < Hot.SKIN0 + Design.SKIN_NAME.length) {
+                int i = id - Hot.SKIN0;
+                if (!prog.skinUnlocked(i)) { toast("بدها " + prog.skinNeedText(i)); return; }
+                prog.skin = i;
+                persist();
+                sfx = SFX_UNLOCK;
+                return;
+            }
             return;
         }
         if (ui.screen == Ui.HELP) {
@@ -398,6 +422,16 @@ final class App {
         sfx = SFX_START;
         fx.reset();
         hint = (lvl < 3 && prog.opened < 6) ? 1f : 0f;
+        // a new mechanic gets one line, the first time it ever appears, and no other tutorial
+        int m = sim.mech;
+        if (m != Mechanic.NONE && !prog.mechSeen(m)) {
+            prog.markMech(m);
+            tip = Mechanic.line(m);
+            tipT = 4.4f;
+        } else {
+            tip = null;
+            tipT = 0f;
+        }
         prog.opened++;
         prog.lastLevel = lvl;
         persist();

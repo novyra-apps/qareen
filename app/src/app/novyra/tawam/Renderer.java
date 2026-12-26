@@ -21,9 +21,11 @@ final class Renderer {
             else if (ui.screen == Ui.CHAL) challenges(g, app, W, H);
             else if (ui.screen == Ui.SET) settings(g, app, W, H);
             else if (ui.screen == Ui.HELP) help(g, app, W, H);
+            else if (ui.screen == Ui.SKIN) skins(g, app, W, H);
         }
 
         if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE && app.retryShown) retryPill(g, app, W, H);
+        if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE && app.tipT > 0f && app.tip != null) tip(g, app, W, H);
 
         // a card slides up into place instead of appearing on a hard cut
         if (ui.overlay != Ui.OV_NONE) {
@@ -57,6 +59,19 @@ final class Renderer {
         g.arc(app.rippleX, app.rippleY, rad, 0f, 360f, Design.alpha(app.accentA(), fade * 0.45f),
                 Math.max(1.6f, W * 0.0045f * fade));
         g.circle(app.rippleX, app.rippleY, W * 0.010f * fade, Design.alpha(0xFFFFFFFF, fade * 0.55f));
+    }
+
+    /** The single line a new mechanic gets the first time it shows up. */
+    private static void tip(Gfx g, App app, float W, float H) {
+        float k = Math.min(1f, app.tipT / 0.5f);
+        float size = Design.small(W) * 1.06f;
+        float w = Math.min(W * 0.90f, g.textW(app.tip, size, true) + W * 0.13f);
+        float h = H * 0.052f, y = H * 0.585f;
+        g.roundRect(W * 0.5f - w * 0.5f, y, W * 0.5f + w * 0.5f, y + h, h * 0.5f,
+                Design.alpha(0xFFFFFFFF, k * 0.94f));
+        g.roundRectStroke(W * 0.5f - w * 0.5f, y, W * 0.5f + w * 0.5f, y + h, h * 0.5f,
+                Design.alpha(app.accentA(), k * 0.55f), 1.6f);
+        Design.mid(g, app.tip, W * 0.5f, y + h * 0.5f, size, Design.alpha(Design.TXT, k), true);
     }
 
     /** The one-tap retry: a small pill in the field, so a death never costs a screen. */
@@ -246,7 +261,7 @@ final class Renderer {
         Design.trophyIcon(g, W * 0.845f, cy, W * 0.024f, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), W * 0.845f, cy + W * 0.042f, Design.tiny(W), Design.TXT2, false);
 
-        Design.mid(g, "توأم ١٫٤", axis, H * 0.955f, Design.tiny(W), Design.MUTED, false);
+        Design.mid(g, "توأم ١٫٥", axis, H * 0.955f, Design.tiny(W), Design.MUTED, false);
     }
 
     private static void tile(Gfx g, App app, int id, String title, String sub, int icon) {
@@ -322,6 +337,12 @@ final class Renderer {
                     open ? Design.TXT : Design.TXT2, true);
             if (open) {
                 stars(g, numX, r[3] + h * 0.52f, W * 0.0135f, W * 0.032f, app.prog.starsOf(lvl), 3, Design.GOLD);
+                if (app.prog.hasCrown(lvl)) {
+                    float cx2 = r[0] + h * 0.80f, cy2 = r[1] - h * 0.52f, cw = W * 0.016f, chh = W * 0.011f;
+                    g.poly(new float[]{cx2 - cw, cy2 + chh, cx2 - cw, cy2 - chh * 0.30f, cx2 - cw * 0.42f, cy2 + chh * 0.22f,
+                            cx2, cy2 - chh * 0.78f, cx2 + cw * 0.42f, cy2 + chh * 0.22f, cx2 + cw, cy2 - chh * 0.30f, cx2 + cw, cy2 + chh},
+                            Design.GOLD);
+                }
             } else {
                 Design.lock(g, r[0] + h * 0.80f, (r[1] + r[3]) * 0.5f, h * 0.40f, Design.MUTED);
             }
@@ -379,7 +400,18 @@ final class Renderer {
             }
 
         }
-        Design.mid(g, "التحديات ما تغيّر تقدمك بالمراحل", W * 0.5f, H * 0.945f, Design.tiny(W), Design.MUTED, false);
+        int streak = app.prog.liveStreak();
+        if (streak > 0) {
+            String line = app.prog.streakToday()
+                    ? "سلسلتك " + Design.ar(streak) + " أيام" + Design.sep() + "اليوم محسوب"
+                    : "سلسلتك " + Design.ar(streak) + " أيام" + Design.sep() + "لا تكسرها اليوم";
+            float size = Design.small(W);
+            float tw = g.textW(line, size, true);
+            float tx = W * 0.5f + W * 0.018f;
+            Design.mid(g, line, tx, H * 0.918f, size, Design.TXT, true);
+            Design.flameIcon(g, tx - tw * 0.5f - W * 0.040f, H * 0.918f, W * 0.022f, Design.MG);
+        }
+        Design.mid(g, "التحديات ما تغيّر تقدمك بالمراحل", W * 0.5f, H * 0.952f, Design.tiny(W), Design.MUTED, false);
     }
 
     // ---------------- settings ----------------
@@ -417,6 +449,7 @@ final class Renderer {
             }
         }
 
+        pill(g, app.lay.at(Hot.SKIN_BTN), "أشكال التوأم", 1, a, app.pressed == Hot.SKIN_BTN && app.pressedT > 0, W);
         pill(g, app.lay.at(Hot.RESET), "تصفير التقدم", 3, a, app.pressed == Hot.RESET && app.pressedT > 0, W);
         float[] ab = app.lay.at(Hot.ABOUT);
         if (ab != null) {
@@ -424,7 +457,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], (ab[3] - ab[1]) * 0.5f, Design.LINE, 1.2f);
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.TXT, false);
         }
-        Design.mid(g, "توأم ١٫٤" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.885f, Design.tiny(W), Design.MUTED, false);
+        Design.mid(g, "توأم ١٫٥" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.858f, Design.tiny(W), Design.MUTED, false);
     }
 
     // ---------------- help ----------------
@@ -467,6 +500,47 @@ final class Renderer {
             }
         }
         if (line.length() > 0) Design.right(g, line.toString(), right, y, size, color, false);
+    }
+
+    // ---------------- cosmetics ----------------
+
+    private static void skins(Gfx g, App app, float W, float H) {
+        int a = app.accentA(), b = app.accentB();
+        header(g, app, W, H, "أشكال التوأم", "تتفتح بالنجوم" + Design.sep() + "والتاج بالمسار الصعب");
+
+        float cy0 = H * 0.146f;
+        Design.star(g, W * 0.30f, cy0, W * 0.021f, Design.GOLD);
+        Design.mid(g, Design.ar(app.prog.stars()), W * 0.355f, cy0, Design.body(W), Design.TXT, true);
+        float cw = W * 0.020f, ch = W * 0.014f, ccx = W * 0.58f;
+        g.poly(new float[]{ccx - cw, cy0 + ch, ccx - cw, cy0 - ch * 0.30f, ccx - cw * 0.42f, cy0 + ch * 0.22f,
+                ccx, cy0 - ch * 0.78f, ccx + cw * 0.42f, cy0 + ch * 0.22f, ccx + cw, cy0 - ch * 0.30f, ccx + cw, cy0 + ch},
+                Design.GOLD);
+        Design.mid(g, Design.ar(app.prog.crownCount()), W * 0.635f, cy0, Design.body(W), Design.TXT, true);
+
+        for (int i = 0; i < Design.SKIN_NAME.length; i++) {
+            float[] r = app.lay.at(Hot.SKIN0 + i);
+            if (r == null) continue;
+            boolean unl = app.prog.skinUnlocked(i), sel = app.prog.skin == i;
+            boolean pressed = app.pressed == Hot.SKIN0 + i && app.pressedT > 0;
+            float rad = W * 0.040f;
+            Design.panel(g, r[0], r[1], r[2], r[3], rad, i == Design.SKIN_CROWN ? Design.GOLD : a,
+                    (sel ? 1.28f : (unl ? 1f : 0.80f)) * (pressed ? 1.15f : 1f));
+            if (sel) g.roundRectStroke(r[0], r[1], r[2], r[3], rad, a, 2.6f);
+
+            float cx = (r[0] + r[2]) * 0.5f, cy = r[1] + (r[3] - r[1]) * 0.42f, rr = (r[3] - r[1]) * 0.155f;
+            Design.orb(g, cx - rr * 2.1f, cy, rr, a, unl ? i : 0);
+            Design.orb(g, cx + rr * 2.1f, cy, rr, b, unl ? i : 0);
+            if (!unl) {
+                g.circle(cx, cy, rr * 1.35f, Design.alpha(0xFFEFF5F9, 0.55f));
+                Design.lock(g, cx, cy, rr * 1.1f, Design.MUTED);
+            }
+            Design.mid(g, Design.SKIN_NAME[i], cx, r[1] + (r[3] - r[1]) * 0.76f, Design.body(W),
+                    unl ? Design.TXT : Design.TXT2, true);
+            String sub2 = sel ? "مختار" : (unl ? "متاح" : app.prog.skinNeedText(i));
+            Design.mid(g, sub2, cx, r[1] + (r[3] - r[1]) * 0.92f, Design.tiny(W) * 0.95f,
+                    sel ? a : (unl ? Design.TXT2 : Design.MUTED), false);
+        }
+        Design.mid(g, "التاج ينفتح بأخذ المسار الصعب في ٨ مراحل", W * 0.5f, H * 0.945f, Design.tiny(W), Design.MUTED, false);
     }
 
     // ---------------- play HUD ----------------

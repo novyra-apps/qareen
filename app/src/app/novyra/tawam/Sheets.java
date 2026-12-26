@@ -116,6 +116,13 @@ final class Sheets {
             for (int k = 0; k < 3; k++) {
                 missionRow(g, app, W, x, H * 0.485f + k * H * 0.062f, k, app.sim.level, app.missionNow[k], true);
             }
+            if (app.sim.hasCrown) {
+                float cw2 = W * 0.022f, ch2 = W * 0.015f, ccx = W * 0.5f - W * 0.085f, ccy = H * 0.663f;
+                g.poly(new float[]{ccx - cw2, ccy + ch2, ccx - cw2, ccy - ch2 * 0.30f, ccx - cw2 * 0.42f, ccy + ch2 * 0.22f,
+                        ccx, ccy - ch2 * 0.78f, ccx + cw2 * 0.42f, ccy + ch2 * 0.22f, ccx + cw2, ccy - ch2 * 0.30f, ccx + cw2, ccy + ch2},
+                        Design.GOLD);
+                Design.left(g, "أخذت التاج", ccx + cw2 * 1.8f, H * 0.663f, Design.small(W), Design.GOLD, true);
+            }
             g.line(W * 0.11f, H * 0.685f, W * 0.89f, H * 0.685f, Design.LINE, 1.2f);
             Design.right(g, app.newBest ? "أفضل وقت جديد" : "وقتك", x, H * 0.712f, Design.small(W),
                     app.newBest ? Design.GOLD : Design.TXT2, app.newBest);

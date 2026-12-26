@@ -4,7 +4,7 @@ package app.novyra.tawam;
 final class Sim {
 
     static final int PLAY = 0, DIE = 1, CLEAR = 2;
-    static final int EV_NONE = 0, EV_DIE = 1, EV_CLEAR = 2, EV_SHARD = 3, EV_KEY = 4, EV_NEAR = 5;
+    static final int EV_NONE = 0, EV_DIE = 1, EV_CLEAR = 2, EV_SHARD = 3, EV_KEY = 4, EV_NEAR = 5, EV_CROWN = 6;
 
     static final float TAU = 0.034f;
     static final float SENS = 1.16f;
@@ -32,6 +32,13 @@ final class Sim {
      *  rather than every frame; at 60 fps that is a fifth of the cost and it feels the same. */
     float nearScan = 0f;
 
+    // ---- the mechanic of this level, and the optional hard path ----
+    int mech = Mechanic.NONE;
+    boolean swapOn = false, wallSolid = false;
+    float swapFlash = 0f;              // counts down after each role swap, for the cue
+    float crownU, crownV;              // the hard path's crown, opposite the door and high up
+    boolean hasCrown = false;
+
     // challenge modifiers (campaign leaves these at their defaults)
     float hazardScale = 1f, chaseScale = 1f;
     boolean mirror = false, shardsOff = false;
@@ -53,6 +60,7 @@ final class Sim {
         time += dt;
         event = EV_NONE;
         if (state == PLAY) {
+            updateMech(dt);
             float k = 1f - (float) Math.exp(-dt / TAU);
             u += (tu - u) * k;
             v += (tv - v) * k;
@@ -64,8 +72,8 @@ final class Sim {
                 die();
             } else {
                 pickups(lvl);
-                if (hit()) die();
-                else if (v > Levels.LVH * 0.972f && Math.abs(u - lvl.doorU) <= lvl.doorHalf) {
+                if (hit() || wallHit()) die();
+                else if (v > Levels.LVH * 0.972f && Math.abs(u - doorU()) <= lvl.doorHalf) {
                     state = CLEAR;
                     timer = CLEAR_TIME;
                     event = EV_CLEAR;
@@ -90,6 +98,42 @@ final class Sim {
         }
     }
 
+    /** Run the level's mechanic for this frame: the door slides, the wall opens and closes,
+     *  the twins trade roles. All three are driven by the run clock, so they replay exactly. */
+    private void updateMech(float dt) {
+        if (swapFlash > 0f) swapFlash = Math.max(0f, swapFlash - dt);
+        if (mech == Mechanic.SWAP) {
+            boolean on = (time % 9f) >= 4.5f;
+            if (on != swapOn) { swapOn = on; swapFlash = 0.9f; }
+        } else if (swapOn) {
+            swapOn = false;
+        }
+        wallSolid = mech == Mechanic.WALL && (time % 4.4f) >= 2.6f;
+    }
+
+    /** Where the door actually is this frame. A moving door slides, and stays inside the field. */
+    float doorU() {
+        Levels.Lv lv = Levels.ALL[level];
+        if (mech != Mechanic.DOOR) return lv.doorU;
+        float t = 1f + Mechanic.tier(level) * 0.5f;
+        float amp = 0.080f * t;
+        float period = 7.6f / t;
+        float u = lv.doorU + amp * (float) Math.sin(6.2831853 * time / period);
+        float lim = 1f - lv.doorHalf - 0.015f;
+        return Math.max(-lim, Math.min(lim, u));
+    }
+
+    /** True when the finger's direction is currently inverted, by a challenge or by the swap. */
+    boolean effMirror() { return mirror ^ swapOn; }
+
+    /** The wall that appears across the pair's lane. Solid for 1.8 s of every 4.4 s. */
+    float wallV() { return Levels.LVH * 0.55f; }
+
+    private boolean wallHit() {
+        if (!wallSolid) return false;
+        return Math.abs(v - wallV()) <= r / fieldH + 0.018f;
+    }
+
     private void die() {
         state = DIE;
         timer = DIE_TIME;
@@ -109,6 +153,10 @@ final class Sim {
     void respawn() {
         nearCd = 0f;
         nearScan = 0f;
+        hasCrown = false;
+        swapOn = false;
+        wallSolid = false;
+        swapFlash = 0f;
         u = tu = START_U;
         v = tv = START_V;
         state = PLAY;
@@ -129,6 +177,11 @@ final class Sim {
             hasKey = true;
             event = EV_KEY;
         }
+        // the optional hard path: a crown on the far side, high up, on the way to the door
+        if (!hasCrown && Math.abs(u - crownU) <= 0.07f && Math.abs(v - crownV) <= 0.06f) {
+            hasCrown = true;
+            event = EV_CROWN;
+        }
         if (shardsOff) return;
         for (int i = 0; i < lv.shU.length; i++) {
             if ((shardMask & (1 << i)) != 0) continue;
@@ -143,7 +196,13 @@ final class Sim {
     /** Fresh run on level i: timers, shards, key and counters all reset. */
     void setLevel(int i) {
         level = i;
-        shardTotal = Levels.ALL[i].shU.length;
+        mech = Mechanic.of(i);
+        Levels.Lv lv = Levels.ALL[i];
+        crownV = Levels.LVH * 0.80f;
+        float cu = -lv.doorU;
+        crownU = Math.max(uMin + 0.07f, Math.min(uMax - 0.07f, cu));
+        hasCrown = false;
+        shardTotal = lv.shU.length;
         time = 0f;
         chaseStart = 0f;
         deaths = 0;
@@ -253,6 +312,8 @@ final class Sim {
         s.hasKey = hasKey; s.shardMask = shardMask; s.chaseV = chaseV; s.chaseStart = chaseStart;
         s.runShards = runShards; s.deaths = deaths; s.shardTotal = shardTotal; s.camV = camV;
         s.nearCd = nearCd; s.nearScan = nearScan;
+        s.mech = mech; s.swapOn = swapOn; s.wallSolid = wallSolid; s.swapFlash = swapFlash;
+        s.crownU = crownU; s.crownV = crownV; s.hasCrown = hasCrown;
         s.hazardScale = hazardScale; s.chaseScale = chaseScale; s.mirror = mirror; s.shardsOff = shardsOff;
         return s;
     }

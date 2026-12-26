@@ -20,5 +20,8 @@ final class Hot {
 
     static final int CHAL0 = 80;       // +0..2 daily, +3 weekly
 
+    static final int SKIN_BTN = 75;    // the cosmetics row in settings
+    static final int SKIN0 = 90;       // +0..5 the twins' shapes
+
     private Hot() { }
 }
