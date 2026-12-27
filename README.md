@@ -62,6 +62,20 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
+## ما الجديد في ٢٫٣٫٤ — الأنماط التلاتة صارت تشتغل
+
+- **السبب:** أزرار النمط بالرئيسية كانت توصل لفرع بالكود بيرجع بدون ما يعمل شي (فرع ثاني ميت كان فيه المعالجة). فما كان يتبدّل غير اللون… ولا حتى اللون: النمط كان ثابت على «عادي».
+- **الإصلاح:** الضغط على «عادي/سباق/ظلام» بيبدّل النمط فعلاً، بيحفظه بالـsave، والمستوى الجاي بيبدأ فيه.
+- **علّة تانية انكشفت:** بنمط «سباق» كانت الإعادة بتقتل اللاعب فورًا (ساعة الجولة ما كانت بتتصفّر عند الإعادة، فالهدف كان محسوب من أول المحاولة). صارت الإعادة تبدأ جولة جديدة بساعة من الصفر.
+- فحص آلي جديد (٣٤ فحص): كل نمط بيتبدّل وينحفظ وينقرأ من الـsave، المستوى بيبدأ بالنمط، وكل نمط بيوصل للباب وبتطلع شاشة الفوز، وكل نمط بيموت وبيعيد بلا تعليق. وكل أبواب الرئيسية بتفتح شاشاتها والرجوع بيرجّع للرئيسية.
+
+## What is new in 2.3.4 — the three styles actually work
+
+- **The cause:** the style chips on the home screen reached a branch that returned without doing anything; the real handler sat in a dead duplicate block below it, so the mode never changed.
+- **The fix:** tapping normal / race / dark switches the mode, saves it, and the next level starts in it.
+- **A second bug it uncovered:** in race style a retry killed the player instantly, because the run clock was not reset on retry while the race goal reads that clock. A retry is now a fresh run from zero.
+- A new automated check (34 checks): every style switches, saves, reads back from the save, starts the level, reaches the doors, shows the clear card, dies and retries without hanging; and every home door opens its screen with back returning home.
+
 ## ما الجديد في ٢٫٣٫٣ — زر الإعلان يشتغل، وحركة أنعم
 
 - **زر «شاهد إعلان» صار يشتغل دايمًا:** كان الزر ما بينرسم إلا إذا كان في إعلان محمَّل، فكان يبان كأنه معطّل. صار يظهر دائمًا مع بطاقة الإعادة: إذا في إعلان بيفتحه، وإذا ما في (بلا نت أو ما في تعبئة) بيعطي نفس المكافأة — محاولة محمية ٤ ثواني — وبيكتب على الزر «حماية تجريبية — الإعلان غير متاح» وبيرفع رسالة توضّح إن الإعلان مو متاح.

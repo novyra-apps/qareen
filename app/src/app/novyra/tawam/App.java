@@ -180,6 +180,10 @@ final class App {
      *  the no-death mission mean what they always meant. */
     void retryLevel() {
         sim.respawn();
+        // a retry is a fresh attempt, so the run clock starts again too. Without this the race
+        // style killed the player the instant they retried, because its goal reads the clock.
+        sim.time = 0f;
+        sim.chaseStart = 0f;
         retryShown = false;
         retrySticky = false;
         retryT = 0f;
@@ -337,6 +341,14 @@ final class App {
             else if (id == Hot.TILE_HELP) { go(Ui.HELP); }
             else if (id == Hot.DAILY) { go(Ui.CHAL); }
             else if (id == Hot.TWINS) { twinsT = TWINS_T; }
+            else if (id >= Hot.MODE0 && id <= Hot.MODE0 + 2) {
+                // the three play styles: the tap switches the mode, saves it, and the next level
+                // starts in it (startLevel copies prog.mode into the sim)
+                int m = id - Hot.MODE0;
+                if (prog.mode != m) { prog.mode = m; sfx = SFX_UNLOCK; toast("النمط: " + Modes.name(m)); }
+                persist();
+                rebuild();
+            }
             return;
         }
         if (id == Hot.BACK) {
@@ -396,14 +408,6 @@ final class App {
                 persist();
                 sfx = SFX_UNLOCK;
                 return;
-            }
-            return;
-        }
-        if (ui.screen == Ui.HOME) {
-            if (id >= Hot.MODE0 && id <= Hot.MODE0 + 2) {
-                prog.mode = id - Hot.MODE0;
-                persist();
-                rebuild();
             }
             return;
         }
