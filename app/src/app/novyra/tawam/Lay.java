@@ -98,8 +98,9 @@ final class Lay {
 
     private void map() {
         back();
-        float cw = (W - 2 * m() - 4 * W * 0.018f) / 5f;
-        for (int i = 0; i < 5; i++) {
+        int nw = Levels.WORLD_NAMES.length;
+        float cw = (W - 2 * m() - (nw - 1) * W * 0.018f) / nw;
+        for (int i = 0; i < nw; i++) {
             float x = m() + i * (cw + W * 0.018f);
             put(Hot.WORLD0 + i, x, H * 0.118f, x + cw, H * 0.168f);
         }

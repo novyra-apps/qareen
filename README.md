@@ -62,6 +62,22 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
+## ما الجديد في ٢٫٣ — مراحل أطول، عالم «قاعة المرايا»، ونمطان
+
+- **مراحل أطول فعلًا:** العوالم من الرابع إلى السادس (المراحل ٣١–٦٠) صارت مقطعين: ارتفاع العالم ٣٫٠ ← ٦٫٠ وحدات، عدد الحواجز يتضاعف (المرحلة ٣١: ٣٧ ← ٧١)، وفيها نقطة حفظ عند الوصلة (٣٫٠٥) — الموت في المقطع الثاني يرجّعك للوصلة، لا لأول المرحلة. هدف الوقت ×١٫٩.
+- **عالم سادس «قاعة المرايا»:** عشر مراحل (٥١–٦٠) ببنية مختلفة: فواصل تمتد عرض الممر كله، وفتحة واحدة تتبدّل بين الوسط والحافتين، مع قضبان تمسح الفتحة. ليست تلوينًا لعالم قديم — الشكل نفسه جديد، ومعه اسمه ووصفه «مرايا متعاكسة» في الخريطة وشاشة نهاية العالم.
+- **نمطان في الرئيسية:** «عادي»، «سباق» (هدف الوقت قانون: تجاوزه ينهي الجولة)، «ظلام» (مدى الرؤية يضيق من فوق وتحت). الاختيار من صف في الرئيسية ويُحفظ مع التقدّم.
+- **إعلانات أثناء اللعب:** شريط سفلي (وحدة Google التجريبية) لا يغطي الملعب — الملعب ينتهي فوقه — وإعلان بمكافأة عند الخسارة يمنح محاولة محمية إن شئت. لا شيء يقطع اللعب من دون اختيارك، واللعبة تعمل لو فشل تحميل أي إعلان.
+- **إصلاحات هذه النسخة:** بطاقة الخريطة في الرئيسية صارت تقول عدد العوالم بالكلمات («ستة عوالم، ٦٠ مرحلة») بدل رقم صغير يلتبس؛ أرقام شريط الإحصاءات كبرت ووضحت على ٧٢٠ و١٠٨٠؛ وتلاشي «ظلام» في أسفل الشاشة خفّ فبقيت الأزرار مقروءة.
+
+## What is new in 2.3 — longer levels, the Mirror Hall, and two modes
+
+- **Levels that are actually longer:** worlds four to six (levels 31–60) are two segments each: the world is 3.0 → 6.0 units tall, the hazards double (level 31: 37 → 71), and a checkpoint sits at the seam (3.05), so a death in the second segment restarts there, not at the bottom. The time goal is ×1.9.
+- **A sixth world, «قاعة المرايا» (Mirror Hall):** ten levels (51–60) with a structure of its own — dividers across the whole lane with a single slot that alternates between the middle and the edges, plus bars sweeping the slot. Not a recolour: the shape is new, and it has its own name and note in the map and the world-end sheet.
+- **Two modes on the home screen:** Normal, Race (the time goal ends the run when missed), and Dark (the visible band narrows from above and below). The picker is a row on the home screen and the choice is saved with progress.
+- **Ads during play:** a bottom strip (Google test unit) that the field is laid out above, and a rewarded ad after a death that can shield the next attempt. Nothing interrupts play without your choice, and the game runs if an ad fails to load.
+- **Fixed in this build:** the home map tile now says the world count in words («ستة عوالم، ٦٠ مرحلة») instead of a small digit that read wrong; the stats-bar numbers are bigger and clear at 720 and 1080; and dark mode's lower fade is gentler so the controls stay readable.
+
 ## ما الجديد في ١٫١ — برج الزجاج
 
 اللعبة نفسها والقواعد والتحكم وترتيب الشاشات ما تغيّرت. اللي تغيّر هو الشكل:

@@ -296,7 +296,11 @@ final class Renderer {
                     Design.small(W) * 0.98f, Design.INK, true);
         }
 
-        tile(g, app, Hot.TILE_MAP, "الخريطة", "٥ عوالم" + Design.sep() + "٥٠ مرحلة", 0);
+        // the count in words: the Arabic-Indic ٥ and ٠ look alike at this size, and a world
+        // count that reads as zero is worse than no count at all
+        int worlds = (Levels.ALL.length + Levels.PER_WORLD - 1) / Levels.PER_WORLD;
+        String wname = worlds == 6 ? "ستة عوالم" : (worlds == 5 ? "خمسة عوالم" : Design.ar(worlds) + " عوالم");
+        tile(g, app, Hot.TILE_MAP, "الخريطة", wname + Design.sep() + Design.ar(Levels.ALL.length) + " مرحلة", 0);
         tile(g, app, Hot.TILE_CHAL, "التحديات", "يومية وأسبوعية", 1);
         tile(g, app, Hot.TILE_SET, "الإعدادات", "صوت وألوان", 2);
         tile(g, app, Hot.TILE_HELP, "كيف تلعب", "القواعد بسرعة", 3);
@@ -329,8 +333,10 @@ final class Renderer {
         float c0 = W * 0.06f + cw * 0.5f;
         // the bar's own metrics, so the numbers stay inside it on a short screen
         float ir = Math.min(W * 0.022f, sh * 0.19f);
-        float isz = Math.min(Design.tiny(W), sh * 0.30f);
-        float iy = cy + Math.min(W * 0.042f, sh * 0.25f);
+        // the numbers are read at a glance, so they get the room: small enough to fit the pill,
+        // large enough that ٠ and ٥ cannot be confused on a 720-wide screen
+        float isz = Math.min(Design.small(W) * 0.86f, sh * 0.34f);
+        float iy = cy + Math.min(W * 0.048f, sh * 0.29f);
         Design.star(g, c0, cy, ir, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.stars()), c0, iy, isz, Design.TXT2, false);
         Design.diamond(g, c0 + cw, cy, ir * 0.92f, 0xFF5FA8C8);
@@ -342,7 +348,7 @@ final class Renderer {
 
         // with a banner on the ground band the version line would sit behind it
         if (!AdsCfg.ENABLED) {
-            Design.mid(g, "قرين ٢٫٢", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+            Design.mid(g, "قرين ٢٫٣", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
         }
     }
 
@@ -375,7 +381,7 @@ final class Renderer {
         int a = app.accentA(), b = app.accentB();
         header(g, app, W, H, "الخريطة", null);
 
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < Levels.WORLD_NAMES.length; i++) {
             float[] r = app.lay.at(Hot.WORLD0 + i);
             if (r == null) continue;
             boolean act = app.ui.world == i, unl = app.prog.worldUnlocked(i);
@@ -545,7 +551,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.INK, Math.max(2.4f, abh * 0.06f));
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.INK, true);
         }
-        Design.mid(g, "قرين ٢٫٢" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        Design.mid(g, "قرين ٢٫٣" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     // ---------------- help ----------------

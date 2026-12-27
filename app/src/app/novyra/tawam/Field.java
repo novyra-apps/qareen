@@ -62,13 +62,16 @@ final class Field {
 
         // dark: the player sees a window around the pair and nothing else
         if (s.mode == Modes.DARK && s.state == Sim.PLAY) {
-            float py = s.yOf(s.v), win = H * 0.16f;
+            float py = s.yOf(s.v), win = H * 0.18f;
             float top = s.topPad + H * 0.012f, bot = H * 0.982f - s.botPad;
+            // the dark above falls away hard, the dark below stays light: the bottom of the field
+            // is where the thumb and the retry buttons live, and they must stay readable
+            float[] up = {0.30f, 0.58f, 0.84f};
+            float[] down = {0.22f, 0.34f, 0.46f};
             for (int i = 0; i < 3; i++) {
-                float da = 0.34f + i * 0.24f;
-                float t2 = win + i * H * 0.055f;
-                g.rect(0, top, W, Math.max(top, py - t2), Design.alpha(Design.INK, da));
-                g.rect(0, Math.min(bot, py + t2), W, bot, Design.alpha(Design.INK, da));
+                float t2 = win + i * H * 0.058f;
+                g.rect(0, top, W, Math.max(top, py - t2), Design.alpha(Design.INK, up[i]));
+                g.rect(0, Math.min(bot, py + t2), W, bot, Design.alpha(Design.INK, down[i]));
             }
         }
         // the death holds here: the board dims and the twins are gone, so the frozen level

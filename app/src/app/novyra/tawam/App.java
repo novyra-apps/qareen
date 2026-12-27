@@ -325,7 +325,7 @@ final class App {
             return;
         }
         if (ui.screen == Ui.MAP) {
-            if (id >= Hot.WORLD0 && id < Hot.WORLD0 + 5) {
+            if (id >= Hot.WORLD0 && id < Hot.WORLD0 + Levels.WORLD_NAMES.length) {
                 int w = id - Hot.WORLD0;
                 if (!prog.worldUnlocked(w)) { toast("أكمل العالم السابق أول"); return; }
                 ui.world = w;
