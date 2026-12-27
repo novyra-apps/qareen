@@ -22,6 +22,7 @@ final class Progress {
     int skin = 0;                      // which shape the twins wear
     int mechSeen = 0;                  // bit m = mechanic m has been introduced already
     int obsSeen = 0;                   // bit k = hazard kind k has been explained already
+    int mode = Modes.NORMAL;           // the play style the player picked
 
     boolean isCleared(int lvl) { return (cleared & (1L << lvl)) != 0; }
 
@@ -156,7 +157,7 @@ final class Progress {
         b.append(";lp=").append(lastLevel).append(";op=").append(opened);
         b.append(";cs=").append(challengeStreak).append(";cd=").append(lastChallengeDay);
         b.append(";cr=").append(crowns).append(";sk=").append(skin).append(";ms=").append(mechSeen);
-        b.append(";ob=").append(obsSeen);
+        b.append(";ob=").append(obsSeen).append(";md=").append(mode);
         b.append(";ch=");
         boolean first = true;
         for (String k : challenges) { if (!first) b.append(','); b.append(k); first = false; }
@@ -183,6 +184,7 @@ final class Progress {
                 else if (k.equals("sk")) skin = Integer.parseInt(v);
                 else if (k.equals("ms")) mechSeen = Integer.parseInt(v);
                 else if (k.equals("ob")) obsSeen = Integer.parseInt(v);
+                else if (k.equals("md")) mode = Integer.parseInt(v);
                 else if (k.equals("m")) {
                     String[] a = v.split(",");
                     for (int i = 0; i < a.length && i < mission.length; i++) mission[i] = Integer.parseInt(a[i]);

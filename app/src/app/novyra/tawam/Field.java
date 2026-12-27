@@ -60,6 +60,17 @@ final class Field {
             g.circle(app.fx.px[i], app.fx.py[i], s.r * 0.15f * (0.4f + al), Design.alpha(app.fx.col[i], al * 0.85f));
         }
 
+        // dark: the player sees a window around the pair and nothing else
+        if (s.mode == Modes.DARK && s.state == Sim.PLAY) {
+            float py = s.yOf(s.v), win = H * 0.16f;
+            float top = s.topPad + H * 0.012f, bot = H * 0.982f - s.botPad;
+            for (int i = 0; i < 3; i++) {
+                float da = 0.34f + i * 0.24f;
+                float t2 = win + i * H * 0.055f;
+                g.rect(0, top, W, Math.max(top, py - t2), Design.alpha(Design.INK, da));
+                g.rect(0, Math.min(bot, py + t2), W, bot, Design.alpha(Design.INK, da));
+            }
+        }
         // the death holds here: the board dims and the twins are gone, so the frozen level
         // reads as stopped rather than as a level that is still running
         if (s.state == Sim.DIE) {

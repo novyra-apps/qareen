@@ -25,6 +25,8 @@ final class Sim {
     float[] shU, shV;
     /** Seconds of grace after a rewarded retry: nothing can kill the pair while it runs. */
     float shieldT = 0f;
+    /** Which play style this run uses (see Modes). */
+    int mode = Modes.NORMAL;
 
     float u = START_U, v = START_V, tu = START_U, tv = START_V;
     int level = 0, state = PLAY;
@@ -89,6 +91,8 @@ final class Sim {
             Levels.Lv lvl = Levels.ALL[level];
             chaseV = -0.30f + lvl.chase * chaseScale * (time - chaseStart);
             boolean shielded = shieldT > 0f;
+            // race: the time goal is the law. Miss it and the run ends there.
+            if (mode == Modes.RACE && time > Missions.goal(level)) { die(); return; }
             if (!shielded && v < chaseV + (r / fieldH) * 1.2f) {
                 die();
             } else {
@@ -379,6 +383,7 @@ final class Sim {
         s.crownU = crownU; s.crownV = crownV; s.hasCrown = hasCrown;
         s.hazardScale = hazardScale; s.chaseScale = chaseScale; s.mirror = mirror; s.shardsOff = shardsOff;
         s.worldH = worldH; s.checkpointV = checkpointV; s.botPad = botPad; s.shieldT = shieldT;
+        s.mode = mode;
         s.obsA = obsA; s.obsB = obsB; s.shU = shU; s.shV = shV;
         return s;
     }

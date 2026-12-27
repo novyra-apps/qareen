@@ -4,7 +4,7 @@ package app.novyra.tawam;
  *  so a button can never be drawn somewhere it is not tappable. */
 final class Lay {
 
-    static final int N = Hot.SKIN0 + 8;
+    static final int N = Hot.MODE0 + 3;
     final float[][] r = new float[N][];
     final float[][] base = new float[N][];
     final float[][] ov = new float[N][];
@@ -66,17 +66,27 @@ final class Lay {
 
     /** The home column: five blocks, one gutter between them, the same gutter under the header and
      *  above the ground. Nothing is spaced by eye, so no gap can grow into a hole. */
-    static final float HOME_HERO_TOP = 0.225f, HOME_HERO_H = 0.140f, HOME_TILE_H = 0.104f;
-    static final float HOME_DAILY_H = 0.086f, HOME_STATS_H = 0.074f, HOME_GUTTER = 0.0355f;
-    static final float HOME_STATS_TOP = HOME_HERO_TOP + HOME_HERO_H + HOME_GUTTER
+    static final float HOME_HERO_TOP = 0.225f, HOME_HERO_H = 0.126f, HOME_TILE_H = 0.098f;
+    static final float HOME_DAILY_H = 0.082f, HOME_STATS_H = 0.070f, HOME_MODE_H = 0.050f;
+    static final float HOME_GUTTER = 0.0252f;
+    static final float HOME_MODE_TOP = HOME_HERO_TOP + HOME_HERO_H + HOME_GUTTER;
+    static final float HOME_STATS_TOP = HOME_MODE_TOP + HOME_MODE_H + HOME_GUTTER
             + 2 * HOME_TILE_H + 2 * HOME_GUTTER + HOME_DAILY_H + HOME_GUTTER;
 
     private void home() {
         float mg = m();
         float heroTop = H * HOME_HERO_TOP;
         put(Hot.HERO, mg, heroTop, W - mg, heroTop + H * HOME_HERO_H);
+        // the play-style strip: three chips, one tap, remembered in the save
+        float my = H * HOME_MODE_TOP, mh = H * HOME_MODE_H;
+        float gap = W * 0.014f;
+        float chip = (W - 2 * mg - 2 * gap) / 3f;
+        for (int i = 0; i < 3; i++) {
+            float x = mg + i * (chip + gap);
+            put(Hot.MODE0 + i, x, my, x + chip, my + mh);
+        }
         float tw = (W - 2 * mg - W * 0.045f) / 2f, th = H * HOME_TILE_H;
-        float y0 = heroTop + H * HOME_HERO_H + H * HOME_GUTTER;
+        float y0 = my + mh + H * HOME_GUTTER;
         put(Hot.TILE_MAP, mg, y0, mg + tw, y0 + th);
         put(Hot.TILE_CHAL, mg + tw + W * 0.045f, y0, W - mg, y0 + th);
         float y1 = y0 + th + H * HOME_GUTTER;

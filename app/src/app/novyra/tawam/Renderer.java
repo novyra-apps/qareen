@@ -283,6 +283,19 @@ final class Renderer {
             Design.mid(g, app.prog.clearedCount() == 0 ? "ابدأ" : "تابع", bl + bw * 0.5f, bt + bh * 0.5f, Design.body(W), Design.INK, true);
         }
 
+        // the play styles: one row, the chosen one filled
+        for (int i = 0; i < 3; i++) {
+            float[] mr = app.lay.at(Hot.MODE0 + i);
+            if (mr == null) continue;
+            boolean on = app.prog.mode == i;
+            float hh = mr[3] - mr[1], rad = hh * 0.5f;
+            g.roundRect(mr[0], mr[1] + hh * 0.10f, mr[2], mr[3] + hh * 0.10f, rad, Design.alpha(Design.SHADOW, 0.45f));
+            g.roundRect(mr[0], mr[1], mr[2], mr[3], rad, on ? Design.YEL : Design.CREAM);
+            g.roundRectStroke(mr[0], mr[1], mr[2], mr[3], rad, Design.INK, Math.max(2f, hh * 0.06f));
+            Design.mid(g, Modes.name(i), (mr[0] + mr[2]) * 0.5f, (mr[1] + mr[3]) * 0.5f,
+                    Design.small(W) * 0.98f, Design.INK, true);
+        }
+
         tile(g, app, Hot.TILE_MAP, "الخريطة", "٥ عوالم" + Design.sep() + "٥٠ مرحلة", 0);
         tile(g, app, Hot.TILE_CHAL, "التحديات", "يومية وأسبوعية", 1);
         tile(g, app, Hot.TILE_SET, "الإعدادات", "صوت وألوان", 2);

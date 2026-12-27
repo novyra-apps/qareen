@@ -23,6 +23,7 @@ final class Hot {
 
     static final int SKIN_BTN = 75;    // the cosmetics row in settings
     static final int SKIN0 = 90;       // +0..5 the twins' shapes
+    static final int MODE0 = 100;      // +0..2 the play styles (normal, race, dark)
 
     private Hot() { }
 }

@@ -379,6 +379,14 @@ final class App {
             }
             return;
         }
+        if (ui.screen == Ui.HOME) {
+            if (id >= Hot.MODE0 && id <= Hot.MODE0 + 2) {
+                prog.mode = id - Hot.MODE0;
+                persist();
+                rebuild();
+            }
+            return;
+        }
         if (ui.screen == Ui.HELP) {
             if (id == Hot.START || id == Hot.BACK) { ui.screen = Ui.HOME; return; }
             return;
@@ -477,6 +485,7 @@ final class App {
         ui.overlay = Ui.OV_NONE;
         overlayOut = Ui.OV_NONE;
         sim.setLevel(lvl);
+        sim.mode = prog.mode;
         Challenge.apply(sim, challengeMode ? ch : null);
         runCleared = false;
         newBest = false;
