@@ -70,8 +70,12 @@ final class Field {
             // cream board. The colour is the violet-black of the frame, so the dark looks like the
             // dark of the app rather than a grey veil, and the window around the pair stays clear.
             int dark = 0xFF0B0510;
-            float upTop = Math.max(top, py - win);
-            float dnBot = Math.min(bot, py + win);
+            // the window is the middle of the field, not the exact pixel the player is on: the
+            // camera keeps them near the middle anyway, and this way the fade covers the same
+            // part of the field on every level, empty or full
+            float cyWin = (top + bot) * 0.5f;
+            float upTop = Math.max(top, cyWin - win);
+            float dnBot = Math.min(bot, cyWin + win);
             // two linear gradients a side, joined where the alpha is already low: the border goes
             // dark fast, the last stretch into the window is gentle, and the join is invisible
             // because both sides of it carry the same alpha. No flat strip, so no scanlines.
