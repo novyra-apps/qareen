@@ -80,8 +80,11 @@ final class Sim {
             updateMech(dt);
             if (shieldT > 0f) shieldT = Math.max(0f, shieldT - dt);
             // a long level saves the run at the seam: the second segment is its own attempt
-            if (checkpointV < 0f && Levels.isLong(level) && v > Levels.LVH + 0.05f) {
-                checkpointV = Levels.LVH + 0.05f;
+            if (Levels.isLong(level)) {
+                // every seam saves the run: on a three-segment floor a death late in the climb
+                // restarts at the last seam crossed, not at the bottom
+                float seam = ((float) Math.floor((v - 0.05f) / Levels.LVH)) * Levels.LVH + 0.05f;
+                if (seam > checkpointV && seam < worldH - 0.20f) checkpointV = seam;
             }
             float k = 1f - (float) Math.exp(-dt / TAU);
             u += (tu - u) * k;
@@ -220,19 +223,21 @@ final class Sim {
     }
 
     /** One segment's obstacles, then the same again a segment higher, without the key barrier. */
-    private static Levels.Ob[] stack(Levels.Ob[] src) {
+    private static Levels.Ob[] stack(Levels.Ob[] src, int segs) {
         int n = src.length;
-        Levels.Ob[] out = new Levels.Ob[n * 2];
+        Levels.Ob[] out = new Levels.Ob[n * segs];
         int k = 0;
         for (int i = 0; i < n; i++) {
             Levels.Ob o = src[i];
-            if (o.kind == 6) continue;                     // the chase floor is one thing, not two
+            if (o.kind == 6) continue;                     // the chase floor is one thing, not three
             out[k++] = o;
         }
-        for (int i = 0; i < n; i++) {
-            Levels.Ob o = src[i];
-            if (o.kind == 5 || o.kind == 6) continue;      // no second barrier, no second floor
-            out[k++] = new Levels.Ob(o.u, o.v + Levels.LVH, o.w, o.h, o.kind, o.amp, o.period, o.phase);
+        for (int s = 1; s < segs; s++) {
+            for (int i = 0; i < n; i++) {
+                Levels.Ob o = src[i];
+                if (o.kind == 5 || o.kind == 6) continue;  // no second barrier, no second floor
+                out[k++] = new Levels.Ob(o.u, o.v + Levels.LVH * s, o.w, o.h, o.kind, o.amp, o.period, o.phase);
+            }
         }
         Levels.Ob[] fit = new Levels.Ob[k];
         System.arraycopy(out, 0, fit, 0, k);
@@ -250,11 +255,11 @@ final class Sim {
         // whole segment, minus the key barrier (the key is taken in the first half) and with the
         // last shard moved up, so the three shards are still three
         if (Levels.isLong(i)) {
-            obsA = stack(lv.a);
-            obsB = stack(lv.b);
+            obsA = stack(lv.a, Levels.segs(i));
+            obsB = stack(lv.b, Levels.segs(i));
             shU = lv.shU.clone();
             shV = lv.shV.clone();
-            if (shV.length > 0) shV[shV.length - 1] = Math.min(worldH - 0.18f, shV[shV.length - 1] + Levels.LVH);
+            if (shV.length > 0) shV[shV.length - 1] = Math.min(worldH - 0.18f, shV[shV.length - 1] + Levels.LVH * (Levels.segs(i) - 1));
         } else {
             obsA = lv.a;
             obsB = lv.b;

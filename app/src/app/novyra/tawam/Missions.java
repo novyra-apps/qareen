@@ -9,7 +9,8 @@ final class Missions {
 
     /** The time to beat. A two-segment level is twice the climb, so its goal is stretched with it. */
     static float goal(int lvl) {
-        return Goals.T[lvl] * (Levels.isLong(lvl) ? 1.9f : 1f);
+        int segs = Levels.segs(lvl);
+        return Goals.T[lvl] * (segs == 1 ? 1f : (segs == 2 ? 1.9f : 2.8f));
     }
 
     static String title(int kind) {

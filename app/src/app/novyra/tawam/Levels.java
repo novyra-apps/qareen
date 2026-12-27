@@ -40,10 +40,12 @@ final class Levels {
     }
     static int worldOf(int i) { return i / PER_WORLD; }
 
-    /** A two-segment level: the last two worlds are twice as tall, with a checkpoint at the seam. */
+    /** A long level stacks whole segments of the same floor, with a checkpoint at every seam:
+     *  the fourth world is two segments, the fifth and sixth are three. */
+    static int segs(int i) { return i >= 40 ? 3 : (i >= 30 ? 2 : 1); }
     static final float LONG_H = LVH * 2f;
-    static boolean isLong(int i) { return i >= 30; }
-    static float heightOf(int i) { return isLong(i) ? LONG_H : LVH; }
+    static boolean isLong(int i) { return segs(i) > 1; }
+    static float heightOf(int i) { return LVH * segs(i); }
     /** Where the run is saved inside a long level, or -1 for a short one. */
     static float checkpointOf(int i) { return isLong(i) ? LVH : -1f; }
     static final Lv[] ALL = buildAll();

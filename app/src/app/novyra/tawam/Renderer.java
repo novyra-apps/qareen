@@ -337,7 +337,7 @@ final class Renderer {
         Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), c0 + cw * 3f, iy, isz, Design.TXT2, false);
 
         if (!AdsCfg.ENABLED) {
-            Design.mid(g, "قرين ٢٫٣٫١", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+            Design.mid(g, "قرين ٢٫٣٫٢", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
         }
     }
 
@@ -346,23 +346,43 @@ final class Renderer {
         return w <= maxw || maxw <= 0f ? size : size * (maxw / w) * 0.97f;
     }
 
+    private static final int[] TILE_COL = {Design.TEAL, Design.PINK, Design.VIOLET, Design.GOLD};
+
+    /** A door on the home screen: a cream card, a colour block that carries the icon, and a
+     *  chevron on the way out. The colour is the tile's own, so the four read apart at a glance. */
     private static void tile(Gfx g, App app, int id, String title, String sub, int icon) {
         float[] r = app.lay.at(id);
         if (r == null) return;
         boolean pressed = app.pressed == id && app.pressedT > 0;
-        float rad = W_OF(r) * 0.050f;
+        float W = W_OF(r);
+        float rad = W * 0.046f;
         Design.panel(g, r[0], r[1], r[2], r[3], rad, app.accentA(), pressed ? 1.30f : 1f);
-        float h = r[3] - r[1];
-        float icx = r[0] + h * 0.50f, icy = (r[1] + r[3]) * 0.5f, s = h * 0.30f;
-        int acc = app.accentA();
-        g.circle(icx, icy, h * 0.36f, Design.alpha(icon == 0 ? acc : (icon == 1 ? Design.MG : (icon == 2 ? Design.TXT2 : Design.GOLD)), 0.10f));
-        if (icon == 0) Design.mapIcon(g, icx, icy, s, acc);
-        else if (icon == 1) Design.trophyIcon(g, icx, icy, s, Design.MG);
-        else if (icon == 2) Design.gearIcon(g, icx, icy, s, Design.TXT2);
-        else Design.helpIcon(g, icx, icy, s, Design.GOLD);
-        float tx = r[2] - h * 0.16f;
-        Design.right(g, title, tx, icy - h * 0.10f, Design.body(W_OF(r)) * 1.06f, Design.TXT, true);
-        Design.right(g, sub, tx, icy + h * 0.17f, Design.tiny(W_OF(r)) * 1.05f, Design.TXT2, false);
+        float h = r[3] - r[1], pad = h * 0.13f;
+        int col = TILE_COL[Math.max(0, Math.min(3, icon))];
+
+        // the colour block: the tile's icon lives here, so the eye lands on it first
+        float bh = h - 2 * pad, bw = bh * 0.92f;
+        float br = r[2] - pad, bl = br - bw, bt = r[1] + pad, bb = r[3] - pad;
+        float br2 = Math.min(bw, bh) * 0.30f;
+        g.roundRect(bl, bt + bh * 0.06f, br, bb + bh * 0.06f, br2, Design.alpha(Design.SHADOW, 0.35f));
+        g.roundRect(bl, bt, br, bb, br2, col);
+        g.roundRectStroke(bl, bt, br, bb, br2, Design.INK, Math.max(1.8f, h * 0.032f));
+        if (icon == 0) Design.mapIcon(g, (bl + br) * 0.5f, (bt + bb) * 0.5f, bh * 0.30f, Design.INK);
+        else if (icon == 1) Design.trophyIcon(g, (bl + br) * 0.5f, (bt + bb) * 0.5f, bh * 0.30f, Design.INK);
+        else if (icon == 2) Design.gearIcon(g, (bl + br) * 0.5f, (bt + bb) * 0.5f, bh * 0.30f, Design.INK);
+        else Design.helpIcon(g, (bl + br) * 0.5f, (bt + bb) * 0.5f, bh * 0.30f, Design.INK);
+
+        // the chevron: the way out of the card, in the tile's colour
+        float cx = r[0] + h * 0.44f, cy = (r[1] + r[3]) * 0.5f, cs = h * 0.15f;
+        float cw2 = Math.max(2.4f, h * 0.055f);
+        g.line(cx + cs * 0.7f, cy - cs, cx - cs * 0.5f, cy, Design.alpha(col, 0.95f), cw2);
+        g.line(cx - cs * 0.5f, cy, cx + cs * 0.7f, cy + cs, Design.alpha(col, 0.95f), cw2);
+
+        // the words, right-aligned against the colour block
+        float tx = bl - W * 0.035f;
+        float maxw = tx - (cx + cs * 1.6f);
+        Design.right(g, title, tx, cy - h * 0.13f, fit(g, title, Design.body(W) * 1.10f, maxw, true), Design.TXT, true);
+        Design.right(g, sub, tx, cy + h * 0.19f, fit(g, sub, Design.tiny(W) * 1.06f, maxw, false), Design.TXT2, false);
     }
 
     private static float W_OF(float[] r) { return (r[2] - r[0]) / 0.40f; }
@@ -545,7 +565,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.INK, Math.max(2.4f, abh * 0.06f));
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.INK, true);
         }
-        Design.mid(g, "قرين ٢٫٣٫١" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        Design.mid(g, "قرين ٢٫٣٫٢" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     // ---------------- help ----------------
