@@ -44,6 +44,10 @@ final class App {
     String toast;
     float lastX, lastY;
     boolean dragging = false;
+    /** Where the thumb is, while it is down, in screen pixels: the field draws a ring there and, if
+     *  the thumb sits over a twin, a lifted copy of the pair so they stay visible. */
+    float fingerX, fingerY;
+    boolean fingerOn = false;
     private float downX, downY;
     private boolean moved = false;
 
@@ -82,6 +86,7 @@ final class App {
 
     void load(String saved) {
         prog.load(saved);
+        sim.ctl = prog.ctl;
         ui.screen = Ui.HOME;
         ui.overlay = Ui.OV_NONE;
         ui.world = prog.nextLevel() / Levels.PER_WORLD;
@@ -238,6 +243,8 @@ final class App {
             moved = false;
             lastX = x; lastY = y;
             dragging = true;
+            fingerOn = true; fingerX = x; fingerY = y;
+            if (sim.ctl == Ctl.STICK) sim.stickDown(x, y);
             hint = 0f;
             return;
         }
@@ -246,8 +253,14 @@ final class App {
 
     void move(float x, float y) {
         if (!dragging || ui.screen != Ui.PLAY || ui.overlay != Ui.OV_NONE) { lastX = x; lastY = y; return; }
-        float dx = x - lastX;
-        sim.drag(sim.effMirror() ? -dx : dx, y - lastY);
+        fingerX = x; fingerY = y;
+        if (sim.ctl == Ctl.STICK) {
+            // the stick reads the finger's offset from its base, not the finger's travel
+            sim.stickTo(x, y);
+        } else {
+            float dx = x - lastX;
+            sim.drag(sim.effMirror() ? -dx : dx, y - lastY);
+        }
         lastX = x; lastY = y;
         float mx = x - downX, my = y - downY;
         if (mx * mx + my * my > lay.W * lay.W * 0.0004f) moved = true;
@@ -255,6 +268,8 @@ final class App {
 
     void up() {
         dragging = false;
+        fingerOn = false;
+        sim.stickUp();
         // a finger that went down on the retry pill and did not drag is a retry, not a move
         if (!moved && retryShown && ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE
                 && lay.hit(downX, downY) == Hot.RETRY_NOW) {
@@ -388,6 +403,8 @@ final class App {
         if (ui.screen == Ui.SET) {
             if (id == Hot.SOUND) { prog.sound = !prog.sound; persist(); return; }
             if (id == Hot.HAPTICS) { prog.haptics = !prog.haptics; persist(); if (prog.haptics) vib = VIB_TAP; return; }
+            if (id == Hot.CTL_DRAG) { setCtl(Ctl.DRAG); return; }
+            if (id == Hot.CTL_STICK) { setCtl(Ctl.STICK); return; }
             if (id >= Hot.THEME0 && id < Hot.THEME0 + Design.TH.length) {
                 int i = id - Hot.THEME0;
                 if (!prog.themeUnlocked(i)) { toast("تحتاج " + Design.ar(prog.themeStarsNeeded(i)) + " نجمة"); return; }
@@ -428,6 +445,20 @@ final class App {
             }
             return;
         }
+    }
+
+    /** The one switch that changes how the thumb steers: it takes effect on the spot, so a run
+     *  already in progress can be felt out both ways without leaving the level. */
+    void setCtl(int c) {
+        c = Ctl.clamp(c);
+        if (prog.ctl == c) return;
+        prog.ctl = c;
+        sim.ctl = c;
+        sim.stickUp();
+        persist();
+        sfx = SFX_UNLOCK;
+        toast("التحكم: " + Ctl.name(c) + "، " + Ctl.note(c));
+        rebuild();
     }
 
     /** Only for the off-device checks: a tap at a point, with no drag. */
@@ -517,6 +548,7 @@ final class App {
         overlayOut = Ui.OV_NONE;
         sim.setLevel(lvl);
         sim.mode = prog.mode;
+        sim.ctl = prog.ctl;
         Challenge.apply(sim, challengeMode ? ch : null);
         runCleared = false;
         newBest = false;

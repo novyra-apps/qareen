@@ -7,6 +7,57 @@ public class TestAll {
     static final int W = 1080, H = 2340;
     static int fails = 0, checks = 0;
 
+    /** Only the level section, for a slice of levels, so a slow suite can be run in pieces. */
+    static void playRange(String[] args) {
+        System.out.println("== levels " + (Integer.parseInt(args[0]) + 1) + ".." + args[1] + ": route and playthrough ==");
+        int from = Integer.parseInt(args[0]), to = Integer.parseInt(args[1]);
+        int routed = 0, cleared = 0, dragToo = 0;
+        StringBuilder stuck = new StringBuilder();
+        for (int l = from; l < to; l++) {
+            Sim s0 = new Sim();
+            s0.layout(W, H);
+            s0.setLevel(l);
+            Levels.Lv lv = Levels.ALL[l];
+            float[][] path;
+            if (lv.hasKey()) {
+                float[][] p1 = route(s0, Sim.START_U, Sim.START_V, true, false);
+                float[][] p2 = p1 == null ? null : route(s0, lv.keyU, lv.keyV, false, true);
+                if (p1 == null || p2 == null) path = null;
+                else {
+                    path = new float[p1.length + p2.length - 1][];
+                    System.arraycopy(p1, 0, path, 0, p1.length);
+                    System.arraycopy(p2, 1, path, p1.length, p2.length - 1);
+                }
+            } else {
+                path = route(s0, Sim.START_U, Sim.START_V, false, false);
+            }
+            if (path == null) { check("level " + (l + 1) + " has a route", false, "NO ROUTE"); continue; }
+            routed++;
+            App ga = new App();
+            ga.layout(W, H);
+            float[] t = new float[1];
+            boolean ok = play(ga, l, path, t);
+            if (!ok) {
+                App gd = new App();
+                gd.layout(W, H);
+                gd.prog.ctl = Ctl.DRAG;
+                boolean okDrag = play(gd, l, path, t);
+                if (okDrag) dragToo++;
+                stuck.append(l + 1).append(okDrag ? "(drag ok) " : "(both) ");
+                check("level " + (l + 1) + " can be played to the doors", false, okDrag ? "stick failed, drag ok" : "both schemes failed");
+                continue;
+            }
+            cleared++;
+            if (ga.clearTime <= Missions.goal(l)) System.out.println("  PASS  level " + (l + 1) + " cleared in " + String.format("%.1f", ga.clearTime) + "s of " + String.format("%.1f", Missions.goal(l)));
+            else System.out.println("  note  level " + (l + 1) + " cleared in " + String.format("%.1f", ga.clearTime) + "s, over the " + String.format("%.1f", Missions.goal(l)) + " goal");
+        }
+        check("levels " + (from + 1) + ".." + to + " have a route", routed == to - from, routed + "/" + (to - from));
+        check("levels " + (from + 1) + ".." + to + " are playable", cleared == to - from,
+                cleared + "/" + (to - from) + (stuck.length() == 0 ? "" : "; failed: " + stuck + "; drag clears " + dragToo + " of them"));
+        System.out.println(checks + " checks, " + fails + " failures");
+        if (fails > 0) System.exit(1);
+    }
+
     static void check(String name, boolean ok, String detail) {
         checks++;
         if (!ok) fails++;
@@ -138,8 +189,9 @@ public class TestAll {
         app.challengeMode = false;
         app.startLevel(lvl);
         Sim s = app.sim;
+        boolean stick = s.ctl == Ctl.STICK;
         for (int attempt = 0; attempt < 8; attempt++) {
-            float fx = W * 0.5f, fy = H * 0.5f;
+            float fx = stick ? s.stickCx : W * 0.5f, fy = stick ? s.stickCy : H * 0.5f;
             app.down(fx, fy);
             int step = 0, total = 0;
             int deaths = s.deaths;
@@ -159,12 +211,30 @@ public class TestAll {
                 }
                 int kc = carrot(path, s, W * 0.045f);
                 int k = kc;
-                float du = path[k][0] - s.tu, dv = path[k][1] - s.tv;
-                float cap = 0.030f;
-                if (du > cap) du = cap; else if (du < -cap) du = -cap;
-                if (dv > cap) dv = cap; else if (dv < -cap) dv = -cap;
-                fx += du * s.halfW / Sim.SENS * (s.mirror ? -1f : 1f);
-                fy += -dv * s.fieldH / Sim.SENS;
+                if (stick) {
+                    // a stick player points at the carrot: the target is walked toward the route at
+                    // the same rate the drag bot uses, then turned into a deflection
+                    float du = path[k][0] - s.tu, dv = path[k][1] - s.tv;
+                    float cap = 0.030f;
+                    if (du > cap) du = cap; else if (du < -cap) du = -cap;
+                    if (dv > cap) dv = cap; else if (dv < -cap) dv = -cap;
+                    float ux = du * 60f / Sim.STICK_MAXU;
+                    float uy = -dv * 60f / Sim.STICK_MAXV;
+                    if (ux > 1f) ux = 1f; else if (ux < -1f) ux = -1f;
+                    if (uy > 1f) uy = 1f; else if (uy < -1f) uy = -1f;
+                    // undo the stick's dead zone: a bot (and a thumb) has to push past it to move
+                    if (Math.abs(ux) > 1e-3f) ux = (ux < 0f ? -1f : 1f) * (Sim.STICK_DEAD + Math.abs(ux) * (1f - Sim.STICK_DEAD));
+                    if (Math.abs(uy) > 1e-3f) uy = (uy < 0f ? -1f : 1f) * (Sim.STICK_DEAD + Math.abs(uy) * (1f - Sim.STICK_DEAD));
+                    fx = s.stickCx + (s.effMirror() ? -ux : ux) * s.stickR;
+                    fy = s.stickCy + uy * s.stickR;
+                } else {
+                    float du = path[k][0] - s.tu, dv = path[k][1] - s.tv;
+                    float cap = 0.030f;
+                    if (du > cap) du = cap; else if (du < -cap) du = -cap;
+                    if (dv > cap) dv = cap; else if (dv < -cap) dv = -cap;
+                    fx += du * s.halfW / Sim.SENS * (s.mirror ? -1f : 1f);
+                    fy += -dv * s.fieldH / Sim.SENS;
+                }
                 app.move(fx, fy);
                 app.update(1f / 60f);
                 step++;
@@ -187,11 +257,13 @@ public class TestAll {
         Levels.Lv lv = Levels.ALL[s.level];
         s.hasKey = true;
         s.u = lv.doorU; s.tu = lv.doorU;
-        s.v = Levels.LVH * 0.985f; s.tv = Levels.LVH * 0.99f;
+        // a long level is two or three segments tall, so the door is at the top of worldH, not LVH
+        s.v = s.worldH * 0.985f; s.tv = s.worldH * 0.99f;
         app.update(1f / 60f);
     }
 
     public static void main(String[] args) {
+        if (args.length >= 2) { playRange(args); return; }
         System.out.println("== layout: every screen and sheet fits, no two buttons overlap ==");
         App app = new App();
         app.layout(W, H);
@@ -257,10 +329,10 @@ public class TestAll {
         check("finishing a world shows the world card", app.ui.overlay == Ui.OV_WORLD, "");
         tapHot(app, Hot.NEXT);
         check("world card continues into the next world", app.sim.level == 10 && app.ui.screen == Ui.PLAY, "");
-        app.startLevel(49);
+        app.startLevel(Levels.ALL.length - 1);
         forceClear(app);
         tapHot(app, Hot.NEXT);
-        check("finishing level 50 shows the ending", app.ui.overlay == Ui.OV_END, "");
+        check("finishing the last level shows the ending", app.ui.overlay == Ui.OV_END, "level " + Levels.ALL.length);
         tapHot(app, Hot.MAP_BTN);
         check("ending returns to the map", app.ui.screen == Ui.MAP && app.ui.overlay == Ui.OV_NONE, "");
 
@@ -362,6 +434,7 @@ public class TestAll {
         System.out.println("== touch: the mirror flag inverts the finger ==");
         App ta = new App();
         ta.layout(W, H);
+        ta.prog.ctl = Ctl.DRAG;
         ta.startLevel(0);
         float uBefore = ta.sim.u;
         ta.down(W * 0.5f, H * 0.5f);
@@ -376,15 +449,129 @@ public class TestAll {
         ta.up();
         check("mirrored drag right pushes u down", ta.sim.tu < uBefore, String.format("%.3f", ta.sim.tu));
 
+        System.out.println("== touch: the stick, measured ==");
+        // the speeds, read off the target the stick drives, with the level held off by a shield
+        Sim cs = new Sim();
+        cs.layout(W, H);
+        cs.setLevel(0);
+        cs.shieldT = 999f;
+        cs.stickDown(cs.stickCx, cs.stickCy);
+        float t0 = cs.tv;
+        for (int i = 0; i < 60; i++) cs.step(1f / 60f);
+        check("a thumb resting on the stick's centre does not creep", Math.abs(cs.tv - t0) < 0.005f, String.format("%.3f", cs.tv - t0));
+        cs.stickTo(cs.stickCx, cs.stickCy - cs.stickR);
+        t0 = cs.tv;
+        for (int i = 0; i < 60; i++) cs.step(1f / 60f);
+        check("one full second at full tilt climbs 0.90 of a segment", Math.abs((cs.tv - t0) - Sim.STICK_MAXV) < 0.02f, String.format("%.3f", cs.tv - t0));
+        cs.stickTo(cs.stickCx, cs.stickCy - cs.stickR * (Sim.STICK_DEAD + 0.5f * (1f - Sim.STICK_DEAD)));
+        t0 = cs.tv;
+        for (int i = 0; i < 60; i++) cs.step(1f / 60f);
+        check("half the reach gives half the speed", Math.abs((cs.tv - t0) - Sim.STICK_MAXV * 0.5f) < 0.02f, String.format("%.3f", cs.tv - t0));
+        cs.stickTo(cs.stickCx + cs.stickR, cs.stickCy);
+        t0 = cs.tu;
+        for (int i = 0; i < 12; i++) cs.step(1f / 60f);
+        check("a fifth of a second at full tilt right crosses 0.28 of the width", Math.abs((cs.tu - t0) - Sim.STICK_MAXU * 0.2f) < 0.03f, String.format("%.3f", cs.tu - t0));
+        cs.mirror = true;
+        cs.stickTo(cs.stickCx + cs.stickR, cs.stickCy);
+        t0 = cs.tu;
+        for (int i = 0; i < 12; i++) cs.step(1f / 60f);
+        check("a mirrored level flips the stick too", Math.abs((cs.tu - t0) + Sim.STICK_MAXU * 0.2f) < 0.03f, String.format("%.3f", cs.tu - t0));
+        cs.mirror = false;
+        cs.stickUp();
+        t0 = cs.tv;
+        for (int i = 0; i < 30; i++) cs.step(1f / 60f);
+        check("lifting the finger stops the pair", Math.abs(cs.tv - t0) < 1e-4f, String.format("%.5f", cs.tv - t0));
+
+        // the complaint itself: one hold of the stick climbs a three-segment level, no lift at all
+        App sa = new App();
+        sa.layout(W, H);
+        sa.prog.ctl = Ctl.STICK;
+        sa.startLevel(40);
+        Sim sg = sa.sim;
+        sg.shieldT = 999f;
+        sa.down(sg.stickCx, sg.stickCy - sg.stickR);
+        float held = 0f;
+        while (held < 14f && sg.state == Sim.PLAY && sg.v < sg.worldH * 0.96f) {
+            sa.update(1f / 60f);
+            held += 1f / 60f;
+        }
+        sa.up();
+        check("one hold of the stick climbs a three-segment level", sg.v > sg.worldH * 0.96f || sg.state == Sim.CLEAR,
+                String.format("v=%.2f of %.1f in %.1fs, 0 lifts", sg.v, sg.worldH, held));
+
+        // the same climb the old way: one comfortable stroke, then how many strokes it takes
+        App da = new App();
+        da.layout(W, H);
+        da.prog.ctl = Ctl.DRAG;
+        da.startLevel(40);
+        Sim dg = da.sim;
+        dg.shieldT = 999f;
+        float y0 = H * 0.80f, y1 = H * 0.18f, vStart = dg.v;
+        da.down(W * 0.5f, y0);
+        for (int i = 1; i <= 40; i++) {
+            da.move(W * 0.5f, y0 + (y1 - y0) * i / 40f);
+            da.update(1f / 60f);
+        }
+        da.up();
+        float gain = dg.v - vStart;
+        int strokes = Math.max(1, (int) Math.ceil(dg.worldH / gain));
+        check("the same level costs the old drag a lift every stroke", strokes >= 8,
+                String.format("one stroke = %.2f of %.1f, so %d strokes and %d lifts", gain, dg.worldH, strokes, strokes - 1));
+
+        // the thumb stays below the pair: how much of a climb that holds on every level
+        Sim gs = new Sim();
+        gs.layout(W, H);
+        int samples = 0, clearOfThumb = 0;
+        float closest = 1e9f;
+        for (int l = 0; l < Levels.ALL.length; l++) {
+            gs.setLevel(l);
+            for (int i = 0; i <= 120; i++) {
+                float vv = gs.vMin + (gs.worldH - gs.vMin) * i / 120f;
+                gs.camV = Math.max(0f, Math.min(gs.worldH - 1f, vv - 0.55f));
+                float gap = Math.abs(gs.yOf(vv) - gs.stickCy);
+                samples++;
+                if (gap > gs.r * 3f) clearOfThumb++;
+                if (gap < closest) closest = gap;
+            }
+        }
+        float clearPct = 100f * clearOfThumb / samples;
+        check("the stick thumb is clear of the pair for most of the climb", clearPct >= 88f,
+                String.format("%.1f%% of the climb, closest approach %.0f px (%.1f radii)", clearPct, closest, closest / gs.r));
+
+        System.out.println("== touch: the switch in settings ==");
+        App sw = new App();
+        sw.layout(W, H);
+        sw.ui.screen = Ui.SET;
+        sw.lay.build(sw.ui, W, H);
+        check("settings carries both control chips", hasHot(sw, Hot.CTL_DRAG) && hasHot(sw, Hot.CTL_STICK), "");
+        check("a new save starts on the stick", sw.prog.ctl == Ctl.STICK, Ctl.name(sw.prog.ctl));
+        tapHot(sw, Hot.CTL_DRAG);
+        check("the drag chip switches the scheme on the spot", sw.prog.ctl == Ctl.DRAG && sw.sim.ctl == Ctl.DRAG, Ctl.name(sw.prog.ctl));
+        String ctlSave = sw.save();
+        App sw2 = new App();
+        sw2.layout(W, H);
+        sw2.load(ctlSave);
+        check("the chosen scheme survives a restart", sw2.prog.ctl == Ctl.DRAG, Ctl.name(sw2.prog.ctl));
+        sw2.startLevel(0);
+        check("a level starts in the chosen scheme", sw2.sim.ctl == Ctl.DRAG, "");
+        Progress older = new Progress();
+        older.load("v2;c=3;m=0,0,0;t=0,0,0;s=0,0,0;th=0;so=1;ha=1;lp=1;op=2");
+        check("a save from before the switch loads on the stick", older.ctl == Ctl.STICK, Ctl.name(older.ctl));
+
         System.out.println("== every level: route, playthrough through the real touch code, missions ==");
-        int routed = 0, cleared = 0, goalOk = 0;
+        int routed = 0, cleared = 0, goalOk = 0, dragToo = 0;
         float worst = 0f;
         StringBuilder slow = new StringBuilder();
-        for (int l = 0; l < Levels.ALL.length; l++) {
+        StringBuilder stuck = new StringBuilder();
+        int from = 0, to = Levels.ALL.length;
+        if (args.length >= 2) { from = Integer.parseInt(args[0]); to = Math.min(Levels.ALL.length, Integer.parseInt(args[1])); }
+        for (int l = from; l < to; l++) {
             Sim s0 = new Sim();
             s0.layout(W, H);
-            s0.level = l;
-            s0.respawn();
+            // setLevel builds the level now: a bare `level = l` left the obstacle arrays null, and
+            // the first hit() inside the route search then built them lazily, which reset hasKey
+            // and made every key level look like it had no route
+            s0.setLevel(l);
             Levels.Lv lv = Levels.ALL[l];
             float[][] path;
             if (lv.hasKey()) {
@@ -409,7 +596,15 @@ public class TestAll {
             float[] t = new float[1];
             boolean ok = play(ga, l, path, t);
             if (!ok) {
-                check("level " + (l + 1) + " can be played to the doors", false, "");
+                // the same scripted player, same route, with the old scheme: a level that fails both
+                // is the bot's limit, not the control's
+                App gd = new App();
+                gd.layout(W, H);
+                gd.prog.ctl = Ctl.DRAG;
+                boolean okDrag = play(gd, l, path, t);
+                if (okDrag) dragToo++;
+                stuck.append(l + 1).append(okDrag ? "(drag ok)" : "(both)").append(' ');
+                check("level " + (l + 1) + " can be played to the doors", false, okDrag ? "stick failed, drag ok" : "both schemes failed");
                 continue;
             }
             cleared++;
@@ -424,10 +619,11 @@ public class TestAll {
             else slow.append(l + 1).append("(").append(String.format("%.1f", ga.clearTime)).append(">").append(String.format("%.1f", Missions.goal(l))).append(") ");
             if (ga.clearTime > worst) worst = ga.clearTime;
         }
-        check("all 50 levels have a timed route", routed == Levels.ALL.length, routed + "/50");
-        check("all 50 levels are playable through App.down/move", cleared == Levels.ALL.length, cleared + "/50");
+        check("all levels have a timed route", routed == to - from, routed + "/" + (to - from));
+        check("all levels are playable through App.down/move", cleared == to - from,
+                cleared + "/" + (to - from) + (stuck.length() == 0 ? "" : "; failed: " + stuck + (dragToo > 0 ? ("; of those the drag clears " + dragToo) : "")));
         check("the time mission is reachable on every level", goalOk == Levels.ALL.length,
-                goalOk + "/50; over goal: " + (slow.length() == 0 ? "none" : slow.toString()));
+                goalOk + "/" + Levels.ALL.length + "; over goal: " + (slow.length() == 0 ? "none" : slow.toString()));
         System.out.println("  slowest scripted run: " + String.format("%.1fs", worst));
 
         System.out.println("== content sanity ==");
@@ -442,7 +638,7 @@ public class TestAll {
         }
         check("every level has three shards inside the field", shardBad == 0, "" + shardBad);
         check("every time goal sits in a sane band around par", parBad == 0, "" + parBad);
-        check("five worlds of ten", Levels.ALL.length == 50 && Levels.PER_WORLD == 10, "");
+        check("six worlds of ten", Levels.ALL.length == 60 && Levels.PER_WORLD == 10, "" + Levels.ALL.length);
 
         System.out.println();
         System.out.println(checks + " checks, " + fails + " failures");

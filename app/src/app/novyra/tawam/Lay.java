@@ -147,21 +147,34 @@ final class Lay {
         }
     }
 
+    /** Settings rows, top to bottom: sound, haptics, the touch scheme, the colours, then the
+     *  three cards. The theme block sits lower than it used to so the control row has room, and
+     *  every row keeps the same height and gutter as the two switches above it. */
+    static final float SET_CTL_TOP = 0.306f, SET_CTL_H = 0.050f;
+    static final float SET_THEME_HEAD = 0.398f, SET_THEME_SUB = 0.424f, SET_THEME_TOP = 0.442f;
+    static final float SET_SKIN_TOP = 0.664f, SET_RESET_TOP = 0.728f, SET_ABOUT_TOP = 0.790f;
+
     private void settings() {
         back();
         float mg = m();
         put(Hot.SOUND, W - mg - W * 0.22f, H * 0.168f, W - mg, H * 0.218f);
         put(Hot.HAPTICS, W - mg - W * 0.22f, H * 0.238f, W - mg, H * 0.288f);
+        // the touch scheme: two chips, the chosen one filled, on the same row height as the
+        // switches above so the column stays on one grid
+        float cw = W * 0.125f, cg = W * 0.014f;
+        float cy0 = H * SET_CTL_TOP, cy1 = cy0 + H * SET_CTL_H;
+        put(Hot.CTL_STICK, W - mg - cw, cy0, W - mg, cy1);
+        put(Hot.CTL_DRAG, W - mg - cw - cg - cw, cy0, W - mg - cw - cg, cy1);
         float sw = (W - 2 * mg - 3 * W * 0.022f) / 4f, sh = H * 0.088f;
         for (int i = 0; i < 7; i++) {
             int cx = i % 4, cy = i / 4;
             float x = mg + cx * (sw + W * 0.022f);
-            float y = H * 0.392f + cy * (sh + H * 0.026f);
+            float y = H * SET_THEME_TOP + cy * (sh + H * 0.026f);
             put(Hot.THEME0 + i, x, y, x + sw, y + sh);
         }
-        put(Hot.SKIN_BTN, mg, H * 0.622f, W - mg, H * 0.672f);
-        put(Hot.RESET, mg, H * 0.690f, W - mg, H * 0.740f);
-        put(Hot.ABOUT, mg, H * 0.752f, W - mg, H * 0.802f);
+        put(Hot.SKIN_BTN, mg, H * SET_SKIN_TOP, W - mg, H * SET_SKIN_TOP + H * 0.050f);
+        put(Hot.RESET, mg, H * SET_RESET_TOP, W - mg, H * SET_RESET_TOP + H * 0.050f);
+        put(Hot.ABOUT, mg, H * SET_ABOUT_TOP, W - mg, H * SET_ABOUT_TOP + H * 0.050f);
     }
 
     private void skins() {
