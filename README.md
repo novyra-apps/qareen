@@ -62,6 +62,22 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
+## ما الجديد في ٢٫٣٫١ — الرئيسية «البطل بالوسط»
+
+- **التوأمين صاروا الشخصية الرئيسية:** كبيرين في وسط الشاشة كشخصيتين حقيقيتين (بنفس شكل اللعب وأشكاله المشتراة)، وخط متقطّع بينهم يوضّح إن إصبع واحد يحرّك الاتنين.
+- **بطاقة «تابع» فوقهم** بنفس زر «تابع» الأصفر، وتحتها صف النمط (عادي/سباق/ظلام) — الاختيار محفوظ مع التقدّم.
+- **الأبواب الأربعة حواليهم:** الخريطة، التحديات، الإعدادات، كيف تلعب — بنفس الشبكة، والخريطة صارت تقول «ستة عوالم، ٦٠ مرحلة».
+- **اللمس:** كل بطاقة وزر وشريحة نمط بتفتح شاشتها بانتقالها المعتاد؛ الضغط على التوأمين بيخليهم ينطّوا (حركة قصيرة + اهتزاز خفيف).
+- **الشريط السفلي بأربع عدادات** متل ما هو: النجوم، المراحل من ٦٠، سلسلة التحديات، نجوم العالم — والأرقام كبرت لتتقرأ على ٧٢٠.
+
+## What is new in 2.3.1 — the hero-in-the-middle home screen
+
+- **The twins are the screen now:** two big characters in the middle, drawn with the same art and the same bought shapes as in play, with a dotted link between them that says one thumb moves both.
+- **The continue card sits above them** with the same yellow «تابع» button, and the play-style row (normal / race / dark) below; the choice stays saved with progress.
+- **The four doors around them:** map, challenges, settings, how to play on the same grid, and the map tile now reads «ستة عوالم، ٦٠ مرحلة».
+- **Touch:** every card, chip and button opens its screen with the existing transition, and tapping the twins makes them hop (a short animation and a light tick).
+- **The bottom bar keeps its four counters** — stars, levels of 60, challenge streak, world stars — with larger numbers so they read on a 720-wide screen.
+
 ## ما الجديد في ٢٫٣ — مراحل أطول، عالم «قاعة المرايا»، ونمطان
 
 - **مراحل أطول فعلًا:** العوالم من الرابع إلى السادس (المراحل ٣١–٦٠) صارت مقطعين: ارتفاع العالم ٣٫٠ ← ٦٫٠ وحدات، عدد الحواجز يتضاعف (المرحلة ٣١: ٣٧ ← ٧١)، وفيها نقطة حفظ عند الوصلة (٣٫٠٥) — الموت في المقطع الثاني يرجّعك للوصلة، لا لأول المرحلة. هدف الوقت ×١٫٩.
