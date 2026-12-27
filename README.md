@@ -62,6 +62,18 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
+## ما الجديد في ٢٫٣٫٥ — نمط «ظلام» صار ظلام فعلي
+
+- **العلّة:** الظلام كان مرسوم كتلات مستطيلات شفافة فوق بعض (٣ درجات)، فطلعت باندات رمادية فاتحة وحدود حادة — والرمادي هو خليط الكريمي مع البنفسجي بنص شفافية، مش ظلام.
+- **الإصلاح:** صار تدرّج حقيقي بتسعين شريحة رقيقة بلون إطار اللعبة نفسه (بنفسجي غامق جدًا ‎#170A21‎)، كل شريحة أفتح شوي كل ما قرّبت من التوأمين. الحدود صارت غامقة (٩٧٪ فوق، ٨٦٪ تحت) والتدرّج أسرع عند الحدود، فالعين بتحس ظلام فعلي، والمدى المقصود (نافذة واضحة حوالين التوأمين) ما تغيّر.
+- النتيجة مقيسة بالبكسل: أعلى الملعب ‎(26,11,34)‎ ← نافذة واضحة ‎(251,243,222)‎ ← أسفل الملعب ‎(117,106,111)‎، بلا أي حدّ حاد.
+
+## What is new in 2.3.5 — the dark style is actually dark
+
+- **The cause:** the dark was three stacked translucent rectangles, which read as pale grey bands with hard edges; grey is what cream plus a half-transparent violet looks like, not darkness.
+- **The fix:** a real ramp of ninety thin strips in the game's own near-black violet (#170A21), each one lighter as it nears the twins. The edges are deep (97% above, 86% below) and the ramp is steep at the borders, so the eye reads darkness, while the intended window around the pair is unchanged.
+- Measured in pixels: the top of the field (26,11,34) → the clear window (251,243,222) → the bottom (117,106,111), with no hard edge anywhere.
+
 ## ما الجديد في ٢٫٣٫٤ — الأنماط التلاتة صارت تشتغل
 
 - **السبب:** أزرار النمط بالرئيسية كانت توصل لفرع بالكود بيرجع بدون ما يعمل شي (فرع ثاني ميت كان فيه المعالجة). فما كان يتبدّل غير اللون… ولا حتى اللون: النمط كان ثابت على «عادي».

@@ -66,12 +66,25 @@ final class Field {
             float top = s.topPad + H * 0.012f, bot = H * 0.982f - s.botPad;
             // the dark above falls away hard, the dark below stays light: the bottom of the field
             // is where the thumb and the retry buttons live, and they must stay readable
-            float[] up = {0.30f, 0.58f, 0.84f};
-            float[] down = {0.22f, 0.34f, 0.46f};
-            for (int i = 0; i < 3; i++) {
-                float t2 = win + i * H * 0.058f;
-                g.rect(0, top, W, Math.max(top, py - t2), Design.alpha(Design.INK, up[i]));
-                g.rect(0, Math.min(bot, py + t2), W, bot, Design.alpha(Design.INK, down[i]));
+            // one true gradient each way, not stacked bands: the steps read as grey stripes on a
+            // cream board. The colour is the violet-black of the frame, so the dark looks like the
+            // dark of the app rather than a grey veil, and the window around the pair stays clear.
+            int dark = 0xFF170A21;
+            float upTop = Math.max(top, py - win);
+            float dnBot = Math.min(bot, py + win);
+            // thin flat strips, each a little lighter as they near the pair: a real ramp with no
+            // visible steps and no grey veil, because every strip is the frame's own dark violet
+            int steps = 90;
+            for (int i = 0; i < steps; i++) {
+                float k = 1f - i / (float) steps;
+                // steep near the edges and quick to reach real darkness: a slow ramp over cream
+                // just reads as grey haze
+                float au = 0.97f * (float) Math.pow(k, 0.55);
+                float y1 = top + (upTop - top) * i / steps, y2 = top + (upTop - top) * (i + 1) / steps;
+                if (y2 > y1) g.rect(0, y1, W, y2, Design.alpha(dark, au));
+                float b1 = dnBot + (bot - dnBot) * i / steps, b2 = dnBot + (bot - dnBot) * (i + 1) / steps;
+                float ad = 0.86f * (float) Math.pow(1f - k, 0.55);
+                if (b2 > b1) g.rect(0, b1, W, b2, Design.alpha(dark, ad));
             }
         }
         // the death holds here: the board dims and the twins are gone, so the frozen level
