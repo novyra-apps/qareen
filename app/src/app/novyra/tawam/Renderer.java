@@ -32,7 +32,10 @@ final class Renderer {
             else if (ui.screen == Ui.SKIN) skins(g, app, W, H);
         }
 
-        if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE && app.retryShown) retryPill(g, app, W, H);
+        if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE && app.retryShown) {
+            retryPill(g, app, W, H);
+            rewardPill(g, app, W, H);
+        }
         if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE && app.tipT > 0f && app.tip != null) tip(g, app, W, H);
 
         // a card rises from below with a light fade and a small bounce, and leaves the same way
@@ -128,6 +131,28 @@ final class Renderer {
                 Design.alpha(Design.INK, k));
 
         Design.right(g, "إعادة", ix - ir * 1.9f, cy, Design.body(W) * 1.02f, Design.alpha(Design.INK, k), true);
+    }
+
+    /** The rewarded retry: a cream pill under the yellow one, only when an ad is loaded and ready. */
+    private static void rewardPill(Gfx g, App app, float W, float H) {
+        float[] r = app.lay.at(Hot.REWARD_NOW);
+        if (r == null) return;
+        float k = Math.min(1f, app.retryT / 0.14f);
+        boolean pressed = app.pressed == Hot.REWARD_NOW && app.pressedT > 0f;
+        float h = r[3] - r[1];
+        float step = pressed ? h * 0.06f : 0f;
+        g.roundRect(r[0], r[1] + h * 0.10f, r[2], r[3] + h * 0.10f, h * 0.5f, Design.alpha(Design.SHADOW, k * 0.45f));
+        g.roundRect(r[0], r[1] + step, r[2], r[3] + step, h * 0.5f, Design.alpha(Design.CREAM, k));
+        g.roundRectStroke(r[0], r[1] + step, r[2], r[3] + step, h * 0.5f, Design.alpha(Design.INK, k),
+                Math.max(2f, h * 0.05f));
+        float cy = (r[1] + r[3]) * 0.5f + step;
+        float ir = h * 0.26f, ix = r[0] + W * 0.085f;
+        // a small play triangle in a ring: this one is a video, and it is the player's choice
+        g.arc(ix, cy, ir, 0f, 360f, Design.alpha(Design.INK, k), Math.max(1.6f, ir * 0.16f));
+        g.poly(new float[]{ix - ir * 0.28f, cy - ir * 0.45f, ix + ir * 0.52f, cy, ix - ir * 0.28f, cy + ir * 0.45f},
+                Design.alpha(Design.INK, k));
+        Design.mid(g, "شاهد إعلان: حماية ٤ ثواني", (r[0] + r[2]) * 0.5f + W * 0.045f, cy,
+                Design.small(W) * 1.02f, Design.alpha(Design.INK, k), true);
     }
 
     /** How full the climb rail is on a menu screen: -1 leaves it out (the map draws its own). */
@@ -304,7 +329,7 @@ final class Renderer {
 
         // with a banner on the ground band the version line would sit behind it
         if (!AdsCfg.ENABLED) {
-            Design.mid(g, "قرين ٢٫١", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+            Design.mid(g, "قرين ٢٫٢", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
         }
     }
 
@@ -507,7 +532,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.INK, Math.max(2.4f, abh * 0.06f));
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.INK, true);
         }
-        Design.mid(g, "قرين ٢٫١" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        Design.mid(g, "قرين ٢٫٢" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     // ---------------- help ----------------

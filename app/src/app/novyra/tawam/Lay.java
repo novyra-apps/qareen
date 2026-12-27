@@ -167,8 +167,14 @@ final class Lay {
     private void play() {
         float s = W * 0.135f;
         put(Hot.PAUSE, W - m() - s, H * 0.016f, W - m(), H * 0.016f + s);
-        // the one-tap retry sits in the field, never in the HUD band
-        if (retryShown) put(Hot.RETRY_NOW, W * 0.24f, H * 0.872f, W * 0.76f, H * 0.936f);
+        // the retry sits in the field, never in the HUD band and never under the banner
+        float bottom = H * 0.982f - H * AdsCfg.PLAY_INSET;
+        if (retryShown) {
+            put(Hot.RETRY_NOW, W * 0.24f, bottom - H * 0.132f, W * 0.76f, bottom - H * 0.080f);
+            if (AdsCfg.rewardReady) {
+                put(Hot.REWARD_NOW, W * 0.24f, bottom - H * 0.072f, W * 0.76f, bottom - H * 0.024f);
+            }
+        }
     }
 
     private void info() {

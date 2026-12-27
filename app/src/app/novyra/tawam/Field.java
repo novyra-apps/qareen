@@ -19,7 +19,7 @@ final class Field {
         // or up into the HUD band
         float bm = W * 0.045f;
         g.save();
-        g.clip(bm + W * 0.004f, s.topPad + H * 0.012f, W - bm - W * 0.004f, H * 0.982f);
+        g.clip(bm + W * 0.004f, s.topPad + H * 0.012f, W - bm - W * 0.004f, H * 0.982f - s.botPad);
 
         float yTop = s.yOf(Levels.LVH);
         float doorU = s.doorU();
@@ -64,7 +64,7 @@ final class Field {
         // reads as stopped rather than as a level that is still running
         if (s.state == Sim.DIE) {
             float m2 = W * 0.045f;
-            g.roundRect(m2, s.topPad + H * 0.012f, W - m2, H * 0.982f, W * 0.055f, Design.alpha(Design.INK, 0.12f));
+            g.roundRect(m2, s.topPad + H * 0.012f, W - m2, H * 0.982f - s.botPad, W * 0.055f, Design.alpha(Design.INK, 0.12f));
         }
         g.restore();
         rail(g, app, W, H);
@@ -79,7 +79,7 @@ final class Field {
 
         // the level is played on a cream board set into the violet, as in the album
         float m = W * 0.045f;
-        float top = s.topPad + H * 0.012f, bot = H * 0.982f;
+        float top = s.topPad + H * 0.012f, bot = H * 0.982f - s.botPad;
         g.roundRect(m, top + H * 0.008f, W - m, bot + H * 0.008f, W * 0.055f, Design.alpha(Design.SHADOW, 0.55f));
         g.roundRect(m, top, W - m, bot, W * 0.055f, Design.CREAM);
         g.roundRectStroke(m, top, W - m, bot, W * 0.055f, Design.INK, Math.max(3f, W * 0.007f));
@@ -433,7 +433,7 @@ final class Field {
         float board = W * 0.045f;                       // the board's own margin
         float x = W - board * 0.55f;                     // halfway between the board edge and the screen edge
         float top = s.topPad + H * 0.055f;
-        float bot = H * 0.895f;
+        float bot = H * 0.895f - s.botPad;
         float w = Math.max(2.0f, W * 0.007f);
         float frac = Math.max(0f, Math.min(1f, s.v / Levels.LVH));
         float fy = bot - (bot - top) * frac;

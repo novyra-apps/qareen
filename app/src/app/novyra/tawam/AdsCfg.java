@@ -12,4 +12,10 @@ final class AdsCfg {
     static final String INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712";
     /** A full-screen ad after this many cleared levels, never on a death and never over a card. */
     static final int EVERY_CLEARS = 5;
+    /** Google's sample rewarded unit: the player watches it to earn a shielded retry. */
+    static final String REWARDED_ID = "ca-app-pub-3940256099942544/5224354917";
+    /** How much of the screen height the in-play banner owns, so the field never runs under it. */
+    static final float PLAY_INSET = 0.072f;
+    /** Set by the shell when a rewarded ad is loaded and ready to show. */
+    static volatile boolean rewardReady = false;
 }

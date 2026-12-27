@@ -15,7 +15,9 @@ final class Sim {
     static final float TOP_PAD_FRAC = 0.1287f;
     static final float HUD_FRAC = 0.085f;
 
-    float halfW, fieldH, r, uMin, uMax, vMin, vMax, topPad;
+    float halfW, fieldH, r, uMin, uMax, vMin, vMax, topPad, botPad;
+    /** Seconds of grace after a rewarded retry: nothing can kill the pair while it runs. */
+    float shieldT = 0f;
 
     float u = START_U, v = START_V, tu = START_U, tv = START_V;
     int level = 0, state = PLAY;
@@ -46,7 +48,10 @@ final class Sim {
     void layout(int W, int H) {
         halfW = W * 0.5f;
         topPad = H * TOP_PAD_FRAC;
-        fieldH = H - topPad;
+        // the in-play banner owns a strip at the bottom: the field ends above it, so nothing
+        // the player must see or touch is ever under an ad
+        botPad = H * AdsCfg.PLAY_INSET;
+        fieldH = H - topPad - botPad;
         r = W * 0.026f;
         float ru = r / halfW, rv = r / fieldH;
         uMin = ru; uMax = 1f - ru;
@@ -63,6 +68,7 @@ final class Sim {
             // really is frozen (hazards, chase floor and timer all read this)
             time += dt;
             updateMech(dt);
+            if (shieldT > 0f) shieldT = Math.max(0f, shieldT - dt);
             float k = 1f - (float) Math.exp(-dt / TAU);
             u += (tu - u) * k;
             v += (tv - v) * k;
@@ -70,11 +76,12 @@ final class Sim {
             camV = Math.max(0f, Math.min(Levels.LVH - 1f, v - 0.55f));
             Levels.Lv lvl = Levels.ALL[level];
             chaseV = -0.30f + lvl.chase * chaseScale * (time - chaseStart);
-            if (v < chaseV + (r / fieldH) * 1.2f) {
+            boolean shielded = shieldT > 0f;
+            if (!shielded && v < chaseV + (r / fieldH) * 1.2f) {
                 die();
             } else {
                 pickups(lvl);
-                if (hit() || wallHit()) die();
+                if (!shielded && (hit() || wallHit())) die();
                 else if (v > Levels.LVH * 0.972f && Math.abs(u - doorU()) <= lvl.doorHalf) {
                     state = CLEAR;
                     timer = CLEAR_TIME;
@@ -151,6 +158,7 @@ final class Sim {
     }
 
     void respawn() {
+        shieldT = 0f;
         nearCd = 0f;
         nearScan = 0f;
         hasCrown = false;

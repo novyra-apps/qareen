@@ -55,6 +55,8 @@ final class App {
     float retryT = 0f;
     /** Set when a full-screen ad is due; the shell clears it once it has been shown. */
     boolean adPending = false;
+    /** Set when the player asked for the rewarded ad; the shell shows it and clears this. */
+    boolean wantReward = false;
     private int clearsForAd = 0;
     private int lastOverlay = Ui.OV_NONE;
     float overlayT = 1f;
@@ -142,6 +144,16 @@ final class App {
             onClear();
         }
         if (before == Sim.DIE && sim.state == Sim.PLAY) appear = 1f;
+    }
+
+    /** What the rewarded ad buys: the same restart, plus four seconds where nothing can kill the
+     *  pair. It is a head start, not a skip: the level still has to be played. */
+    void rewardContinue() {
+        retryLevel();
+        sim.shieldT = 4f;
+        toast = "حماية ٤ ثواني";
+        toastT = 1.8f;
+        rebuild();
     }
 
     /** One tap on the retry pill: the level starts again from the bottom, exactly as the automatic
@@ -374,6 +386,7 @@ final class App {
         if (ui.screen == Ui.PLAY) {
             if (id == Hot.PAUSE) { ui.overlay = Ui.OV_PAUSE; return; }
             if (id == Hot.RETRY_NOW) { retryLevel(); return; }
+            if (id == Hot.REWARD_NOW) { wantReward = true; return; }
             return;
         }
     }

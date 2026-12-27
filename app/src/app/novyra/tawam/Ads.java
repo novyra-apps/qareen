@@ -13,6 +13,9 @@ import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
+import com.google.android.gms.ads.rewarded.RewardItem;
+import com.google.android.gms.ads.rewarded.RewardedAd;
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
 
 /** Ads, test units only.
  *
@@ -31,8 +34,11 @@ final class Ads {
     private final FrameLayout root;
     private AdView banner;
     private InterstitialAd full;
+    private RewardedAd reward;
     private boolean bannerWanted;
-    private boolean loadingFull;
+    private boolean loadingFull, loadingReward;
+    /** Set when the player finished a rewarded ad: the shell turns it into the reward. */
+    volatile boolean rewardEarned;
     /** True while a full-screen ad is in front: the game holds still behind it. */
     volatile boolean holding;
 
@@ -43,15 +49,60 @@ final class Ads {
             MobileAds.initialize(act);
         } catch (Throwable t) { }
         preloadFull();
+        preloadReward();
     }
 
     /** Called from the render thread. Never touches a View directly. */
-    void tick(boolean wantBanner, boolean askFull) {
+    void tick(boolean wantBanner) {
         if (wantBanner != bannerWanted) {
             bannerWanted = wantBanner;
             act.runOnUiThread(new Runnable() { public void run() { applyBanner(); } });
         }
-        if (askFull) showFull();
+    }
+
+    /** The rewarded ad the player asked for by tapping the pill. Never shown on its own. */
+    void showRewarded() {
+        act.runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    if (reward == null) { preloadReward(); return; }
+                    final RewardedAd ad = reward;
+                    reward = null;
+                    AdsCfg.rewardReady = false;
+                    holding = true;
+                    ad.setFullScreenContentCallback(new com.google.android.gms.ads.FullScreenContentCallback() {
+                        @Override public void onAdDismissedFullScreenContent() { holding = false; preloadReward(); }
+                        @Override public void onAdFailedToShowFullScreenContent(com.google.android.gms.ads.AdError e) {
+                            holding = false;
+                            preloadReward();
+                        }
+                    });
+                    ad.show(act, new com.google.android.gms.ads.OnUserEarnedRewardListener() {
+                        @Override public void onUserEarnedReward(RewardItem item) { rewardEarned = true; }
+                    });
+                } catch (Throwable t) { holding = false; }
+            }
+        });
+    }
+
+    private void preloadReward() {
+        if (reward != null || loadingReward) return;
+        loadingReward = true;
+        try {
+            RewardedAd.load(act, AdsCfg.REWARDED_ID, new AdRequest.Builder().build(),
+                    new RewardedAdLoadCallback() {
+                        @Override public void onAdLoaded(RewardedAd ad) {
+                            reward = ad;
+                            loadingReward = false;
+                            AdsCfg.rewardReady = true;
+                        }
+                        @Override public void onAdFailedToLoad(LoadAdError e) {
+                            reward = null;
+                            loadingReward = false;
+                            AdsCfg.rewardReady = false;
+                        }
+                    });
+        } catch (Throwable t) { loadingReward = false; }
     }
 
     private void applyBanner() {
@@ -89,7 +140,7 @@ final class Ads {
         } catch (Throwable t) { loadingFull = false; }
     }
 
-    private void showFull() {
+    void showInterstitial() {
         act.runOnUiThread(new Runnable() {
             public void run() {
                 try {

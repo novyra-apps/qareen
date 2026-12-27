@@ -8,6 +8,7 @@ final class Hot {
 
     static final int BACK = 10, PAUSE = 11, RESUME = 12, RESTART = 13, MENU = 14, NEXT = 15, MAP_BTN = 16, RETRY = 17;
     static final int RETRY_NOW = 18;   // the one-tap retry inside the play field
+    static final int REWARD_NOW = 19;  // watch a rewarded ad for a shielded retry
 
     static final int WORLD0 = 20;      // +0..4 world chips
     static final int NODE0 = 30;       // +0..9 level nodes

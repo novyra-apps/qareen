@@ -114,9 +114,20 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             last = now;
             if (dt < 0f) dt = 0f;
             if (dt > 0.05f) dt = 0.05f;
-            if (ads != null) ads.tick(app.ui.screen == Ui.HOME && app.ui.overlay == Ui.OV_NONE, app.adPending);
+            if (ads != null) {
+                // the banner lives on the home screen and inside the play screen, in the strip the
+                // field leaves for it; never over a card
+                boolean wantBanner = app.ui.overlay == Ui.OV_NONE
+                        && (app.ui.screen == Ui.HOME || app.ui.screen == Ui.PLAY);
+                ads.tick(wantBanner);
+                if (app.adPending) { app.adPending = false; ads.showInterstitial(); }
+                if (app.wantReward) { app.wantReward = false; ads.showRewarded(); }
+                if (ads.rewardEarned) { ads.rewardEarned = false; app.rewardContinue(); }
+            } else {
+                app.adPending = false;
+                app.wantReward = false;
+            }
             boolean hold = ads != null && ads.holding;
-            if (app.adPending && ads == null) app.adPending = false;
             if (!paused && !hold) {
                 app.update(dt);
                 output();
