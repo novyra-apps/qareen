@@ -69,22 +69,21 @@ final class Field {
             // one true gradient each way, not stacked bands: the steps read as grey stripes on a
             // cream board. The colour is the violet-black of the frame, so the dark looks like the
             // dark of the app rather than a grey veil, and the window around the pair stays clear.
-            int dark = 0xFF170A21;
+            int dark = 0xFF0B0510;
             float upTop = Math.max(top, py - win);
             float dnBot = Math.min(bot, py + win);
-            // thin flat strips, each a little lighter as they near the pair: a real ramp with no
-            // visible steps and no grey veil, because every strip is the frame's own dark violet
-            int steps = 90;
-            for (int i = 0; i < steps; i++) {
-                float k = 1f - i / (float) steps;
-                // steep near the edges and quick to reach real darkness: a slow ramp over cream
-                // just reads as grey haze
-                float au = 0.97f * (float) Math.pow(k, 0.55);
-                float y1 = top + (upTop - top) * i / steps, y2 = top + (upTop - top) * (i + 1) / steps;
-                if (y2 > y1) g.rect(0, y1, W, y2, Design.alpha(dark, au));
-                float b1 = dnBot + (bot - dnBot) * i / steps, b2 = dnBot + (bot - dnBot) * (i + 1) / steps;
-                float ad = 0.86f * (float) Math.pow(1f - k, 0.55);
-                if (b2 > b1) g.rect(0, b1, W, b2, Design.alpha(dark, ad));
+            // two linear gradients a side, joined where the alpha is already low: the border goes
+            // dark fast, the last stretch into the window is gentle, and the join is invisible
+            // because both sides of it carry the same alpha. No flat strip, so no scanlines.
+            float upMid = top + (upTop - top) * 0.58f;
+            float dnMid = dnBot + (bot - dnBot) * 0.58f;
+            if (upTop > top) {
+                g.vGrad(0, top, W, upMid, Design.alpha(dark, 0.97f), Design.alpha(dark, 0.22f));
+                g.vGrad(0, upMid, W, upTop, Design.alpha(dark, 0.22f), Design.alpha(dark, 0.00f));
+            }
+            if (dnBot < bot) {
+                g.vGrad(0, dnBot, W, dnMid, Design.alpha(dark, 0.00f), Design.alpha(dark, 0.24f));
+                g.vGrad(0, dnMid, W, bot, Design.alpha(dark, 0.24f), Design.alpha(dark, 0.90f));
             }
         }
         // the death holds here: the board dims and the twins are gone, so the frozen level

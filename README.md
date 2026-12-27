@@ -62,6 +62,18 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
+## ما الجديد في ٢٫٣٫٦ — تدرّج حقيقي لنمط «ظلام»
+
+- الشرائح انشالت بالكامل. صار لكل جهة تدرّجان خطّيان حقيقيان (linear gradient shader) متطابقان عند نقطة الوصل، فالظلام يبدأ من ‎#0B0510‎ عند حدود الملعب (٩٧٪ فوق، ٩٠٪ تحت) ويخف تدريجياً لحد النافذة الواضحة حوالين التوأمين.
+- فحص بكسل على عمود واحد من فوق لتحت: أكبر فرق بين صفّين متتاليين داخل التدرّج = ٤ من ٢٥٥ (فوق وتحت). أي قفزات أكبر بالصورة هي عناصر مرسومة (خط التحذير، التوأمين) مش التدرّج.
+- النافذة الواضحة ما تغيّرت: ‎(251,243,222)‎ حول التوأمين، والحدود ‎(30,24,32)‎ فوق و‎(57,51,56)‎ تحت.
+
+## What is new in 2.3.6 — a real gradient for the dark style
+
+- The strips are gone. Each side is now two true linear gradient shader passes, matched exactly where they meet: the dark starts at #0B0510 at the field's border (97% above, 90% below) and thins out toward the clear window around the twins.
+- Pixel check down a single column: the largest difference between two neighbouring rows inside the fade is 4 of 255, top and bottom. The bigger jumps in the image are drawn elements (the warning line, the twins), not the fade.
+- The clear window is unchanged: (251,243,222) around the twins, borders (30,24,32) above and (57,51,56) below.
+
 ## ما الجديد في ٢٫٣٫٥ — نمط «ظلام» صار ظلام فعلي
 
 - **العلّة:** الظلام كان مرسوم كتلات مستطيلات شفافة فوق بعض (٣ درجات)، فطلعت باندات رمادية فاتحة وحدود حادة — والرمادي هو خليط الكريمي مع البنفسجي بنص شفافية، مش ظلام.
