@@ -100,19 +100,24 @@ public class IconGen {
         g.alpha(1f);
     }
 
-    /** A strip of the three icons at launcher size, so the small view can be judged directly. */
+    /** Strips of the three icons at launcher sizes, so the small view can be judged directly. */
     static void sheet(String dir) throws Exception {
-        int n = 72, pad = 30, w = 3 * n + 4 * pad, h = n + 2 * pad;
+        strip(dir, 72, 30);
+        strip(dir, 48, 24);
+    }
+
+    static void strip(String dir, int n, int pad) throws Exception {
+        int w = 3 * n + 4 * pad, h = n + 2 * pad;
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = out.createGraphics();
         g.setColor(new java.awt.Color(0x2E1533));
         g.fillRect(0, 0, w, h);
         for (int i = 0; i < 3; i++) {
-            BufferedImage ic = ImageIO.read(new File(dir + "/qareen-icon-" + (i + 1) + "-72.png"));
+            BufferedImage ic = ImageIO.read(new File(dir + "/qareen-icon-" + (i + 1) + "-" + n + ".png"));
             g.drawImage(ic, pad + i * (n + pad), pad, null);
         }
         g.dispose();
-        ImageIO.write(out, "png", new File(dir + "/qareen-72-strip.png"));
+        ImageIO.write(out, "png", new File(dir + "/qareen-" + n + "-strip.png"));
         System.out.println("strip");
     }
 }
