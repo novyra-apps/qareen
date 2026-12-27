@@ -65,13 +65,13 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 ## ما الجديد في ٢٫٣٫٢ — أبواب أحلى ومراحل أطول
 
 - **الأبواب الأربعة بالرئيسية صار لها شكل جديد:** كل باب صار كرت كريمي فيه بلوك ملوّن بيحمل أيقونته (فيروزي للخريطة، وردي للتحديات، بنفسجي للإعدادات، ذهبي لكيف تلعب)، وسهم صغير بلون الباب على جهة الخروج، والعنوان والوصف مرتّبين على البلوك — فالأربعة بينقرأوا بلمحة.
-- **المراحل صارت أطول:** العالم الخامس والسادس (المراحل ٤١–٦٠) صارت تلات مقاطع بدل مقطعين — ارتفاع العالم ٦٫٠ ← ٩٫٠ وحدات، والحواجز بتتضاعف تلات مرات (المرحلة ٤٥: ٥٩ ← ١٧٧ حاجز)، وهدف الوقت ×٢٫٨.
+- **المراحل صارت أطول:** العالم الخامس والسادس (المراحل ٤١–٦٠) صارت تلات مقاطع بدل مقطعين — ارتفاع العالم ٦٫٠ ← ٩٫٠ وحدات، والمرحلة ٤١ صار فيها ١٠٦ حاجز بدل ٧١، وهدف وقتها ٣٩٫٩ ← ٥٨٫٨ ث (×٢٫٨).
 - **نقطة حفظ عند كل وصلة:** مو بس عند الوصلة الأولى — الموت بأي مقطع بيرجّعك لآخر وصلة عبرتها (٣٫٠٥ أو ٦٫٠٥)، والنجوم والمفتاح بيضلوا.
 
 ## What is new in 2.3.2 — better doors, longer levels
 
 - **The four home doors got a new shape:** each is a cream card with a colour block that carries its icon (teal map, pink challenges, violet settings, gold how-to-play), a small chevron in the tile's colour on the way out, and the title and subtitle set against the block, so the four read apart at a glance.
-- **Levels are longer again:** worlds five and six (levels 41–60) now stack three segments instead of two — the world is 6.0 → 9.0 units tall, the hazards triple (level 45: 59 → 177), and the time goal is ×2.8.
+- **Levels are longer again:** worlds five and six (levels 41–60) now stack three segments instead of two — the world is 6.0 → 9.0 units tall, level 41 carries 106 hazards instead of 71, and its time goal goes from 39.9 to 58.8 seconds (×2.8).
 - **A checkpoint at every seam:** not only the first one. A death in any segment restarts at the last seam crossed (3.05 or 6.05), and the shards and the key survive.
 
 ## ما الجديد في ٢٫٣٫١ — الرئيسية «البطل بالوسط»
