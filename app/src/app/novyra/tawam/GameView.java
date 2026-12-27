@@ -26,6 +26,8 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private android.graphics.Canvas bgCanvas;
     private AndroidGfx bgGfx;
     private long bgKey = Long.MIN_VALUE;
+    /** Set by the activity when ads are in the build. */
+    Ads ads;
 
     public GameView(Context c) {
         super(c);
@@ -112,7 +114,10 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             last = now;
             if (dt < 0f) dt = 0f;
             if (dt > 0.05f) dt = 0.05f;
-            if (!paused) {
+            if (ads != null) ads.tick(app.ui.screen == Ui.HOME && app.ui.overlay == Ui.OV_NONE, app.adPending);
+            boolean hold = ads != null && ads.holding;
+            if (app.adPending && ads == null) app.adPending = false;
+            if (!paused && !hold) {
                 app.update(dt);
                 output();
                 if (music != null) {

@@ -4,10 +4,12 @@ Portrait one-thumb arcade game. Your finger moves the cyan character; the magent
 across the centre line, so dragging right sends one right and the other left. Every level is built
 so a move that saves one can kill the other. Both must reach their own door at the top.
 
-- Package `app.novyra.tawam` · versionName **1.9** · versionCode **21** · minSdk 24 · targetSdk 34 · portrait
+- Package `app.novyra.tawam` · versionName **2.0** (ads test build) · versionCode **22** · minSdk 24 · targetSdk 34 · portrait
 - This README describes **1.9**. The "what is new" sections below run newest first: 1.9, then 1.8, 1.7, 1.6,
   1.5 and so on, so an older heading is history, not the current version.
-- No ads, no purchases, no network, no analytics. Only permission: `VIBRATE`.
+- **2.0 is the ads test build.** It carries the real Google Mobile Ads SDK with Google's sample test
+  units, so it needs `INTERNET` and `ACCESS_NETWORK_STATE`. The ad-free build is 1.9 (versionCode 21).
+  No purchases, no analytics of our own: the only other permission is `VIBRATE`.
 - The only bundled asset is the UI font, **Baloo Bhaijaan 2** by the Baloo 2 Project Authors, used under the
   SIL Open Font License 1.1 (see `app/assets/fonts/OFL.txt`).
 - Everything is drawn with Canvas (no images, no libraries) at 60 fps on a SurfaceView.
@@ -17,13 +19,13 @@ so a move that saves one can kill the other. Both must reach their own door at t
 
 لعبة توأم: إصبع واحد يحرّك شخصيتين، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
 
-- الإصدار **١٫٩**، versionName `1.9`، versionCode `21`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
+- الإصدار **٢٫٠** (بناء إعلانات تجريبية)، versionName `2.0`، versionCode `22`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
 - هالـREADME بيوصف **١٫٩**. أقسام «ما الجديد» تحت مرتبة من الأحدث للأقدم: ١٫٨، بعده ١٫٧، ١٫٦، ١٫٥… فعنوان نسخة قديمة هو تاريخ، مش الإصدار الحالي.
 - ٥٠ مرحلة في ٥ عوالم، كل مرحلة ثلاث شاشات، جدران بفتحتين متقابلتين، عقبات متحركة، مفتاح وحاجز ذهبي، ٣ قطع، وأرضية صاعدة تطاردك.
 - ثلاث مهمات لكل مرحلة: القطع الثلاث، الوقت، وبلا موت. المهمات تعطي نجوم، والنجوم تفتح الألوان.
 - الشاشات: الرئيسية، الخريطة، بطاقة المرحلة، اللعب، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، الإعدادات، طريقة اللعب.
 - تحديات يومية (٣) وأسبوعية (١) على مراحل موجودة مع تعديل واحد، ولا تغيّر تقدمك.
-- بدون إعلانات، بدون شراء، بدون إنترنت. الصلاحية الوحيدة: الاهتزاز.
+- **٢٫٠ هو بناء الإعلانات التجريبية:** فيه Google Mobile Ads SDK الحقيقي بمعرّفات Google التجريبية، فبدّه `INTERNET` و`ACCESS_NETWORK_STATE`. النسخة بدون إعلانات هي ١٫٩ (versionCode ٢١). بدون شراء، وبدون أي تحليلات من عندنا، وباقي الصلاحيات: الاهتزاز.
 
 **البناء** (بدون Gradle). الـSDK لحاله ما بيكفي — بدك كمان مترجم Eclipse `ecj.jar`:
 
@@ -95,6 +97,16 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem OUT=out/tawam-1.8.apk ./build.sh
 - الإعدادات والتحديات وكيف تلعب وأشكال التوأم: نفس المحتوى، بطاقات كريمي، مفاتيح تركوازي بحدّ حبر، وشيب «مختار» تركوازي.
 - كل شاشات البطاقات صار إلها مقبض سحب صغير فوق، وزر إغلاق دائرة كريمي بحدّ حبر.
 
+## ما الجديد في ٢٫٠ — إعلانات Google التجريبية (بناء منفصل عن ١٫٩)
+
+هاد بناء تجريبي منفصل، و١٫٩ (versionCode ٢١) بضلّ نسخة اللعبة بدون إعلانات.
+
+- **الـSDK حقيقي، مش إعلان مرسوم.** Google Mobile Ads SDK (play-services-ads 23.6.0) مع معرّفات Google التجريبية: بنر `ca-app-pub-3940256099942544/6300978111` وinterstitial `ca-app-pub-3940256099942544/1033173712`، ومعرّف التطبيق التجريبي `ca-app-pub-3940256099942544~3347511713`. ما بدها حساب AdMob ولا بتربّح شي.
+- **البنر بالرئيسية بس:** شريط ٣٢٠×٥٠ فوق الشريط الأخضر تحت، وبيختفي أول ما تدخل المرحلة أو أي شاشة تانية، فما بيغطّي اللعب ولا زر الإعادة.
+- **الإعلان الكامل بين المراحل:** بعد كل ٥ مراحل مخلّصة، وبيطلع بعد ما تسكّر بطاقة النتيجة، واللعبة بتوقف وراه لحتى ينقفل. ما بيطلع أبداً عند الخسارة ولا فوق بطاقة.
+- **التعامل مع الأخطاء:** كل نداء للـSDK مغلّف — إذا ما تحمّل إعلان (ما في نت، ما في Play Services) اللعبة بتكمل عادي وما بتوقع.
+- **البناء صار يدعم AAR:** بدون Gradle، صار build.sh يفكّ كل AAR، ويصرّف موارده بـaapt2، ويدمج مانيفسته بـ`tools/merge_aar.py`، ويكدّس جراره مع `tools/dedupe_jars.py` (بيشيل الجرار اللي كل أصنافها موجودة بمكان تاني)، وبعدها d8 بيطلّع `classes.dex` و`classes2.dex` (multidex أصلي، minSdk ٢٤). متغيّر جديد: `LIBS=/path/to/aars`.
+
 ## ما الجديد في ١٫٩ — الخسارة بتحبس اللعب، مؤشر كامل، ورئيسية مرتّبة
 
 - **الخسارة بتحبس المرحلة.** وقت تموت، الوقت والعقبات والتوأم كلهن بيوقفوا، والملعب بيعتم شوي، والشاشة بتضل واقفة على حالة الخسارة. ما في إعادة تلقائية ولا مؤقت بيرجّع المرحلة: الإعادة بس لما تضغط الزر الأصفر. الضغطة بترجّع التوأمين لتحت تماماً زي الأول، بس الساعة وعدد الموتات بيكملوا، فمهمّة الوقت ومهمّة «بلا موت» بضلّوا معناهم.
@@ -122,6 +134,26 @@ PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem OUT=out/tawam-1.8.apk ./build.sh
 - **الإعادة عند الخسارة:** بطاقة التحدي اللي ما نجح صارت تبدأ بزر «أعد التحدي» أصفر كبير بعرض البطاقة، وضغطة وحدة بترجّع المرحلة فوراً، و«الخريطة» صارت زر ثانوي أصغر تحته. وزر الإعادة اللي بيطلع بالملعب وقت الموت صار أصفر واضح، وما يختفي لحاله — يضل لحد ما تنضغط.
 - **حركة النوافذ:** كل بطاقة (المرحلة، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، التصفير، فشل التحدي) بتطلع من تحت مع تلاشي خفيف وارتداد بسيط بـ٢٢٠ مللي، وبتنزل بنفس الطريقة لما تنقفل بـ٢٠٠ مللي، والخلفية بتعتم تدريجياً. شاشة الإعدادات كمان بتدخل من تحت. الحركة ما بتمنع أي ضغطة: أول ما تنقفل البطاقة، الشاشة اللي تحتها جاهزة فوراً.
 - `build.sh` صار يرفض يبني إذا الخط مش موجود جوّا الـAPK.
+
+## What is new in 2.0 — Google test ads (a separate build from 1.9)
+
+This is a separate test build. 1.9 (versionCode 21) stays the ad-free game.
+
+- **The real SDK, not a drawn ad.** Google Mobile Ads (play-services-ads 23.6.0) with Google's sample
+  units: banner `ca-app-pub-3940256099942544/6300978111`, interstitial
+  `ca-app-pub-3940256099942544/1033173712`, and the sample application id
+  `ca-app-pub-3940256099942544~3347511713`. No AdMob account is involved and nothing earns.
+- **Banner on the home screen only.** A 320x50 strip over the green ground band at the bottom; it hides
+  the moment the player leaves the home screen, so it never covers the field or the retry button.
+- **A full-screen ad between levels.** After every fifth cleared level, shown once the result card is
+  closed, and the game holds still behind it until it is dismissed. It never appears on a death and
+  never over a card.
+- **Everything is guarded.** Every SDK call is wrapped: if an ad cannot load (no network, no Play
+  Services) the game carries on and does not fall over.
+- **The build now handles AARs.** Without Gradle, build.sh unpacks each AAR, compiles its resources with
+  aapt2, merges its manifest with `tools/merge_aar.py`, drops jars whose classes are already provided
+  (`tools/dedupe_jars.py`), and d8 emits `classes.dex` and `classes2.dex` (native multidex, minSdk 24).
+  New variable: `LIBS=/path/to/aars`.
 
 ## What is new in 1.9 — a death holds the level, the rail is whole, the home screen is on a grid
 

@@ -302,7 +302,10 @@ final class Renderer {
         Design.trophyIcon(g, c0 + cw * 3f, cy, ir * 1.1f, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), c0 + cw * 3f, iy, isz, Design.TXT2, false);
 
-        Design.mid(g, "توأم ١٫٩", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        // with a banner on the ground band the version line would sit behind it
+        if (!AdsCfg.ENABLED) {
+            Design.mid(g, "توأم ٢٫٠", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        }
     }
 
     private static void tile(Gfx g, App app, int id, String title, String sub, int icon) {
@@ -504,7 +507,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.INK, Math.max(2.4f, abh * 0.06f));
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.INK, true);
         }
-        Design.mid(g, "توأم ١٫٩" + Design.sep() + "بدون إعلانات ولا شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        Design.mid(g, "توأم ٢٫٠" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     // ---------------- help ----------------

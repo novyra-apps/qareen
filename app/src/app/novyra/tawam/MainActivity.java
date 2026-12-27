@@ -5,10 +5,12 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
 
     private GameView view;
+    private Ads ads;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -19,7 +21,14 @@ public class MainActivity extends Activity {
         }
         hideBars();
         view = new GameView(this);
-        setContentView(view);
+        FrameLayout root = new FrameLayout(this);
+        root.addView(view, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        if (AdsCfg.ENABLED) {
+            ads = new Ads(this, root);
+            view.ads = ads;
+        }
     }
 
     private void hideBars() {

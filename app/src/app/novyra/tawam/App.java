@@ -53,6 +53,9 @@ final class App {
     /** The one-tap retry that replaces the old "this level is hard" card. */
     boolean retryShown = false, retrySticky = false;
     float retryT = 0f;
+    /** Set when a full-screen ad is due; the shell clears it once it has been shown. */
+    boolean adPending = false;
+    private int clearsForAd = 0;
     private int lastOverlay = Ui.OV_NONE;
     float overlayT = 1f;
     /** The sheet sliding away after it was closed, and how far it has gone. */
@@ -181,6 +184,11 @@ final class App {
             for (int k = 0; k < 3; k++) if (missionNow[k] && !missionBefore[k]) gained++;
             sfx = gained > 0 ? SFX_STAR : SFX_CLEAR;
             vib = VIB_CLEAR;
+        }
+        // a full-screen ad every few levels, on the way out of a cleared level, never on a death
+        if (AdsCfg.ENABLED) {
+            clearsForAd++;
+            if (clearsForAd % AdsCfg.EVERY_CLEARS == 0) adPending = true;
         }
         ui.overlay = Ui.OV_CLEAR;
         rebuild();
