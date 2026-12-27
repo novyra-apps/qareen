@@ -7,7 +7,10 @@ final class Missions {
 
     private Missions() { }
 
-    static float goal(int lvl) { return Goals.T[lvl]; }
+    /** The time to beat. A two-segment level is twice the climb, so its goal is stretched with it. */
+    static float goal(int lvl) {
+        return Goals.T[lvl] * (Levels.isLong(lvl) ? 1.9f : 1f);
+    }
 
     static String title(int kind) {
         if (kind == SHARDS) return "اجمع القطع الثلاث";

@@ -39,6 +39,13 @@ final class Levels {
         boolean hasKey(){ return keyU >= 0f; }
     }
     static int worldOf(int i) { return i / PER_WORLD; }
+
+    /** A two-segment level: the last two worlds are twice as tall, with a checkpoint at the seam. */
+    static final float LONG_H = LVH * 2f;
+    static boolean isLong(int i) { return i >= 30; }
+    static float heightOf(int i) { return isLong(i) ? LONG_H : LVH; }
+    /** Where the run is saved inside a long level, or -1 for a short one. */
+    static float checkpointOf(int i) { return isLong(i) ? LVH : -1f; }
     static final Lv[] ALL = buildAll();
     private static Lv[] buildAll(){ Lv[] a=new Lv[50];
         a[0]=lv0();

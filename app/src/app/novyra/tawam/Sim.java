@@ -16,6 +16,13 @@ final class Sim {
     static final float HUD_FRAC = 0.085f;
 
     float halfW, fieldH, r, uMin, uMax, vMin, vMax, topPad, botPad;
+    /** How tall this level is: a long level is two segments stacked. */
+    float worldH = Levels.LVH;
+    /** Where a death restarts from inside a long level, or -1 when there is no checkpoint yet. */
+    float checkpointV = -1f;
+    /** This level's obstacles and shards, composed for a long level. */
+    Levels.Ob[] obsA, obsB;
+    float[] shU, shV;
     /** Seconds of grace after a rewarded retry: nothing can kill the pair while it runs. */
     float shieldT = 0f;
 
@@ -55,13 +62,14 @@ final class Sim {
         r = W * 0.026f;
         float ru = r / halfW, rv = r / fieldH;
         uMin = ru; uMax = 1f - ru;
-        vMin = rv; vMax = Levels.LVH - rv;
+        vMin = rv; vMax = worldH - rv;
     }
 
     /** Clock the hazards move on, so a challenge can speed them up without touching the run timer. */
     float hz() { return time * hazardScale; }
 
     void step(float dt) {
+        ensure();
         event = EV_NONE;
         if (state == PLAY) {
             // the run clock belongs to the live level: a death holds it, so a frozen level
@@ -69,11 +77,15 @@ final class Sim {
             time += dt;
             updateMech(dt);
             if (shieldT > 0f) shieldT = Math.max(0f, shieldT - dt);
+            // a long level saves the run at the seam: the second segment is its own attempt
+            if (checkpointV < 0f && Levels.isLong(level) && v > Levels.LVH + 0.05f) {
+                checkpointV = Levels.LVH + 0.05f;
+            }
             float k = 1f - (float) Math.exp(-dt / TAU);
             u += (tu - u) * k;
             v += (tv - v) * k;
             clampPos();
-            camV = Math.max(0f, Math.min(Levels.LVH - 1f, v - 0.55f));
+            camV = Math.max(0f, Math.min(worldH - 1f, v - 0.55f));
             Levels.Lv lvl = Levels.ALL[level];
             chaseV = -0.30f + lvl.chase * chaseScale * (time - chaseStart);
             boolean shielded = shieldT > 0f;
@@ -82,7 +94,7 @@ final class Sim {
             } else {
                 pickups(lvl);
                 if (!shielded && (hit() || wallHit())) die();
-                else if (v > Levels.LVH * 0.972f && Math.abs(u - doorU()) <= lvl.doorHalf) {
+                else if (v > worldH * 0.972f && Math.abs(u - doorU()) <= lvl.doorHalf) {
                     state = CLEAR;
                     timer = CLEAR_TIME;
                     event = EV_CLEAR;
@@ -136,7 +148,7 @@ final class Sim {
     boolean effMirror() { return mirror ^ swapOn; }
 
     /** The wall that appears across the pair's lane. Solid for 1.8 s of every 4.4 s. */
-    float wallV() { return Levels.LVH * 0.55f; }
+    float wallV() { return worldH * 0.55f; }
 
     private boolean wallHit() {
         if (!wallSolid) return false;
@@ -159,6 +171,9 @@ final class Sim {
 
     void respawn() {
         shieldT = 0f;
+        // a long level restarts from its checkpoint once the first segment is behind the player
+        boolean fromCheck = checkpointV > 0f;
+        float rv2 = fromCheck ? checkpointV : START_V;
         nearCd = 0f;
         nearScan = 0f;
         hasCrown = false;
@@ -166,14 +181,13 @@ final class Sim {
         wallSolid = false;
         swapFlash = 0f;
         u = tu = START_U;
-        v = tv = START_V;
+        v = tv = rv2;
         state = PLAY;
         timer = 0f;
-        hasKey = false;
-        shardMask = 0;
+        if (!fromCheck) { hasKey = false; shardMask = 0; }
         chaseStart = time;
-        chaseV = -0.30f;
-        camV = 0f;
+        chaseV = fromCheck ? rv2 - 0.45f : -0.30f;
+        camV = Math.max(0f, Math.min(worldH - 1f, rv2 - 0.55f));
     }
 
     float chaseStart = 0f;
@@ -191,9 +205,9 @@ final class Sim {
             event = EV_CROWN;
         }
         if (shardsOff) return;
-        for (int i = 0; i < lv.shU.length; i++) {
+        for (int i = 0; i < shU.length; i++) {
             if ((shardMask & (1 << i)) != 0) continue;
-            if (Math.abs(u - lv.shU[i]) <= 0.06f && Math.abs(v - lv.shV[i]) <= 0.055f) {
+            if (Math.abs(u - shU[i]) <= 0.06f && Math.abs(v - shV[i]) <= 0.055f) {
                 shardMask |= (1 << i);
                 runShards++;
                 event = EV_SHARD;
@@ -201,16 +215,54 @@ final class Sim {
         }
     }
 
+    /** One segment's obstacles, then the same again a segment higher, without the key barrier. */
+    private static Levels.Ob[] stack(Levels.Ob[] src) {
+        int n = src.length;
+        Levels.Ob[] out = new Levels.Ob[n * 2];
+        int k = 0;
+        for (int i = 0; i < n; i++) {
+            Levels.Ob o = src[i];
+            if (o.kind == 6) continue;                     // the chase floor is one thing, not two
+            out[k++] = o;
+        }
+        for (int i = 0; i < n; i++) {
+            Levels.Ob o = src[i];
+            if (o.kind == 5 || o.kind == 6) continue;      // no second barrier, no second floor
+            out[k++] = new Levels.Ob(o.u, o.v + Levels.LVH, o.w, o.h, o.kind, o.amp, o.period, o.phase);
+        }
+        Levels.Ob[] fit = new Levels.Ob[k];
+        System.arraycopy(out, 0, fit, 0, k);
+        return fit;
+    }
+
     /** Fresh run on level i: timers, shards, key and counters all reset. */
     void setLevel(int i) {
         level = i;
         mech = Mechanic.of(i);
         Levels.Lv lv = Levels.ALL[i];
-        crownV = Levels.LVH * 0.80f;
+        worldH = Levels.heightOf(i);
+        checkpointV = -1f;
+        // a long level is the same level twice: the second segment is the first one lifted by a
+        // whole segment, minus the key barrier (the key is taken in the first half) and with the
+        // last shard moved up, so the three shards are still three
+        if (Levels.isLong(i)) {
+            obsA = stack(lv.a);
+            obsB = stack(lv.b);
+            shU = lv.shU.clone();
+            shV = lv.shV.clone();
+            if (shV.length > 0) shV[shV.length - 1] = Math.min(worldH - 0.18f, shV[shV.length - 1] + Levels.LVH);
+        } else {
+            obsA = lv.a;
+            obsB = lv.b;
+            shU = lv.shU;
+            shV = lv.shV;
+        }
+        vMax = worldH - r / fieldH;
+        crownV = worldH * 0.80f;
         float cu = -lv.doorU;
         crownU = Math.max(uMin + 0.07f, Math.min(uMax - 0.07f, cu));
         hasCrown = false;
-        shardTotal = lv.shU.length;
+        shardTotal = shU.length;
         time = 0f;
         chaseStart = 0f;
         deaths = 0;
@@ -228,9 +280,12 @@ final class Sim {
         if (tv < vMin) tv = vMin; else if (tv > vMax) tv = vMax;
     }
 
+    /** The level's own arrays, for callers that set `level` directly instead of calling setLevel. */
+    private void ensure() { if (obsA == null) setLevel(level); }
+
     boolean hit() {
-        Levels.Lv lv = Levels.ALL[level];
-        return hits(lv.a) || hits(lv.b);
+        ensure();
+        return hits(obsA) || hits(obsB);
     }
 
     private boolean hits(Levels.Ob[] arr) {
@@ -252,8 +307,8 @@ final class Sim {
     float clearance() {
         Levels.Lv lv = Levels.ALL[level];
         float best = Float.MAX_VALUE;
-        best = Math.min(best, clearance(lv.a));
-        best = Math.min(best, clearance(lv.b));
+        best = Math.min(best, clearance(obsA));
+        best = Math.min(best, clearance(obsB));
         return best == Float.MAX_VALUE ? 9999f : best;
     }
 
@@ -323,6 +378,8 @@ final class Sim {
         s.mech = mech; s.swapOn = swapOn; s.wallSolid = wallSolid; s.swapFlash = swapFlash;
         s.crownU = crownU; s.crownV = crownV; s.hasCrown = hasCrown;
         s.hazardScale = hazardScale; s.chaseScale = chaseScale; s.mirror = mirror; s.shardsOff = shardsOff;
+        s.worldH = worldH; s.checkpointV = checkpointV; s.botPad = botPad; s.shieldT = shieldT;
+        s.obsA = obsA; s.obsB = obsB; s.shU = shU; s.shV = shV;
         return s;
     }
 }

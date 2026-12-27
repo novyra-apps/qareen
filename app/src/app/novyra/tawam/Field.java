@@ -21,7 +21,7 @@ final class Field {
         g.save();
         g.clip(bm + W * 0.004f, s.topPad + H * 0.012f, W - bm - W * 0.004f, H * 0.982f - s.botPad);
 
-        float yTop = s.yOf(Levels.LVH);
+        float yTop = s.yOf(s.worldH);
         float doorU = s.doorU();
         drawDoor(g, app, axis + doorU * s.halfW, lv.doorHalf * s.halfW, a, doorU, lv.doorHalf);
         drawDoor(g, app, axis - doorU * s.halfW, lv.doorHalf * s.halfW, b, doorU, lv.doorHalf);
@@ -32,8 +32,8 @@ final class Field {
 
         drawChase(g, app, W, H);
         if (s.mech == Mechanic.WALL) drawWall(g, app, W, H);
-        drawObs(g, app, lv.a, 1f, a, b, W, H);
-        drawObs(g, app, lv.b, -1f, a, b, W, H);
+        drawObs(g, app, s.obsA, 1f, a, b, W, H);
+        drawObs(g, app, s.obsB, -1f, a, b, W, H);
         drawPickups(g, app, lv, a, b, W, H);
 
         for (int i = 0; i < app.fx.tn; i++) {
@@ -107,7 +107,7 @@ final class Field {
     /** A door as an arch cut into the glass, glowing in the character's colour. */
     private static void drawDoor(Gfx g, App app, float x, float halfPx, int col, float doorU, float doorHalf) {
         Sim s = app.sim;
-        float y0 = s.yOf(Levels.LVH);
+        float y0 = s.yOf(s.worldH);
         float h = s.fieldH * 0.12f;
         boolean near = Math.abs(s.u - doorU) <= doorHalf;
         float arch = halfPx;
@@ -416,10 +416,10 @@ final class Field {
             }
         }
         if (s.shardsOff) return;
-        for (int i = 0; i < lv.shU.length; i++) {
+        for (int i = 0; i < s.shU.length; i++) {
             if ((s.shardMask & (1 << i)) != 0) continue;
             for (int side = 1; side >= -1; side -= 2) {
-                float x = axis + side * lv.shU[i] * s.halfW, y = s.yOf(lv.shV[i]);
+                float x = axis + side * s.shU[i] * s.halfW, y = s.yOf(s.shV[i]);
                 if (y < s.topPad - H * 0.08f || y > H + H * 0.08f) continue;
                 Design.star(g, x, y, r * 0.92f, Design.GOLD);
             }
@@ -435,7 +435,7 @@ final class Field {
         float top = s.topPad + H * 0.055f;
         float bot = H * 0.895f - s.botPad;
         float w = Math.max(2.0f, W * 0.007f);
-        float frac = Math.max(0f, Math.min(1f, s.v / Levels.LVH));
+        float frac = Math.max(0f, Math.min(1f, s.v / s.worldH));
         float fy = bot - (bot - top) * frac;
 
         for (float ty = top; ty < bot; ty += w * 4.2f) {

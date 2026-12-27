@@ -22,12 +22,14 @@ public class TestAll {
     static float vOf(int j, Sim s) { return s.vMin + (s.vMax - s.vMin) * j / (NV - 1f); }
 
     static float[][] route(Sim base, float su, float sv, boolean wantKey, boolean keyState) {
+        // a two-segment level is twice the climb, so the search gets twice the horizon
+        final int NT2 = Math.round(NT * (base.worldH / Levels.LVH));
         Sim p = base.copy();
         p.r = base.r + 16f;
         p.hasKey = keyState;
         Levels.Lv lv = Levels.ALL[base.level];
-        boolean[] free = new boolean[NU * NV * NT];
-        for (int t = 0; t < NT; t++) {
+        boolean[] free = new boolean[NU * NV * NT2];
+        for (int t = 0; t < NT2; t++) {
             p.time = t * DT;
             float floorV = -0.30f + lv.chase * p.chaseScale * (t * DT) + 0.04f;
             for (int i = 0; i < NU; i++) {
@@ -38,7 +40,7 @@ public class TestAll {
                 }
             }
         }
-        int[] parent = new int[NU * NV * NT];
+        int[] parent = new int[NU * NV * NT2];
         java.util.Arrays.fill(parent, -2);
         int si = iu(su, base), sj = iv(sv, base);
         if (!free[si * NV + sj]) {
@@ -51,7 +53,7 @@ public class TestAll {
             if (best < 0 || bestD > 400) return null;
             si = best / NV; sj = best % NV;
         }
-        int[] q = new int[NU * NV * NT];
+        int[] q = new int[NU * NV * NT2];
         int head = 0, tail = 0;
         int start = si * NV + sj;
         q[tail++] = start;
@@ -65,7 +67,7 @@ public class TestAll {
             if (wantKey) {
                 if (Math.abs(uOf(i, base) - lv.keyU) <= 0.035f && Math.abs(vOf(j, base) - lv.keyV) <= 0.035f) { goal = cur; break; }
             } else if (j >= NV - 1 && Math.abs(uOf(i, base) - lv.doorU) <= lv.doorHalf) { goal = cur; break; }
-            if (t + 1 >= NT) continue;
+            if (t + 1 >= NT2) continue;
             for (int di = -maxDu; di <= maxDu; di++) {
                 int a2 = i + di;
                 if (a2 < 0 || a2 >= NU) continue;
@@ -74,7 +76,7 @@ public class TestAll {
                     if (b2 < 0 || b2 >= NV) continue;
                     int nxt = ((t + 1) * NU + a2) * NV + b2;
                     if (parent[nxt] != -2 || !free[nxt]) continue;
-                    if (t + 2 < NT && !free[((t + 2) * NU + a2) * NV + b2]) continue;
+                    if (t + 2 < NT2 && !free[((t + 2) * NU + a2) * NV + b2]) continue;
                     boolean segOk = true;
                     p.time = (t + 1) * DT;
                     float u0 = uOf(i, base), v0 = vOf(j, base), u1 = uOf(a2, base), v1 = vOf(b2, base);
@@ -141,7 +143,7 @@ public class TestAll {
             app.down(fx, fy);
             int step = 0, total = 0;
             int deaths = s.deaths;
-            while (total < 60 * 60) {
+            while (total < Math.round(60 * 60 * (s.worldH / Levels.LVH))) {
                 total++;
                 if (app.ui.overlay == Ui.OV_CLEAR) { outTime[0] = app.clearTime; app.up(); return true; }
                 if (s.deaths != deaths) {
