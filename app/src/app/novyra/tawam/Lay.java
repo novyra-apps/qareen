@@ -187,9 +187,10 @@ final class Lay {
         float bottom = H * 0.982f - H * AdsCfg.PLAY_INSET;
         if (retryShown) {
             put(Hot.RETRY_NOW, W * 0.24f, bottom - H * 0.132f, W * 0.76f, bottom - H * 0.080f);
-            if (AdsCfg.rewardReady) {
-                put(Hot.REWARD_NOW, W * 0.24f, bottom - H * 0.072f, W * 0.76f, bottom - H * 0.024f);
-            }
+            // the rewarded pill is always there: with an ad it shows one, without an ad it hands
+            // out the same shield and says so. A button that only existed when an ad had loaded
+            // is exactly why it looked broken.
+            put(Hot.REWARD_NOW, W * 0.24f, bottom - H * 0.072f, W * 0.76f, bottom - H * 0.024f);
         }
     }
 

@@ -65,22 +65,24 @@ final class Ads {
         act.runOnUiThread(new Runnable() {
             public void run() {
                 try {
-                    if (reward == null) { preloadReward(); return; }
+                    if (reward == null) { AdsCfg.rewardShowing = false; preloadReward(); return; }
                     final RewardedAd ad = reward;
                     reward = null;
                     AdsCfg.rewardReady = false;
+                    AdsCfg.rewardShowing = true;
                     holding = true;
                     ad.setFullScreenContentCallback(new com.google.android.gms.ads.FullScreenContentCallback() {
-                        @Override public void onAdDismissedFullScreenContent() { holding = false; preloadReward(); }
+                        @Override public void onAdDismissedFullScreenContent() { holding = false; AdsCfg.rewardShowing = false; preloadReward(); }
                         @Override public void onAdFailedToShowFullScreenContent(com.google.android.gms.ads.AdError e) {
                             holding = false;
+                            AdsCfg.rewardShowing = false;
                             preloadReward();
                         }
                     });
                     ad.show(act, new com.google.android.gms.ads.OnUserEarnedRewardListener() {
                         @Override public void onUserEarnedReward(RewardItem item) { rewardEarned = true; }
                     });
-                } catch (Throwable t) { holding = false; }
+                } catch (Throwable t) { holding = false; AdsCfg.rewardShowing = false; }
             }
         });
     }
@@ -156,7 +158,7 @@ final class Ads {
                         }
                     });
                     ad.show(act);
-                } catch (Throwable t) { holding = false; }
+                } catch (Throwable t) { holding = false; AdsCfg.rewardShowing = false; }
             }
         });
     }

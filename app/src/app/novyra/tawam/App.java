@@ -35,8 +35,11 @@ final class App {
 
     float clock = 0f, appear = 1f, hint = 1f, clearAnim = 0f, toastT = 0f, pressedT = 0f;
     /** How long the twins keep hopping after a tap on them. */
-    static final float TWINS_T = 0.55f;
+    static final float TWINS_T = 0.62f;
     float twinsT = 0f;
+    /** How long the rewarded pill waits for an ad before it hands out the demo shield. */
+    static final float REWARD_WAIT = 2.0f, REWARD_WAIT_READY = 8.0f;
+    float rewardWait = 0f;
     int pressed = Hot.NONE;
     String toast;
     float lastX, lastY;
@@ -96,6 +99,18 @@ final class App {
         if (tipT > 0f) tipT = Math.max(0f, tipT - dt);
         if (pressedT > 0f) { pressedT -= dt; if (pressedT <= 0f) pressed = Hot.NONE; }
         if (twinsT > 0f) twinsT = Math.max(0f, twinsT - dt);
+        if (rewardWait > 0f) {
+            if (AdsCfg.rewardShowing) rewardWait = REWARD_WAIT_READY;   // the ad is in front: keep waiting
+            else {
+                rewardWait -= dt;
+                if (rewardWait <= 0f) {
+                    rewardWait = 0f;
+                    wantReward = false;
+                    rewardContinue();     // the same reward, granted without an ad
+                    toast("الإعلان غير متاح — المحاولة المحمية انمنحت");
+                }
+            }
+        }
         if (rippleT > 0f) rippleT = Math.max(0f, rippleT - dt);
         if (veil > 0f) veil = Math.max(0f, veil - dt * 3.6f);
         if (appear > 0f) appear = Math.max(0f, appear - dt * 3.2f);
@@ -399,7 +414,14 @@ final class App {
         if (ui.screen == Ui.PLAY) {
             if (id == Hot.PAUSE) { ui.overlay = Ui.OV_PAUSE; return; }
             if (id == Hot.RETRY_NOW) { retryLevel(); return; }
-            if (id == Hot.REWARD_NOW) { wantReward = true; return; }
+            if (id == Hot.REWARD_NOW) {
+                // the tap always ends somewhere: an ad if one is loaded, a labelled demo shield
+                // if not. A button that quietly does nothing is the one thing this may never be.
+                wantReward = true;
+                rewardWait = AdsCfg.rewardReady ? REWARD_WAIT_READY : REWARD_WAIT;
+                toast(AdsCfg.rewardReady ? "جاري تحضير الإعلان…" : "الإعلان غير متاح — حماية تجريبية");
+                return;
+            }
             return;
         }
     }

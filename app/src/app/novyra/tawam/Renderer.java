@@ -16,20 +16,21 @@ final class Renderer {
             hud(g, app, W, H);
         } else {
             if (!app.bgCached) Design.screenStatic(g, W, H, a, b, climb(app));
+            // every menu screen enters the same way: a short rise with an eased fade
+            float p = app.screenIn();
+            boolean moving = p < 0.999f;
+            if (moving) {
+                g.save();
+                g.translate(0f, (1f - p) * H * 0.045f);
+                g.alpha(0.18f + 0.82f * p);
+            }
             if (ui.screen == Ui.HOME) home(g, app, W, H);
             else if (ui.screen == Ui.MAP) map(g, app, W, H);
             else if (ui.screen == Ui.CHAL) challenges(g, app, W, H);
-            else if (ui.screen == Ui.SET) {
-                float p = app.screenIn();
-                g.save();
-                g.translate(0f, (1f - p) * H * 0.055f);
-                g.alpha(0.25f + 0.75f * p);
-                settings(g, app, W, H);
-                g.alpha(1f);
-                g.restore();
-            }
+            else if (ui.screen == Ui.SET) settings(g, app, W, H);
             else if (ui.screen == Ui.HELP) help(g, app, W, H);
             else if (ui.screen == Ui.SKIN) skins(g, app, W, H);
+            if (moving) { g.alpha(1f); g.restore(); }
         }
 
         if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE && app.retryShown) {
@@ -151,8 +152,10 @@ final class Renderer {
         g.arc(ix, cy, ir, 0f, 360f, Design.alpha(Design.INK, k), Math.max(1.6f, ir * 0.16f));
         g.poly(new float[]{ix - ir * 0.28f, cy - ir * 0.45f, ix + ir * 0.52f, cy, ix - ir * 0.28f, cy + ir * 0.45f},
                 Design.alpha(Design.INK, k));
-        Design.mid(g, "شاهد إعلان: حماية ٤ ثواني", (r[0] + r[2]) * 0.5f + W * 0.045f, cy,
-                Design.small(W) * 1.02f, Design.alpha(Design.INK, k), true);
+        boolean ready = AdsCfg.rewardReady;
+        String label = ready ? "شاهد إعلان: حماية ٤ ثواني" : "حماية تجريبية — الإعلان غير متاح";
+        Design.mid(g, label, (r[0] + r[2]) * 0.5f + W * 0.045f, cy,
+                fit(g, label, Design.small(W) * 1.02f, (r[2] - r[0]) * 0.74f, true), Design.alpha(Design.INK, k), true);
     }
 
     /** How full the climb rail is on a menu screen: -1 leaves it out (the map draws its own). */
@@ -276,22 +279,40 @@ final class Renderer {
             Design.mid(g, app.prog.clearedCount() == 0 ? "ابدأ" : "تابع", bl + bw * 0.5f, bt + bh * 0.5f, Design.body(W), Design.INK, true);
         }
 
-        // the twins, as characters: the whole point of the screen, and a tap makes them hop
+        // the twins, as characters: the whole point of the screen. They breathe while they wait,
+        // and a tap makes them crouch, jump and land with a small overshoot.
         float cy = H * Lay.HOME_TWINS_V, r = W * Lay.HOME_TWINS_R;
-        float hop = 0f, squash = 0f;
+        float breath = (float) Math.sin(app.clock * 1.35f) * H * 0.0042f;
+        float hop = breath, squash = 0f, tilt = 0f, shadowK = 1f;
         if (app.twinsT > 0f) {
             float t = 1f - app.twinsT / App.TWINS_T;
-            hop = (float) Math.sin(t * Math.PI) * H * 0.016f;
-            squash = (float) Math.sin(t * Math.PI) * 0.06f;
+            if (t < 0.20f) {
+                float q = t / 0.20f;
+                squash = -0.075f * eo(q);
+                hop = breath + r * 0.05f * eo(q);
+            } else if (t < 0.66f) {
+                float q = (t - 0.20f) / 0.46f;
+                float up = eo(q);
+                hop = breath - H * 0.030f * up;
+                squash = 0.045f * (float) Math.sin(q * Math.PI);
+                tilt = 5.5f * (float) Math.sin(q * Math.PI);
+                shadowK = 1f - 0.35f * up;
+            } else {
+                float q = (t - 0.66f) / 0.34f;
+                float s = (float) Math.sin(q * Math.PI);
+                squash = -0.065f * s * (1f - q * 0.6f);
+                hop = breath + r * 0.03f * s * (1f - q);
+                shadowK = 1f - 0.35f * (1f - q);
+            }
         }
-        g.circle(axis - W * 0.195f, cy + r * 1.02f, r * 0.86f, Design.alpha(Design.SHADOW, 0.20f));
-        g.circle(axis + W * 0.195f, cy + r * 1.02f, r * 0.86f, Design.alpha(Design.SHADOW, 0.20f));
+        g.circle(axis - W * 0.195f, cy + r * 1.02f, r * 0.86f * shadowK, Design.alpha(Design.SHADOW, 0.20f));
+        g.circle(axis + W * 0.195f, cy + r * 1.02f, r * 0.86f * shadowK, Design.alpha(Design.SHADOW, 0.20f));
         for (int i = 0; i < 9; i++) {
             float x1 = axis - W * 0.045f + i * W * 0.011f;
             g.line(x1, cy - hop, x1 + W * 0.006f, cy - hop, Design.alpha(Design.ONBG, 0.45f), Math.max(2f, W * 0.004f));
         }
-        Design.orb(g, axis - W * 0.195f, cy - hop, r * (1f + squash), a, app.prog.skin);
-        Design.orb(g, axis + W * 0.195f, cy - hop, r * (1f + squash), b, app.prog.skin);
+        twin(g, axis - W * 0.195f, cy - hop, r * (1f + squash), a, app.prog.skin, tilt);
+        twin(g, axis + W * 0.195f, cy - hop, r * (1f + squash), b, app.prog.skin, -tilt);
         Design.mid(g, "حرّك واحد، يتحرك الاتنين", axis, H * 0.575f, Design.small(W) * 1.15f, Design.alpha(Design.ONBG, 0.9f), false);
 
         // the play styles: one row, the chosen one filled, the first chip on the right
@@ -337,8 +358,27 @@ final class Renderer {
         Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), c0 + cw * 3f, iy, isz, Design.TXT2, false);
 
         if (!AdsCfg.ENABLED) {
-            Design.mid(g, "قرين ٢٫٣٫٢", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+            Design.mid(g, "قرين ٢٫٣٫٣", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
         }
+    }
+
+    /** Cubic ease-out: fast at the start, soft at the end. Every hop and pop uses it. */
+    static float eo(float t) { float u = 1f - Math.max(0f, Math.min(1f, t)); return 1f - u * u * u; }
+
+    /** Overshoot, for the things that should land with a little bounce. */
+    static float backOut(float t) {
+        float u = Math.max(0f, Math.min(1f, t)) - 1f;
+        return 1f + 2.70158f * u * u * u + 1.70158f * u * u;
+    }
+
+    /** One twin: the same sticker as in the field, leaning by a few degrees. */
+    private static void twin(Gfx g, float cx, float cy, float r, int col, int skin, float tilt) {
+        if (tilt == 0f) { Design.orb(g, cx, cy, r, col, skin); return; }
+        g.save();
+        g.translate(cx, cy);
+        g.rotate(tilt);
+        Design.orb(g, 0f, 0f, r, col, skin);
+        g.restore();
     }
 
     static float fit(Gfx g, String s, float size, float maxw, boolean bold) {
@@ -356,13 +396,14 @@ final class Renderer {
         boolean pressed = app.pressed == id && app.pressedT > 0;
         float W = W_OF(r);
         float rad = W * 0.046f;
-        Design.panel(g, r[0], r[1], r[2], r[3], rad, app.accentA(), pressed ? 1.30f : 1f);
+        float sink = pressed ? (r[3] - r[1]) * 0.035f : 0f;
+        Design.panel(g, r[0], r[1] + sink, r[2], r[3] + sink, rad, app.accentA(), pressed ? 1.30f : 1f);
         float h = r[3] - r[1], pad = h * 0.13f;
         int col = TILE_COL[Math.max(0, Math.min(3, icon))];
 
         // the colour block: the tile's icon lives here, so the eye lands on it first
         float bh = h - 2 * pad, bw = bh * 0.92f;
-        float br = r[2] - pad, bl = br - bw, bt = r[1] + pad, bb = r[3] - pad;
+        float br = r[2] - pad, bl = br - bw, bt = r[1] + pad + sink, bb = r[3] - pad + sink;
         float br2 = Math.min(bw, bh) * 0.30f;
         g.roundRect(bl, bt + bh * 0.06f, br, bb + bh * 0.06f, br2, Design.alpha(Design.SHADOW, 0.35f));
         g.roundRect(bl, bt, br, bb, br2, col);
@@ -565,7 +606,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.INK, Math.max(2.4f, abh * 0.06f));
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.INK, true);
         }
-        Design.mid(g, "قرين ٢٫٣٫٢" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        Design.mid(g, "قرين ٢٫٣٫٣" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     // ---------------- help ----------------

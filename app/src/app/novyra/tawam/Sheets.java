@@ -105,9 +105,10 @@ final class Sheets {
                 float sy = H * 0.335f - (k == 1 ? H * 0.014f : 0f);
                 float rad = W * (k == 1 ? 0.052f : 0.040f);
                 boolean got = app.missionNow[k];
-                float scale = got ? 0.4f + 0.6f * Math.min(1f, Math.max(0f, pop * 3f - k * 0.6f)) : 1f;
+                float p = Math.min(1f, Math.max(0f, (pop * 1.55f - k * 0.26f) / 0.62f));
+                float scale = got ? 0.30f + 0.70f * Renderer.backOut(p) : 1f;
                 if (got) {
-                    g.radial(sx, sy, rad * 3f, Design.alpha(Design.GOLD, 0.22f));
+                    g.radial(sx, sy, rad * 3f, Design.alpha(Design.GOLD, 0.10f + 0.22f * p));
                     Design.star(g, sx, sy, rad * scale, Design.GOLD);
                 } else {
                     Design.star(g, sx, sy, rad, 0xFFDDE4EA);

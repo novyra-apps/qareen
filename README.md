@@ -62,6 +62,16 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
+## ما الجديد في ٢٫٣٫٣ — زر الإعلان يشتغل، وحركة أنعم
+
+- **زر «شاهد إعلان» صار يشتغل دايمًا:** كان الزر ما بينرسم إلا إذا كان في إعلان محمَّل، فكان يبان كأنه معطّل. صار يظهر دائمًا مع بطاقة الإعادة: إذا في إعلان بيفتحه، وإذا ما في (بلا نت أو ما في تعبئة) بيعطي نفس المكافأة — محاولة محمية ٤ ثواني — وبيكتب على الزر «حماية تجريبية — الإعلان غير متاح» وبيرفع رسالة توضّح إن الإعلان مو متاح.
+- **حركة أنعم:** كل شاشة قائمة بتدخل بارتفاع خفيف وتلاشي متدرّج بدل ما تقطع؛ التوأمين بالرئيسية بيتنفّسوا وقت الانتظار، ولمّا تدوس عليهم بيعملوا قرفصة ثم نطّة بتباطؤ في النهاية ومالان خفيف وهبوط مرن؛ الضغط على أي باب بيغوّره مكانه شوي (إحساس اللمس)؛ ونجوم شاشة الفوز بتنطّ واحدة ورا التانية بترتداد بدل ما تكبر بخط مستقيم.
+
+## What is new in 2.3.3 — the ad button works, and smoother motion
+
+- **The rewarded button always works:** it used to be laid out only when an ad had already loaded, so it looked broken. It is always on the retry card now: with an ad it opens it, without one (no network, no fill) it hands out the same reward — a four-second shield — and the button itself says «حماية تجريبية — الإعلان غير متاح», with a message explaining why.
+- **Smoother motion:** every menu screen enters with a short rise and an eased fade instead of a cut; the home twins breathe while they wait, and a tap gives them a crouch, an eased jump with a slight lean and a springy landing; a pressed door sinks a little; and the win-screen stars pop one after another with an overshoot instead of growing in a straight line.
+
 ## ما الجديد في ٢٫٣٫٢ — أبواب أحلى ومراحل أطول
 
 - **الأبواب الأربعة بالرئيسية صار لها شكل جديد:** كل باب صار كرت كريمي فيه بلوك ملوّن بيحمل أيقونته (فيروزي للخريطة، وردي للتحديات، بنفسجي للإعدادات، ذهبي لكيف تلعب)، وسهم صغير بلون الباب على جهة الخروج، والعنوان والوصف مرتّبين على البلوك — فالأربعة بينقرأوا بلمحة.

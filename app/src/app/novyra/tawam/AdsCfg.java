@@ -18,4 +18,6 @@ final class AdsCfg {
     static final float PLAY_INSET = 0.072f;
     /** Set by the shell when a rewarded ad is loaded and ready to show. */
     static volatile boolean rewardReady = false;
+    /** True while a full-screen ad is in front, so the game knows the tap did something. */
+    static volatile boolean rewardShowing = false;
 }
