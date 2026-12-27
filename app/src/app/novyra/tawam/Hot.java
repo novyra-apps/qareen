@@ -4,7 +4,7 @@ package app.novyra.tawam;
 final class Hot {
     static final int NONE = 0;
 
-    static final int HERO = 1, TILE_MAP = 2, TILE_CHAL = 3, TILE_SET = 4, TILE_HELP = 5, DAILY = 6;
+    static final int HERO = 1, TILE_MAP = 2, TILE_CHAL = 3, TILE_SET = 4, TILE_HELP = 5, DAILY = 6, TWINS = 7;
 
     static final int BACK = 10, PAUSE = 11, RESUME = 12, RESTART = 13, MENU = 14, NEXT = 15, MAP_BTN = 16, RETRY = 17;
     static final int RETRY_NOW = 18;   // the one-tap retry inside the play field

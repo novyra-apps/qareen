@@ -64,36 +64,41 @@ final class Lay {
         put(Hot.BACK, W - m() - s, top, W - m(), top + s);
     }
 
-    /** The home column: five blocks, one gutter between them, the same gutter under the header and
-     *  above the ground. Nothing is spaced by eye, so no gap can grow into a hole. */
-    static final float HOME_HERO_TOP = 0.225f, HOME_HERO_H = 0.126f, HOME_TILE_H = 0.098f;
-    static final float HOME_DAILY_H = 0.082f, HOME_STATS_H = 0.070f, HOME_MODE_H = 0.050f;
-    static final float HOME_GUTTER = 0.0252f;
-    static final float HOME_MODE_TOP = HOME_HERO_TOP + HOME_HERO_H + HOME_GUTTER;
-    static final float HOME_STATS_TOP = HOME_MODE_TOP + HOME_MODE_H + HOME_GUTTER
-            + 2 * HOME_TILE_H + 2 * HOME_GUTTER + HOME_DAILY_H + HOME_GUTTER;
+    /** The home column: the twins own the middle, the card and the doors sit around them.
+     *  Every block is a fraction of the screen, so the same column holds on a short phone. */
+    static final float HOME_HERO_TOP = 0.160f, HOME_HERO_H = 0.112f, HOME_TILE_H = 0.084f;
+    static final float HOME_STATS_H = 0.062f, HOME_MODE_H = 0.043f;
+    static final float HOME_TWINS_V = 0.455f, HOME_TWINS_R = 0.150f;
+    static final float HOME_MODE_TOP = 0.605f;
+    static final float HOME_TILE_TOP = 0.672f, HOME_TILE_TOP2 = 0.766f;
+    static final float HOME_STATS_TOP = 0.878f;
 
     private void home() {
         float mg = m();
         float heroTop = H * HOME_HERO_TOP;
         put(Hot.HERO, mg, heroTop, W - mg, heroTop + H * HOME_HERO_H);
-        // the play-style strip: three chips, one tap, remembered in the save
+
+        // the twins: the biggest thing on the screen, and a tap makes them bounce
+        float cy = H * HOME_TWINS_V, r = W * HOME_TWINS_R;
+        put(Hot.TWINS, W * 0.5f - W * 0.195f - r, cy - r * 1.5f, W * 0.5f + W * 0.195f + r, cy + r * 1.5f);
+
+        // the play-style strip: three chips, one tap, remembered in the save. Right to left,
+        // because the first chip is the one the eye starts on.
         float my = H * HOME_MODE_TOP, mh = H * HOME_MODE_H;
-        float gap = W * 0.014f;
+        float gap = W * 0.028f;
         float chip = (W - 2 * mg - 2 * gap) / 3f;
         for (int i = 0; i < 3; i++) {
-            float x = mg + i * (chip + gap);
+            float x = W - mg - chip - i * (chip + gap);
             put(Hot.MODE0 + i, x, my, x + chip, my + mh);
         }
-        float tw = (W - 2 * mg - W * 0.045f) / 2f, th = H * HOME_TILE_H;
-        float y0 = my + mh + H * HOME_GUTTER;
-        put(Hot.TILE_MAP, mg, y0, mg + tw, y0 + th);
-        put(Hot.TILE_CHAL, mg + tw + W * 0.045f, y0, W - mg, y0 + th);
-        float y1 = y0 + th + H * HOME_GUTTER;
-        put(Hot.TILE_SET, mg, y1, mg + tw, y1 + th);
-        put(Hot.TILE_HELP, mg + tw + W * 0.045f, y1, W - mg, y1 + th);
-        float dy = y1 + th + H * HOME_GUTTER;
-        put(Hot.DAILY, mg, dy, W - mg, dy + H * HOME_DAILY_H);
+        // the four doors: two rows, the map first (top right), then settings
+        float tw = (W - 2 * mg - W * 0.030f) / 2f, th = H * HOME_TILE_H;
+        float y0 = H * HOME_TILE_TOP;
+        put(Hot.TILE_MAP, W - mg - tw, y0, W - mg, y0 + th);
+        put(Hot.TILE_CHAL, mg, y0, mg + tw, y0 + th);
+        float y1 = H * HOME_TILE_TOP2;
+        put(Hot.TILE_SET, W - mg - tw, y1, W - mg, y1 + th);
+        put(Hot.TILE_HELP, mg, y1, mg + tw, y1 + th);
     }
 
     private void map() {

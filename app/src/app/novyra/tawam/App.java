@@ -34,6 +34,9 @@ final class App {
     final boolean[] missionBefore = new boolean[3];
 
     float clock = 0f, appear = 1f, hint = 1f, clearAnim = 0f, toastT = 0f, pressedT = 0f;
+    /** How long the twins keep hopping after a tap on them. */
+    static final float TWINS_T = 0.55f;
+    float twinsT = 0f;
     int pressed = Hot.NONE;
     String toast;
     float lastX, lastY;
@@ -92,6 +95,7 @@ final class App {
         if (toastT > 0f) toastT = Math.max(0f, toastT - dt);
         if (tipT > 0f) tipT = Math.max(0f, tipT - dt);
         if (pressedT > 0f) { pressedT -= dt; if (pressedT <= 0f) pressed = Hot.NONE; }
+        if (twinsT > 0f) twinsT = Math.max(0f, twinsT - dt);
         if (rippleT > 0f) rippleT = Math.max(0f, rippleT - dt);
         if (veil > 0f) veil = Math.max(0f, veil - dt * 3.6f);
         if (appear > 0f) appear = Math.max(0f, appear - dt * 3.2f);
@@ -317,6 +321,7 @@ final class App {
             else if (id == Hot.TILE_SET) { go(Ui.SET); }
             else if (id == Hot.TILE_HELP) { go(Ui.HELP); }
             else if (id == Hot.DAILY) { go(Ui.CHAL); }
+            else if (id == Hot.TWINS) { twinsT = TWINS_T; }
             return;
         }
         if (id == Hot.BACK) {

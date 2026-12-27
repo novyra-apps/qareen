@@ -240,21 +240,14 @@ final class Renderer {
     private static void home(Gfx g, App app, float W, float H) {
         int a = app.accentA(), b = app.accentB();
         float axis = W * 0.5f;
-
-        // the column's own type scale: a short screen gets smaller type, never overlapping type
         float uw = Math.min(W, H * 0.47f);
-        // logo: two mirrored dots over the title
-        float ly = H * 0.072f, lr = uw * 0.030f;
-        for (int i = 0; i < 5; i++) {
-            float al = 0.10f + i * 0.05f;
-            g.line(axis - lr * 2.4f, ly, axis + lr * 2.4f, ly, Design.alpha(0xFFFFFFFF, al * 0.5f), 1.5f);
-        }
-        Design.orb(g, axis - lr * 2.4f, ly, lr, a);
-        Design.orb(g, axis + lr * 2.4f, ly, lr, b);
 
-        Design.mid(g, "قرين", axis, H * 0.135f + H * 0.004f, Design.titleSize(uw), Design.alpha(Design.SHADOW, 0.85f), true);
-        Design.mid(g, "قرين", axis, H * 0.135f, Design.titleSize(uw), Design.ONBG, true);
-        Design.mid(g, "إصبع واحد يحرّك شخصيتين", axis, H * 0.176f, Design.body(uw), Design.alpha(Design.ONBG, 0.85f), false);
+        // the wordmark is small now: the twins are the logo
+        float lr = W * 0.022f, ly = H * 0.055f;
+        Design.orb(g, axis + lr * 2.2f, ly, lr, a, -1);
+        Design.orb(g, axis - lr * 2.2f, ly, lr, b, -1);
+        Design.mid(g, "قرين", axis, H * 0.100f, Design.titleSize(uw) * 0.74f, Design.ONBG, true);
+        Design.mid(g, "إصبع واحد يحرّك شخصيتين", axis, H * 0.136f, Design.body(uw) * 0.92f, Design.alpha(Design.ONBG, 0.85f), false);
 
         // continue card
         float[] hero = app.lay.at(Hot.HERO);
@@ -264,40 +257,58 @@ final class Renderer {
 
             int lvl = app.prog.nextLevel();
             int w = lvl / Levels.PER_WORLD;
-            float pad = W * 0.055f;
-            float x = hero[2] - pad;
-            Design.right(g, "تابع من حيث توقفت", x, hero[1] + (hero[3] - hero[1]) * 0.30f, Design.small(W), Design.TXT2, false);
-            Design.right(g, "المرحلة " + Design.ar(lvl + 1) + Design.sep() + Levels.WORLD_NAMES[w], x,
-                    hero[1] + (hero[3] - hero[1]) * 0.56f, Design.h2(W), Design.TXT, true);
-            int st = app.prog.starsOf(lvl);
-            stars(g, x - W * 0.105f, hero[1] + (hero[3] - hero[1]) * 0.78f, W * 0.019f, W * 0.042f, st, 3, Design.GOLD);
-            Design.right(g, app.prog.clearedCount() == 0 ? "ابدأ الآن" : "المستوى التالي", x - W * 0.175f,
-                    hero[1] + (hero[3] - hero[1]) * 0.78f, Design.small(W), Design.TXT2, false);
-
-            // the one yellow button on the screen
-            float bw = W * 0.28f, bh = (hero[3] - hero[1]) * 0.34f;
+            float bw = W * 0.24f, bh = (hero[3] - hero[1]) * 0.40f;
             float bl = hero[0] + W * 0.045f, bt = (hero[1] + hero[3]) * 0.5f - bh * 0.5f;
+            float x = hero[2] - W * 0.050f;
+            float maxw = x - (bl + bw) - W * 0.03f;
+            Design.right(g, "تابع من حيث توقفت", x, hero[1] + (hero[3] - hero[1]) * 0.26f,
+                    fit(g, "تابع من حيث توقفت", Design.small(W), maxw, false), Design.TXT2, false);
+            String title = "المرحلة " + Design.ar(lvl + 1) + Design.sep() + Levels.WORLD_NAMES[w];
+            Design.right(g, title, x, hero[1] + (hero[3] - hero[1]) * 0.56f,
+                    fit(g, title, Design.h2(W), maxw, true), Design.TXT, true);
+            Design.right(g, app.prog.clearedCount() == 0 ? "ابدأ الآن" : "المستوى التالي", x,
+                    hero[1] + (hero[3] - hero[1]) * 0.82f,
+                    fit(g, "المستوى التالي", Design.small(W), maxw, false), Design.TXT2, false);
+
             g.roundRect(bl, bt + bh * 0.12f, bl + bw, bt + bh + bh * 0.12f, bh * 0.42f, Design.alpha(Design.SHADOW, 0.55f));
             g.roundRect(bl, bt, bl + bw, bt + bh, bh * 0.42f, Design.YEL);
             g.roundRectStroke(bl, bt, bl + bw, bt + bh, bh * 0.42f, Design.INK, Math.max(2.4f, bh * 0.07f));
             Design.mid(g, app.prog.clearedCount() == 0 ? "ابدأ" : "تابع", bl + bw * 0.5f, bt + bh * 0.5f, Design.body(W), Design.INK, true);
         }
 
-        // the play styles: one row, the chosen one filled
+        // the twins, as characters: the whole point of the screen, and a tap makes them hop
+        float cy = H * Lay.HOME_TWINS_V, r = W * Lay.HOME_TWINS_R;
+        float hop = 0f, squash = 0f;
+        if (app.twinsT > 0f) {
+            float t = 1f - app.twinsT / App.TWINS_T;
+            hop = (float) Math.sin(t * Math.PI) * H * 0.016f;
+            squash = (float) Math.sin(t * Math.PI) * 0.06f;
+        }
+        g.circle(axis - W * 0.195f, cy + r * 1.02f, r * 0.86f, Design.alpha(Design.SHADOW, 0.20f));
+        g.circle(axis + W * 0.195f, cy + r * 1.02f, r * 0.86f, Design.alpha(Design.SHADOW, 0.20f));
+        for (int i = 0; i < 9; i++) {
+            float x1 = axis - W * 0.045f + i * W * 0.011f;
+            g.line(x1, cy - hop, x1 + W * 0.006f, cy - hop, Design.alpha(Design.ONBG, 0.45f), Math.max(2f, W * 0.004f));
+        }
+        Design.orb(g, axis - W * 0.195f, cy - hop, r * (1f + squash), a, app.prog.skin);
+        Design.orb(g, axis + W * 0.195f, cy - hop, r * (1f + squash), b, app.prog.skin);
+        Design.mid(g, "حرّك واحد، يتحرك الاتنين", axis, H * 0.575f, Design.small(W) * 1.15f, Design.alpha(Design.ONBG, 0.9f), false);
+
+        // the play styles: one row, the chosen one filled, the first chip on the right
         for (int i = 0; i < 3; i++) {
             float[] mr = app.lay.at(Hot.MODE0 + i);
             if (mr == null) continue;
             boolean on = app.prog.mode == i;
+            boolean pr = app.pressed == Hot.MODE0 + i && app.pressedT > 0;
             float hh = mr[3] - mr[1], rad = hh * 0.5f;
             g.roundRect(mr[0], mr[1] + hh * 0.10f, mr[2], mr[3] + hh * 0.10f, rad, Design.alpha(Design.SHADOW, 0.45f));
             g.roundRect(mr[0], mr[1], mr[2], mr[3], rad, on ? Design.YEL : Design.CREAM);
             g.roundRectStroke(mr[0], mr[1], mr[2], mr[3], rad, Design.INK, Math.max(2f, hh * 0.06f));
             Design.mid(g, Modes.name(i), (mr[0] + mr[2]) * 0.5f, (mr[1] + mr[3]) * 0.5f,
-                    Design.small(W) * 0.98f, Design.INK, true);
+                    fit(g, Modes.name(i), Design.small(W) * 0.98f, (mr[2] - mr[0]) * 0.82f, true), Design.INK, true);
         }
 
-        // the count in words: the Arabic-Indic ٥ and ٠ look alike at this size, and a world
-        // count that reads as zero is worse than no count at all
+        // the count in words: the Arabic-Indic ٥ and ٠ look alike at this size
         int worlds = (Levels.ALL.length + Levels.PER_WORLD - 1) / Levels.PER_WORLD;
         String wname = worlds == 6 ? "ستة عوالم" : (worlds == 5 ? "خمسة عوالم" : Design.ar(worlds) + " عوالم");
         tile(g, app, Hot.TILE_MAP, "الخريطة", wname + Design.sep() + Design.ar(Levels.ALL.length) + " مرحلة", 0);
@@ -305,51 +316,34 @@ final class Renderer {
         tile(g, app, Hot.TILE_SET, "الإعدادات", "صوت وألوان", 2);
         tile(g, app, Hot.TILE_HELP, "كيف تلعب", "القواعد بسرعة", 3);
 
-        float[] dl = app.lay.at(Hot.DAILY);
-        if (dl != null) {
-            Challenge.C c = app.daily()[0];
-            boolean done = app.prog.challengeDone(c.key);
-            float dr = W * 0.050f;
-            g.roundRect(dl[0], dl[1] + (dl[3] - dl[1]) * 0.10f, dl[2], dl[3] + (dl[3] - dl[1]) * 0.10f, dr, Design.alpha(Design.SHADOW, 0.5f));
-            g.roundRect(dl[0], dl[1], dl[2], dl[3], dr, Design.CREAM);
-            g.roundRectStroke(dl[0], dl[1], dl[2], dl[3], dr, Design.INK, 2.4f);
-            float icx = dl[0] + (dl[3] - dl[1]) * 0.52f, icy = (dl[1] + dl[3]) * 0.5f;
-            g.circle(icx, icy, (dl[3] - dl[1]) * 0.34f, Design.alpha(Design.MG, 0.20f));
-            if (done) Design.check(g, icx, icy, (dl[3] - dl[1]) * 0.30f, Design.GREEN, 2f);
-            else Design.flameIcon(g, icx, icy, (dl[3] - dl[1]) * 0.34f, Design.MG);
-            Design.right(g, "تحدي اليوم", dl[2] - W * 0.045f, icy - (dl[3] - dl[1]) * 0.16f, Design.body(W), Design.INK, true);
-            Design.right(g, c.note + Design.sep() + "المرحلة " + Design.ar(c.level + 1) + Design.sep() + Challenge.goalText(c),
-                    dl[2] - W * 0.045f, icy + (dl[3] - dl[1]) * 0.20f, Design.tiny(W) * 1.05f, Design.TXT2, false);
-        }
-
         // stats bar: the last block of the same column, on the same gutter
         float sy = H * Lay.HOME_STATS_TOP, sh = H * Lay.HOME_STATS_H;
         float sr = W * 0.050f;
         g.roundRect(W * 0.06f, sy + sh * 0.10f, W * 0.94f, sy + sh + sh * 0.10f, sr, Design.alpha(Design.SHADOW, 0.45f));
         g.roundRect(W * 0.06f, sy, W * 0.94f, sy + sh, sr, Design.CREAM);
         g.roundRectStroke(W * 0.06f, sy, W * 0.94f, sy + sh, sr, Design.INK, 2.2f);
-        // four equal quarters across the bar, so the icons line up with the grid above
-        float cy = sy + sh * 0.5f, cw = (W * 0.94f - W * 0.06f) / 4f;
+        float cy2 = sy + sh * 0.5f, cw = (W * 0.94f - W * 0.06f) / 4f;
         float c0 = W * 0.06f + cw * 0.5f;
-        // the bar's own metrics, so the numbers stay inside it on a short screen
         float ir = Math.min(W * 0.022f, sh * 0.19f);
-        // the numbers are read at a glance, so they get the room: small enough to fit the pill,
-        // large enough that ٠ and ٥ cannot be confused on a 720-wide screen
-        float isz = Math.min(Design.small(W) * 0.86f, sh * 0.34f);
-        float iy = cy + Math.min(W * 0.048f, sh * 0.29f);
-        Design.star(g, c0, cy, ir, Design.GOLD);
+        float isz = Math.min(Design.small(W) * 1.04f, sh * 0.40f);
+        float iy = cy2 + Math.min(W * 0.050f, sh * 0.31f);
+        Design.star(g, c0, cy2, ir, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.stars()), c0, iy, isz, Design.TXT2, false);
-        Design.diamond(g, c0 + cw, cy, ir * 0.92f, 0xFF5FA8C8);
+        Design.diamond(g, c0 + cw, cy2, ir * 0.92f, 0xFF5FA8C8);
         Design.ratio(g, Design.ar(app.prog.clearedCount()), Design.ar(Levels.ALL.length), c0 + cw, iy, isz, Design.TXT2, false);
-        Design.flameIcon(g, c0 + cw * 2f, cy, ir * 1.1f, Design.MG);
+        Design.flameIcon(g, c0 + cw * 2f, cy2, ir * 1.1f, Design.MG);
         Design.mid(g, Design.ar(app.prog.challengeStreak), c0 + cw * 2f, iy, isz, Design.TXT2, false);
-        Design.trophyIcon(g, c0 + cw * 3f, cy, ir * 1.1f, Design.GOLD);
+        Design.trophyIcon(g, c0 + cw * 3f, cy2, ir * 1.1f, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), c0 + cw * 3f, iy, isz, Design.TXT2, false);
 
-        // with a banner on the ground band the version line would sit behind it
         if (!AdsCfg.ENABLED) {
-            Design.mid(g, "قرين ٢٫٣", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+            Design.mid(g, "قرين ٢٫٣٫١", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
         }
+    }
+
+    static float fit(Gfx g, String s, float size, float maxw, boolean bold) {
+        float w = g.textW(s, size, bold);
+        return w <= maxw || maxw <= 0f ? size : size * (maxw / w) * 0.97f;
     }
 
     private static void tile(Gfx g, App app, int id, String title, String sub, int icon) {
@@ -551,7 +545,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.INK, Math.max(2.4f, abh * 0.06f));
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.INK, true);
         }
-        Design.mid(g, "قرين ٢٫٣" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        Design.mid(g, "قرين ٢٫٣٫١" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     // ---------------- help ----------------
