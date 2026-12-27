@@ -325,8 +325,14 @@ final class Renderer {
             g.roundRect(mr[0], mr[1] + hh * 0.10f, mr[2], mr[3] + hh * 0.10f, rad, Design.alpha(Design.SHADOW, 0.45f));
             g.roundRect(mr[0], mr[1], mr[2], mr[3], rad, on ? Design.YEL : Design.CREAM);
             g.roundRectStroke(mr[0], mr[1], mr[2], mr[3], rad, Design.INK, Math.max(2f, hh * 0.06f));
-            Design.mid(g, Modes.name(i), (mr[0] + mr[2]) * 0.5f, (mr[1] + mr[3]) * 0.5f,
-                    fit(g, Modes.name(i), Design.small(W) * 0.98f, (mr[2] - mr[0]) * 0.82f, true), Design.INK, true);
+            // the name on top and one line under it saying what the style changes: a player who has
+            // never tapped سباق should not have to find out by dying
+            float ccx = (mr[0] + mr[2]) * 0.5f, ccw = (mr[2] - mr[0]) * 0.88f;
+            Design.mid(g, Modes.name(i), ccx, mr[1] + hh * 0.34f,
+                    fit(g, Modes.name(i), Design.small(W) * 0.92f, ccw, true), Design.INK, true);
+            Design.mid(g, Modes.note(i), ccx, mr[1] + hh * 0.72f,
+                    fit(g, Modes.note(i), Design.tiny(W) * 0.84f, ccw, false),
+                    Design.alpha(Design.INK, 0.70f), false);
         }
 
         // the count in words: the Arabic-Indic ٥ and ٠ look alike at this size

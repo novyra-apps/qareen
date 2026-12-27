@@ -67,9 +67,9 @@ final class Lay {
     /** The home column: the twins own the middle, the card and the doors sit around them.
      *  Every block is a fraction of the screen, so the same column holds on a short phone. */
     static final float HOME_HERO_TOP = 0.160f, HOME_HERO_H = 0.112f, HOME_TILE_H = 0.084f;
-    static final float HOME_STATS_H = 0.062f, HOME_MODE_H = 0.043f;
+    static final float HOME_STATS_H = 0.062f, HOME_MODE_H = 0.056f;
     static final float HOME_TWINS_V = 0.455f, HOME_TWINS_R = 0.150f;
-    static final float HOME_MODE_TOP = 0.605f;
+    static final float HOME_MODE_TOP = 0.594f;
     static final float HOME_TILE_TOP = 0.672f, HOME_TILE_TOP2 = 0.766f;
     static final float HOME_STATS_TOP = 0.878f;
 

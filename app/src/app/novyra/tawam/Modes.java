@@ -12,9 +12,10 @@ final class Modes {
         return "عادي";
     }
 
+    /** One short line, printed under the chip: what the style actually changes, in three words. */
     static String note(int m) {
-        if (m == RACE) return "الوقت بيقتل: إذا خلص هدف الوقت بتموت";
+        if (m == RACE) return "تعدّي الوقت بتموت";
         if (m == DARK) return "بتشوف حواليك بس";
-        return "اللعبة كما هي";
+        return "بلا وقت، وصل للباب";
     }
 }

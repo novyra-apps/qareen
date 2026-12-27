@@ -345,7 +345,7 @@ final class App {
                 // the three play styles: the tap switches the mode, saves it, and the next level
                 // starts in it (startLevel copies prog.mode into the sim)
                 int m = id - Hot.MODE0;
-                if (prog.mode != m) { prog.mode = m; sfx = SFX_UNLOCK; toast("النمط: " + Modes.name(m)); }
+                if (prog.mode != m) { prog.mode = m; sfx = SFX_UNLOCK; toast(Modes.name(m) + "، " + Modes.note(m)); }
                 persist();
                 rebuild();
             }
