@@ -249,7 +249,8 @@ final class Design {
         g.circle(x + ex, y + ey, er, INK);
         g.arc(x, y + r * 0.10f, r * 0.30f, 20f, 140f, INK, Math.max(1.6f, r * 0.10f));
 
-        // the shape on top, which is what the stars buy
+        // the shape on top, which is what the stars buy; style -1 draws none of it
+        if (style < 0) return;
         float cy = y - r * 1.32f;
         if (style == 0) {
             float s2 = r * 0.34f;
