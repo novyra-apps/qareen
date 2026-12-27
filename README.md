@@ -44,11 +44,16 @@ so a move that saves one can kill the other. Both must reach their own door at t
 | `PK8` | مفتاح التوقيع `.pk8` (مو موجود بالمستودع) |
 | `PEM` | شهادة التوقيع `.pem` (مو موجودة بالمستودع) |
 | `OUT` | مسار ملف الـAPK الناتج، اختياري |
+| `LIBS` | مجلد فيه AARs/JARs للربط (SDK الإعلانات) |
 
 ```
 BT=/path/to/build-tools/34.0.0 AJ=/path/to/android-34/android.jar ECJ=/path/to/ecj.jar \
-PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem OUT=out/tawam-1.8.apk ./build.sh
+LIBS=/path/to/aars PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem OUT=out/tawam-2.0-ads-test.apk ./build.sh
 ```
+
+`LIBS` is required since 2.0: the ads SDK ships as AARs and the build links them itself (see the 2.0
+section). `tools/resolve.py`-style resolution is not in the repo; the AAR set is the one Gradle would
+fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 `build.sh` بيرفض يبني إذا اسم ملف `OUT` ما بيطابق نسخة `AndroidManifest.xml`، وبيرفض يبني إذا الخط مش جوّا الـAPK. مفتاح التوقيع وملف الـAPK مش موجودين بالمستودع.
 
@@ -377,11 +382,14 @@ What `build.sh` reads:
 | `PK8` | signing key `.pk8` (not in this repo) |
 | `PEM` | signing certificate `.pem` (not in this repo) |
 | `OUT` | output APK path, optional |
+| `LIBS` | directory of AARs/JARs to link (the ads SDK) |
 
 ```
 BT=/path/to/build-tools/34.0.0 AJ=/path/to/android-34/android.jar ECJ=/path/to/ecj.jar \
-PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem OUT=out/tawam-1.8.apk ./build.sh
+LIBS=/path/to/aars PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem OUT=out/tawam-2.0-ads-test.apk ./build.sh
 ```
+
+`LIBS` صار إلزامي من ٢٫٠: الـSDK تبع الإعلانات بيجي AARs والبناء بيربطها بنفسه (شوف قسم ٢٫٠).
 
 aapt2 compile/link -> ecj -> d8 -> zipalign -> apksigner. `build.sh` refuses an `OUT` name that does not
 carry the manifest version, and refuses to build without the font asset inside the APK. The signing key
