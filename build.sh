@@ -47,6 +47,11 @@ $BT/aapt2 link -o build/base.apk -I "$AJ" --manifest "$MANIFEST" \
 
 CP="$AJ"
 for f in build/lib/*.jar; do [ -f "$f" ] && CP="$CP:$f"; done
+# the ads build is part of the source now, so the SDK jars are required to compile
+if [ -z "$LIBS" ] || [ ! -d "$LIBS" ]; then
+  echo "REFUSING: LIBS must point at the AAR directory (the ads SDK). See README, Build."
+  exit 1
+fi
 find app/src build/gen -name '*.java' > build/sources.txt
 java -jar "$ECJ" -source 8 -target 8 -encoding UTF-8 -nowarn -cp "$CP" -d build/classes @build/sources.txt
 # flat maven artifacts can carry the same class twice (guava ships ListenableFuture, and
