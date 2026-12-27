@@ -1,10 +1,13 @@
-# توأم / Tawam — one thumb, two characters
+# قرين / Qareen — one thumb, two characters
+
+*(was Tawam until 2.1: the package id `app.novyra.tawam`, the repo name and the signing key are
+unchanged on purpose, so every build still installs over the last one.)*
 
 Portrait one-thumb arcade game. Your finger moves the cyan character; the magenta one mirrors it
 across the centre line, so dragging right sends one right and the other left. Every level is built
 so a move that saves one can kill the other. Both must reach their own door at the top.
 
-- Package `app.novyra.tawam` · versionName **2.0** (ads test build) · versionCode **22** · minSdk 24 · targetSdk 34 · portrait
+- Package `app.novyra.tawam` · versionName **2.1** · versionCode **23** · the app is named **قرين** · minSdk 24 · targetSdk 34 · portrait
 - This README describes **1.9**. The "what is new" sections below run newest first: 1.9, then 1.8, 1.7, 1.6,
   1.5 and so on, so an older heading is history, not the current version.
 - **2.0 is the ads test build.** It carries the real Google Mobile Ads SDK with Google's sample test
@@ -19,7 +22,7 @@ so a move that saves one can kill the other. Both must reach their own door at t
 
 لعبة توأم: إصبع واحد يحرّك شخصيتين، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
 
-- الإصدار **٢٫٠** (بناء إعلانات تجريبية)، versionName `2.0`، versionCode `22`، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
+- الإصدار **٢٫١**، versionName `2.1`، versionCode `23`، واسم اللعبة الظاهر **قرين**، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
 - هالـREADME بيوصف **١٫٩**. أقسام «ما الجديد» تحت مرتبة من الأحدث للأقدم: ١٫٨، بعده ١٫٧، ١٫٦، ١٫٥… فعنوان نسخة قديمة هو تاريخ، مش الإصدار الحالي.
 - ٥٠ مرحلة في ٥ عوالم، كل مرحلة ثلاث شاشات، جدران بفتحتين متقابلتين، عقبات متحركة، مفتاح وحاجز ذهبي، ٣ قطع، وأرضية صاعدة تطاردك.
 - ثلاث مهمات لكل مرحلة: القطع الثلاث، الوقت، وبلا موت. المهمات تعطي نجوم، والنجوم تفتح الألوان.
@@ -102,6 +105,12 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 - الإعدادات والتحديات وكيف تلعب وأشكال التوأم: نفس المحتوى، بطاقات كريمي، مفاتيح تركوازي بحدّ حبر، وشيب «مختار» تركوازي.
 - كل شاشات البطاقات صار إلها مقبض سحب صغير فوق، وزر إغلاق دائرة كريمي بحدّ حبر.
 
+## ما الجديد في ٢٫١ — الاسم «قرين» وأيقونة كاملة
+
+- **الاسم الظاهر صار «قرين»**: اسم التطبيق على اللاونشر، عنوان الرئيسية، بطاقة نهاية اللعبة، وسطر الإصدار. الـ`applicationId` بضلّ `app.novyra.tawam` ومفتاح التوقيع ما انلمس، فكل بناء بينزل فوق اللي قبله. كلمة «التوأم» بتبقى بالنصوص اللي بتحكي عن الشخصيتين (تلميح «التوأم بيتبادلوا»، شاشة «أشكال التوأم») لأنها وصف للشخصيتين مش اسم اللعبة.
+- **الأيقونة:** الخيار الثاني (الزوج). أيقونة adaptive بطبقتين: خلفية بنفسجية بصفحة الألبوم، وطبقة أمامية قرص كريمي بحدّ حبر فيه التوأمان وشارة النجمة — القرص جوّا المنطقة الآمنة (٦٦dp من ١٠٨dp) فما في قناع لاونشر بيقصّ منه شي. كمان `ic_launcher_round` للأجهزة القديمة، وطبقة `monochrome` للأيقونات الملوّنة بنظام أندرويد ١٣ (بمجلد `-v33` حتى ما تنقرأ على ٢٦). الأيقونات العادية (legacy) بمقاسات ٤٨/٧٢/٩٦/١٤٤/١٩٢، وأيقونة المتجر ٥١٢.
+- مولّد الأيقونات `test/IconGen.java` بيرسم كل هالملفات من نفس كود اللعبة (نفس الألوان والحدّ والظل)، فالتبديل بأي وقت بيصير بكود وبينرندر من جديد.
+
 ## ما الجديد في ٢٫٠ — إعلانات Google التجريبية (بناء منفصل عن ١٫٩)
 
 هاد بناء تجريبي منفصل، و١٫٩ (versionCode ٢١) بضلّ نسخة اللعبة بدون إعلانات.
@@ -139,6 +148,21 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 - **الإعادة عند الخسارة:** بطاقة التحدي اللي ما نجح صارت تبدأ بزر «أعد التحدي» أصفر كبير بعرض البطاقة، وضغطة وحدة بترجّع المرحلة فوراً، و«الخريطة» صارت زر ثانوي أصغر تحته. وزر الإعادة اللي بيطلع بالملعب وقت الموت صار أصفر واضح، وما يختفي لحاله — يضل لحد ما تنضغط.
 - **حركة النوافذ:** كل بطاقة (المرحلة، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، التصفير، فشل التحدي) بتطلع من تحت مع تلاشي خفيف وارتداد بسيط بـ٢٢٠ مللي، وبتنزل بنفس الطريقة لما تنقفل بـ٢٠٠ مللي، والخلفية بتعتم تدريجياً. شاشة الإعدادات كمان بتدخل من تحت. الحركة ما بتمنع أي ضغطة: أول ما تنقفل البطاقة، الشاشة اللي تحتها جاهزة فوراً.
 - `build.sh` صار يرفض يبني إذا الخط مش موجود جوّا الـAPK.
+
+## What is new in 2.1 — the name is Qareen, and a full icon set
+
+- **The visible name is «قرين»**: the launcher label, the home title, the end-of-game card and the
+  version line. The `applicationId` stays `app.novyra.tawam` and the signing key is untouched, so every
+  build installs over the previous one. The word «التوأم» stays in the texts that talk about the two
+  characters (the "the twins swap" tip, the "twins' shapes" screen), because there it means the pair,
+  not the game.
+- **The icon:** option two (the pair). An adaptive icon with two layers: a violet album-page background,
+  and a foreground cream disc with an ink outline holding the twins and the star badge. The disc sits
+  inside the 66dp safe circle of the 108dp canvas, so no launcher mask cuts any of it. Also
+  `ic_launcher_round` for older devices and a `monochrome` layer for Android 13 themed icons (in a
+  `-v33` folder so API 26 never sees it). Legacy icons at 48/72/96/144/192, plus a 512 store icon.
+- `test/IconGen.java` renders all of it from the game's own drawing code (same palette, outline and
+  shadow), so any change later is a code change and a re-render.
 
 ## What is new in 2.0 — Google test ads (a separate build from 1.9)
 

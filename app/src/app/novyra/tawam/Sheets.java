@@ -195,7 +195,7 @@ final class Sheets {
         sheet(g, W, H, H * 0.300f, H * 0.800f, a);
         float cx = W * 0.5f;
         Design.trophyIcon(g, cx, H * 0.372f, W * 0.075f, Design.GOLD);
-        Design.mid(g, "خلصت توأم", cx, H * 0.452f, Design.h1(W) * 1.1f, Design.TXT, true);
+        Design.mid(g, "خلصت قرين", cx, H * 0.452f, Design.h1(W) * 1.1f, Design.TXT, true);
         Design.mid(g, "٥٠ مرحلة، ٥ عوالم", cx, H * 0.494f, Design.body(W), Design.TXT2, false);
         Design.star(g, cx - W * 0.14f, H * 0.570f, W * 0.034f, Design.GOLD);
         Design.mid(g, Design.ar(app.prog.stars()), cx + W * 0.02f, H * 0.570f, Design.h1(W), Design.TXT, true);

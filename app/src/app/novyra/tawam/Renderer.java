@@ -227,8 +227,8 @@ final class Renderer {
         Design.orb(g, axis - lr * 2.4f, ly, lr, a);
         Design.orb(g, axis + lr * 2.4f, ly, lr, b);
 
-        Design.mid(g, "توأم", axis, H * 0.135f + H * 0.004f, Design.titleSize(uw), Design.alpha(Design.SHADOW, 0.85f), true);
-        Design.mid(g, "توأم", axis, H * 0.135f, Design.titleSize(uw), Design.ONBG, true);
+        Design.mid(g, "قرين", axis, H * 0.135f + H * 0.004f, Design.titleSize(uw), Design.alpha(Design.SHADOW, 0.85f), true);
+        Design.mid(g, "قرين", axis, H * 0.135f, Design.titleSize(uw), Design.ONBG, true);
         Design.mid(g, "إصبع واحد يحرّك شخصيتين", axis, H * 0.176f, Design.body(uw), Design.alpha(Design.ONBG, 0.85f), false);
 
         // continue card
@@ -304,7 +304,7 @@ final class Renderer {
 
         // with a banner on the ground band the version line would sit behind it
         if (!AdsCfg.ENABLED) {
-            Design.mid(g, "توأم ٢٫٠", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+            Design.mid(g, "قرين ٢٫١", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
         }
     }
 
@@ -507,7 +507,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.INK, Math.max(2.4f, abh * 0.06f));
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.INK, true);
         }
-        Design.mid(g, "توأم ٢٫٠" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        Design.mid(g, "قرين ٢٫١" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     // ---------------- help ----------------
