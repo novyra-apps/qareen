@@ -530,6 +530,12 @@ LIBS=/path/to/aars PK8=keys/tawam.pk8 PEM=keys/tawam.cert.pem OUT=out/tawam-2.0-
 
 `LIBS` صار إلزامي من ٢٫٠: الـSDK تبع الإعلانات بيجي AARs والبناء بيربطها بنفسه (شوف قسم ٢٫٠).
 
+**من وين بتجي الـAARs بلا Gradle:** `python3 tools/resolve_aars.py /path/to/aars` — بيمشي على POMs من
+maven.google.com (وبيرجع لـrepo1.maven.org للقليل اللي هناك)، وبيحمّل شجرة `play-services-ads` كاملة
+(٩٨ قطعة، ~٣٤ ميغا). بعد التنزيل في خطوتين بيدوي: خلي **نسخة وحدة لكل قطعة** (المودول بيجيب نسختين
+أحياناً وaapt2 بيرفض)، واحذف `support-*` القديمة (٢٦٫١٫٠) لأنها بتتعارض مع AndroidX وقت الـlink
+(«conflicting value for configuration»).
+
 aapt2 compile/link -> ecj -> d8 -> zipalign -> apksigner. `build.sh` refuses an `OUT` name that does not
 carry the manifest version, and refuses to build without the font asset inside the APK. The signing key
 and the APK are not in this repo.
