@@ -8,15 +8,6 @@ final class Sim {
 
     static final float TAU = 0.034f;
     static final float SENS = 1.16f;
-
-    // ---- the stick: it appears under the thumb, nowhere else, and is gone the moment the thumb is ----
-    /** Full-tilt speed of the pair, in field units per second: the same limits the level routes
-     *  were proven clearable within, so a stick player can make every timed goal a drag player can. */
-    static float STICK_MAXU = 1.70f, STICK_MAXV = 1.10f;
-    /** The part of the reach that does nothing, so a resting thumb does not creep. */
-    static float STICK_DEAD = 0.12f;
-    /** The reach itself, as a fraction of the screen width (capped against the field height). */
-    static float STICK_R_FRAC = 0.150f;
     static final float START_U = 0.5f, START_V = 0.055f;
     static final float DIE_TIME = 0.15f, CLEAR_TIME = 0.52f;
     /** The play field starts where the HUD band ends, so nothing in the field can ever draw over the
@@ -36,15 +27,6 @@ final class Sim {
     float shieldT = 0f;
     /** Which play style this run uses (see Modes). */
     int mode = Modes.NORMAL;
-
-    /** Which touch scheme this run uses (see Ctl). */
-    int ctl = Ctl.STICK;
-    /** The stick's reach in screen pixels, and the point the current touch started on: the stick is
-     *  floating, so that point is wherever the thumb landed and it moves with every new touch. */
-    float stickR, stickBaseX, stickBaseY;
-    /** A finger is holding the stick, and where it is asking the pair to go: -1..1 each, screen axes. */
-    boolean stickOn;
-    float stickDx, stickDy;
 
     float u = START_U, v = START_V, tu = START_U, tv = START_V;
     int level = 0, state = PLAY;
@@ -83,9 +65,6 @@ final class Sim {
         float ru = r / halfW, rv = r / fieldH;
         uMin = ru; uMax = 1f - ru;
         vMin = rv; vMax = worldH - rv;
-        stickR = Math.min(W * STICK_R_FRAC, fieldH * 0.15f);
-        stickBaseX = W * 0.5f;
-        stickBaseY = topPad + fieldH * 0.75f;
     }
 
     /** Clock the hazards move on, so a challenge can speed them up without touching the run timer. */
@@ -99,7 +78,6 @@ final class Sim {
             // really is frozen (hazards, chase floor and timer all read this)
             time += dt;
             updateMech(dt);
-            if (ctl == Ctl.STICK) stickStep(dt);
             if (shieldT > 0f) shieldT = Math.max(0f, shieldT - dt);
             // a long level saves the run at the seam: the second segment is its own attempt
             if (Levels.isLong(level)) {
@@ -195,54 +173,6 @@ final class Sim {
         deaths++;
     }
 
-    // ---------------- the stick ----------------
-
-    /** The thumb went down: the stick is born there. Nothing is drawn on the field until this
-     *  happens, and the base is wherever the thumb chose, so it is always under the hand. */
-    void stickDown(float x, float y) {
-        stickOn = true;
-        stickBaseX = Math.max(stickR, Math.min(halfW * 2f - stickR, x));
-        stickBaseY = Math.max(topPad + stickR, Math.min(topPad + fieldH - stickR, y));
-        stickDx = 0f;
-        stickDy = 0f;
-    }
-
-    /** The thumb moved: the offset from where it landed is direction and strength. */
-    void stickTo(float x, float y) {
-        if (!stickOn) return;
-        stickDx = axis((x - stickBaseX) / stickR);
-        stickDy = axis((y - stickBaseY) / stickR);
-    }
-
-    /** One axis of the stick: clamped to the reach, with a dead band at the centre so a resting
-     *  thumb does not creep. The axes are read apart, so a diagonal is as fast as a drag's: a round
-     *  gate would have cost a third of the speed on every corner, and the level routes are timed
-     *  against full speed on both axes at once. */
-    private static float axis(float d) {
-        if (d > 1f) d = 1f; else if (d < -1f) d = -1f;
-        float a = Math.abs(d);
-        if (a <= STICK_DEAD) return 0f;
-        float m = (a - STICK_DEAD) / (1f - STICK_DEAD);
-        return d < 0f ? -m : m;
-    }
-
-    /** The finger lifted: the pair stops where it is, and the base is free for the next hold. */
-    void stickUp() {
-        stickOn = false;
-        stickDx = 0f;
-        stickDy = 0f;
-    }
-
-    /** One frame of stick: the pair's target moves at the speed the thumb asks for, so holding the
-     *  same spot keeps it walking instead of running out of screen. */
-    private void stickStep(float dt) {
-        if (!stickOn) return;
-        float mx = effMirror() ? -stickDx : stickDx;
-        tu += mx * STICK_MAXU * dt;
-        tv += -stickDy * STICK_MAXV * dt;
-        clampTarget();
-    }
-
     void drag(float dxPx, float dyPx) {
         if (state != PLAY) return;
         tu += dxPx * SENS / halfW;
@@ -265,7 +195,6 @@ final class Sim {
         v = tv = rv2;
         state = PLAY;
         timer = 0f;
-        stickUp();
         if (!fromCheck) { hasKey = false; shardMask = 0; }
         chaseStart = time;
         chaseV = fromCheck ? rv2 - 0.45f : -0.30f;

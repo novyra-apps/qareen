@@ -46,17 +46,13 @@ final class Field {
         }
 
         float cxA = axis + s.u * s.halfW, cxB = axis - s.u * s.halfW, cy = s.yOf(s.v);
-        // a thumb resting on a twin hides it. The twin under the finger is drawn faint, and the
-        // touch pass at the end of the frame draws a lifted copy above the thumb instead.
-        boolean covA = app.fingerOn && s.state == Sim.PLAY && near(app.fingerX, app.fingerY, cxA, cy, s.r * COVER_R);
-        boolean covB = app.fingerOn && s.state == Sim.PLAY && near(app.fingerX, app.fingerY, cxB, cy, s.r * COVER_R);
         if (s.state == Sim.PLAY || s.state == Sim.CLEAR) {
             float sc = 1f;
             if (s.state == Sim.PLAY && app.appear > 0f) sc = 1f + app.appear * 0.55f;
             if (s.state == Sim.CLEAR) sc = Math.max(0.25f, s.timer / Sim.CLEAR_TIME) * 1.08f;
             int skin = app.prog.skin;
-            dot(g, cxA, cy, s.r * sc, covA ? Design.alpha(a, 0.34f) : a, skin);
-            dot(g, cxB, cy, s.r * sc, covB ? Design.alpha(b, 0.34f) : b, skin);
+            dot(g, cxA, cy, s.r * sc, a, skin);
+            dot(g, cxB, cy, s.r * sc, b, skin);
         }
 
         for (int i = 0; i < app.fx.pn; i++) {
@@ -100,64 +96,8 @@ final class Field {
             float m2 = W * 0.045f;
             g.roundRect(m2, s.topPad + H * 0.012f, W - m2, H * 0.982f - s.botPad, W * 0.055f, Design.alpha(Design.INK, 0.12f));
         }
-        // the thumb: the stick it is holding, and a lifted copy of any twin it is covering
-        touch(g, app, cxA, cxB, cy, covA, covB);
         g.restore();
         rail(g, app, W, H);
-    }
-
-    /** How near a thumb has to be, in twin radii, to hide a twin, and how far the lifted copy rises,
-     *  as a fraction of the field height: enough to clear the thumb, well inside a shard's reach. */
-    static final float COVER_R = 2.05f, GHOST_LIFT = 0.085f;
-
-    private static boolean near(float ax, float ay, float bx, float by, float d) {
-        float dx = ax - bx, dy = ay - by;
-        return dx * dx + dy * dy <= d * d;
-    }
-
-    /** The control drawn where the thumb is: the stick's base and knob, a ring on the finger, and a
-     *  full copy of a twin the thumb is covering, raised clear of it. Nothing here changes the level;
-     *  it only lets the player see the thumb and the pair at the same time. */
-    private static void touch(Gfx g, App app, float cxA, float cxB, float cy, boolean covA, boolean covB) {
-        Sim s = app.sim;
-        if (s.state != Sim.PLAY) return;
-        float lw = Math.max(2f, s.r * 0.09f);
-        if (s.ctl == Ctl.STICK) {
-            // the stick exists only while the thumb is down, and only where it landed: nothing on
-            // the field before the touch, nothing after the lift, and no dark disc over the level
-            if (s.stickOn) {
-                int ring = Design.alpha(Design.INK, 0.34f);
-                g.circle(s.stickBaseX, s.stickBaseY, s.stickR, Design.alpha(Design.INK, 0.05f));
-                g.arc(s.stickBaseX, s.stickBaseY, s.stickR, 0f, 360f, ring, lw);
-                float kx = s.stickBaseX + s.stickDx * s.stickR * 0.62f;
-                float ky = s.stickBaseY + s.stickDy * s.stickR * 0.62f;
-                float kr = s.stickR * 0.30f;
-                g.circle(kx, ky, kr, Design.alpha(Design.INK, 0.18f));
-                g.arc(kx, ky, kr, 0f, 360f, Design.alpha(Design.INK, 0.34f), lw);
-            }
-            if (!app.fingerOn) return;
-            if (covA) ghost(g, app, cxA, cy, s.r, app.accentA());
-            if (covB) ghost(g, app, cxB, cy, s.r, app.accentB());
-            return;
-        }
-        if (!app.fingerOn) return;
-        // the thumb itself: a ring where it sits, so a drag has a visible centre
-        g.circle(app.fingerX, app.fingerY, s.r * 0.92f, Design.alpha(Design.ONBG, 0.13f));
-        g.arc(app.fingerX, app.fingerY, s.r * 0.92f, 0f, 360f, Design.alpha(Design.INK, 0.26f), Math.max(1.6f, s.r * 0.07f));
-        if (covA) ghost(g, app, cxA, cy, s.r, app.accentA());
-        if (covB) ghost(g, app, cxB, cy, s.r, app.accentB());
-    }
-
-    /** The covered twin: a shadow on its real spot, a thin line up, and a full copy above the thumb,
-     *  so the copy is never mistaken for the place the twin is actually at. */
-    private static void ghost(Gfx g, App app, float x, float y, float r, int col) {
-        Sim s = app.sim;
-        float gy = Math.min(y, app.fingerY) - s.fieldH * GHOST_LIFT;
-        float top = s.topPad + r * 1.2f;
-        if (gy < top) gy = top;
-        g.circle(x, y + r * 0.55f, r * 0.92f, Design.alpha(Design.SHADOW, 0.28f));
-        g.line(x, y - r, x, gy + r, Design.alpha(Design.INK, 0.22f), Math.max(1.4f, r * 0.10f));
-        Design.orb(g, x, gy, r, Design.alpha(col, 0.94f), app.prog.skin);
     }
 
     /** The tower behind the level: indigo depth, light shafts, dust. Nothing here moves, so the phone

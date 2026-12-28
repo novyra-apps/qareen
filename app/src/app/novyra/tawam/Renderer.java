@@ -364,7 +364,7 @@ final class Renderer {
         Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), c0 + cw * 3f, iy, isz, Design.TXT2, false);
 
         if (!AdsCfg.ENABLED) {
-            Design.mid(g, "قرين ٢٫٤٫١", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+            Design.mid(g, "قرين ٢٫٣٫٦", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
         }
     }
 
@@ -580,17 +580,8 @@ final class Renderer {
         Design.right(g, "الاهتزاز", hap[0] - W * 0.045f, (hap[1] + hap[3]) * 0.5f, Design.h2(W), Design.ONBG, true);
         toggle(g, hap, app.prog.haptics, a);
 
-        // the touch scheme: two chips, the one in use filled, drawn like the play styles on the
-        // home screen so a player who has seen those already knows what a chip means
-        float[] cd = app.lay.at(Hot.CTL_DRAG);
-        if (cd != null) {
-            Design.right(g, "التحكم", cd[0] - W * 0.045f, (cd[1] + cd[3]) * 0.5f, Design.h2(W), Design.ONBG, true);
-            ctlChip(g, app, Hot.CTL_STICK, Ctl.STICK, a, W);
-            ctlChip(g, app, Hot.CTL_DRAG, Ctl.DRAG, a, W);
-        }
-
-        Design.right(g, "الألوان", W - mg, H * Lay.SET_THEME_HEAD, Design.h2(W), Design.ONBG, true);
-        Design.right(g, "تتفتح بالنجوم", W - mg, H * Lay.SET_THEME_SUB, Design.tiny(W), Design.alpha(Design.ONBG, 0.8f), false);
+        Design.right(g, "الألوان", W - mg, H * 0.345f, Design.h2(W), Design.ONBG, true);
+        Design.right(g, "تتفتح بالنجوم", W - mg, H * 0.372f, Design.tiny(W), Design.alpha(Design.ONBG, 0.8f), false);
 
         for (int i = 0; i < 7; i++) {
             float[] r = app.lay.at(Hot.THEME0 + i);
@@ -621,22 +612,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.INK, Math.max(2.4f, abh * 0.06f));
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.INK, true);
         }
-        Design.mid(g, "قرين ٢٫٤٫١" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
-    }
-
-    /** One chip of the touch switch: cream when it is not the scheme in use, accent when it is. */
-    private static void ctlChip(Gfx g, App app, int id, int c, int accent, float W) {
-        float[] r = app.lay.at(id);
-        if (r == null) return;
-        boolean on = app.prog.ctl == c;
-        boolean pr = app.pressed == id && app.pressedT > 0;
-        float h = r[3] - r[1], rad = h * 0.5f;
-        g.roundRect(r[0], r[1] + h * 0.10f, r[2], r[3] + h * 0.10f, rad, Design.alpha(Design.SHADOW, 0.45f));
-        g.roundRect(r[0], r[1], r[2], r[3], rad, on ? accent : Design.CREAM);
-        g.roundRectStroke(r[0], r[1], r[2], r[3], rad, Design.INK, Math.max(2f, h * 0.06f) * (pr ? 1.7f : 1f));
-        Design.mid(g, Ctl.name(c), (r[0] + r[2]) * 0.5f, (r[1] + r[3]) * 0.5f,
-                fit(g, Ctl.name(c), Design.body(W) * 0.92f, (r[2] - r[0]) * 0.80f, true),
-                on ? 0xFFFFFFFF : Design.TXT, true);
+        Design.mid(g, "قرين ٢٫٣٫٦" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     // ---------------- help ----------------
