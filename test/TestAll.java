@@ -260,6 +260,9 @@ public class TestAll {
         // a long level is two or three segments tall, so the door is at the top of worldH, not LVH
         s.v = s.worldH * 0.985f; s.tv = s.worldH * 0.99f;
         app.update(1f / 60f);
+        // the clear card is laid out on the frame after the overlay opens, so the hotspots the
+        // suite taps are the ones the player would see, not the previous screen's
+        app.update(1f / 60f);
     }
 
     public static void main(String[] args) {
