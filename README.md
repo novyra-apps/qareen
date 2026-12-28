@@ -62,28 +62,29 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
-## ما الجديد في ٢٫٤٫٠ — التحكم: عصا تحت الإصبع، والتحكم القديم بيضلّ
+## ما الجديد في ٢٫٤٫٢ — إحساس التحكم: مدى أطول، سرعة أقل، انعطاف ناعم، وتصادم متسامح
 
-المشكلة اللي انبلغ عنها: «أثناء اللعب مضطر ترفع إيدك لفوق وترجع تنزلها لتكمل مشي، وأحياناً ما بتشوف التوأم من خلف إصبعك».
-السبب إن التحكم القديم نسبي: التوأم بيمشي مع **حركة** الإصبع، والإصبع عندو مسافة محدودة على الشاشة، فكل ما توصل فوق لازم ترفعو وترجعو تحت. مرحلة من تلات مقاطع بتكلّف ١١ سحبة و١٠ رفعات (مقيسة تحت).
+٢٫٤٫١ حلّت التغطية (العصا عائمة وما في شي على الشاشة)، بس التحكم ضلّ صعب. هاد اللي تغيّر:
 
-- **عصا تحكم ثابتة (الافتراضي الآن).** قاعدة بأسفل الملعب ما بتتحرك، والاتجاه والقوة من إزاحة الإصبع عنها. طول ما الإصبع ثابت فوق، التوأم بيمشي: **رفعة وحدة بتطلع مرحلة كاملة من تلات مقاطع (٩ وحدات) بـ٩٫٦ ثانية و٠ رفعة**. رفع الإصبع = وقوف. المحورين بينقرأوا كل واحد لحالو، فالمشية المايلة (diagonal) بنفس سرعة السحب القديم.
-- **السحب النسبي بيضلّ موجود** متل ما هو، والاختيار من الإعدادات: صفّ «التحكم» فيه شريحتين، «عصا» و«سحب». التبديل بيصير فوراً، حتى والمرحلة شغالة، وبيتخزّن بملف الحفظ (حقل `ct`). كل حفظ قديم بيفتح على العصا.
-- **الإصبع ما بيغطّي التوأم.** العصا ساكنة بأسفل الملعب والتوأم فوقها بمسافة: **٩٧٫٨٪ من الصعود** الإصبع بعيد عن التوأم بتلات أنصاف قطر. وإذا حطّيت إصبعك فوق توأم (بالسحب القديم)، التوأم الحقيقي بينرسم باهت، وبينطلع نسخة كاملة فوق الإصبع بخط رفيع وظلّ على مكانو الحقيقي، فبتعرف وين انت بالضبط.
-- **الانعكاس والميكانيكا:** مرحلة المرايا والتبادل بتعكس العصا متل ما بتعكس السحب، والاختبارات بتغطي الحالتين.
+- **المدى صار أطول.** قبل، الإصبع يوصل أقصى انحراف بعد ٠٫١٥ من عرض الشاشة، فأي اهتزاز صغير = انعطاف كامل. صار **٠٫٢٨ افتراضياً** (٣٠٢ بكسل)، يعني حركة ١٠ بكسل بترجع التوأم ٣٫٨° بس بدل ٧°.
+- **شريط حساسية بالإعدادات:** منخفضة (٠٫٣٤ = أدقّ، ٣٫١° لكل ١٠ بكسل) / **متوسطة (٠٫٢٨، الافتراضي)** / عالية (٠٫٢٢ = أسرع استجابة، ٤٫٨°). بيتخزّن بالحفظ (حقل `sn`).
+- **سرعة أقل:** ١٫٢٥ و٠٫٨٠ وحدة بالثانية بدل ١٫٧٠ و١٫١٠ — نفس سرعة المسارات المرجعية اللي انبنت عليها المراحل.
+- **انعطاف ناعم:** محدد ميل (١٠ انحرافات بالثانية) بيخلي التوأم يميل للاتجاه الجديد بـ٠٫١ ثانية بدل ما ينقلب بفريم واحد، والمنطقة الميتة نزلت من ١٢٪ لـ٦٪ (١٨ بكسل) فما بقى في «فراغ» تحت الإصبع.
+- **تصادم متسامح:** العائق ما بيقتل إلا إذا دخل ٣٥٪ من نصف قطر اللاعب جوّاه (كان ١٠٠٪). لمسة الحافة ما عادت موت.
 
-المراحل والقواعد والتصميم ما انلمسوا. اللي تغيّر هو كيف الإصبع بيوجّه التوأم، وشريحة بالإعدادات، وطبقة رسم فوق الملعب.
+**القياسات (TestAll):** مركز العصا ٠٫٠٠٠ حركة · ثانيتين بأقصى ميل = ١٫٦٠٠ مقطع (بالسرعة الكاملة) · أول ثانية = ٠٫٧٤٠ (الميل بيخفّف الانطلاق) · نص المدى = ٠٫٤١٣ · ثانية يمين بأقصى ميل = ١٫٢٥٠ · المرايا −١٫٢٥٠ · رفع الإصبع ٠٫٠٠٠٠٠ · رفعة وحدة بتطلع مرحلة ٣ مقاطع بـ١٠٫٨ ثانية و٠ رفعة · السحب القديم ١١ سحبة و١٠ رفعات · **اللاعب الآلي: ٨/٨ بالمراحل ١-٨، و١١/٢٠ بالمراحل ١-٢٠** (اللي بيفشل فيهن أغلبهم ميكانيكا التبديل، وبيفشل فيهن السحب كمان).
 
-## What is new in 2.4.0 — the touch control: a stick under the thumb, the old drag kept
+## What is new in 2.4.2 — the feel: a longer reach, a lower speed, a soft swing and a forgiving hit
 
-The complaint: with the relative drag the pair only moves while the finger itself travels, and a finger runs out of screen, so a long climb costs a stroke, a lift and a re-place. On a three-segment level that is 11 strokes and 10 lifts (measured).
+2.4.1 fixed the covering (the stick floats, nothing sits on the field) but the control was still hard. What changed:
 
-- **A fixed stick, now the default.** Its base sits in the bottom band of the field and never moves; the offset of the finger is direction and strength. Holding it still keeps the pair walking: **one hold climbs a whole three-segment level (9 units) in 9.6 s with 0 lifts.** Lifting the finger stops the pair. The two axes are read apart, so a diagonal is as fast as the drag was.
-- **The relative drag is unchanged** and both are one switch in settings: a «التحكم» row with two chips, «عصا» and «سحب». The switch takes effect on the spot, mid-level, and is saved (`ct` in the save line). Every older save opens on the stick.
-- **The thumb no longer covers the pair.** The stick sits below the pair (clear for 97.8% of a climb). If a thumb does sit on a twin (the drag scheme), the real twin is drawn faint, a full copy is drawn above the thumb with a thin line down to a shadow on the real spot.
-- **Mirror and the swap mechanic** invert the stick exactly as they invert the drag; both are covered by tests.
+- **A longer reach.** Full tilt used to arrive after 0.15 of the screen width, so any thumb tremor was a full turn. It is **0.28 by default** (302 px): a 10 px twitch now turns the pair 3.8° instead of 7°.
+- **A sensitivity row in settings:** low (0.34, finest, 3.1° per 10 px) / **medium (0.28, the default)** / high (0.22, quickest, 4.8°). Saved in the save line (`sn`).
+- **A lower top speed:** 1.25 and 0.80 field units per second instead of 1.70 and 1.10 — the speed the level routes were proven clearable at.
+- **A soft swing:** a swing limiter (10 deflections a second) leans the pair into a new direction over about 0.1 s instead of flipping it in one frame, and the dead band dropped from 12% to 6% (18 px) so nothing feels hollow under the thumb.
+- **A forgiving hit:** a hazard only kills once 35% of the pair's radius is inside it (it was 100%). Brushing an edge is no longer a death.
 
-Levels, rules and design are untouched. What changed is how the thumb steers, one settings row, and a layer drawn over the field.
+**Measured (TestAll):** stick centre 0.000 creep · two seconds at full tilt = 1.600 segments · the first second = 0.740 (the limiter softens the start) · half the reach = 0.413 · a second at full tilt right = 1.250 · mirrored −1.250 · lift the finger 0.00000 · one hold climbs a three-segment level in 10.8 s with 0 lifts · the old drag needs 11 strokes and 10 lifts · **the scripted player clears 8/8 on levels 1-8 and 11/20 on 1-20** (the failures are mostly the swap-mechanic levels, which the drag fails too).
 
 ## ما الجديد في ٢٫٣٫٦ — تدرّج حقيقي لنمط «ظلام»
 
