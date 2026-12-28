@@ -87,6 +87,7 @@ final class App {
     void load(String saved) {
         prog.load(saved);
         sim.ctl = prog.ctl;
+        sim.sens = prog.sens;
         ui.screen = Ui.HOME;
         ui.overlay = Ui.OV_NONE;
         ui.world = prog.nextLevel() / Levels.PER_WORLD;
@@ -405,6 +406,7 @@ final class App {
             if (id == Hot.HAPTICS) { prog.haptics = !prog.haptics; persist(); if (prog.haptics) vib = VIB_TAP; return; }
             if (id == Hot.CTL_DRAG) { setCtl(Ctl.DRAG); return; }
             if (id == Hot.CTL_STICK) { setCtl(Ctl.STICK); return; }
+            if (id >= Hot.SENS0 && id < Hot.SENS0 + 3) { setSens(id - Hot.SENS0); return; }
             if (id >= Hot.THEME0 && id < Hot.THEME0 + Design.TH.length) {
                 int i = id - Hot.THEME0;
                 if (!prog.themeUnlocked(i)) { toast("تحتاج " + Design.ar(prog.themeStarsNeeded(i)) + " نجمة"); return; }
@@ -458,6 +460,18 @@ final class App {
         persist();
         sfx = SFX_UNLOCK;
         toast("التحكم: " + Ctl.name(c) + "، " + Ctl.note(c));
+        rebuild();
+    }
+
+    /** The stick's reach, one of three: it takes effect on the spot and is saved. */
+    void setSens(int s) {
+        int c = Sim.clampSens(s);
+        if (prog.sens == c) return;
+        prog.sens = c;
+        sim.setSens(c);
+        persist();
+        sfx = SFX_UNLOCK;
+        toast("الحساسية: " + Ctl.sensName(c));
         rebuild();
     }
 
@@ -549,6 +563,7 @@ final class App {
         sim.setLevel(lvl);
         sim.mode = prog.mode;
         sim.ctl = prog.ctl;
+        sim.sens = prog.sens;
         Challenge.apply(sim, challengeMode ? ch : null);
         runCleared = false;
         newBest = false;

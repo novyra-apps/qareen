@@ -76,7 +76,7 @@ public class TestAll {
         // a two-segment level is twice the climb, so the search gets twice the horizon
         final int NT2 = Math.round(NT * (base.worldH / Levels.LVH));
         Sim p = base.copy();
-        p.r = base.r + 16f;
+        p.r = base.r + 30f;
         p.hasKey = keyState;
         Levels.Lv lv = Levels.ALL[base.level];
         boolean[] free = new boolean[NU * NV * NT2];
@@ -209,19 +209,19 @@ public class TestAll {
                     // full-width button that is already under the finger
                     app.down(fx, fy);
                 }
-                int kc = carrot(path, s, W * 0.045f);
+                int kc = carrot(path, s, stick ? W * 0.020f : W * 0.045f);
                 int k = kc;
                 if (stick) {
                     // a stick player points at the carrot: the target is walked toward the route at
                     // the same rate the drag bot uses, then turned into a deflection
-                    float du = path[k][0] - s.tu, dv = path[k][1] - s.tv;
-                    float cap = 0.030f;
-                    if (du > cap) du = cap; else if (du < -cap) du = -cap;
-                    if (dv > cap) dv = cap; else if (dv < -cap) dv = -cap;
-                    float ux = du * 60f / Sim.STICK_MAXU;
-                    float uy = -dv * 60f / Sim.STICK_MAXV;
-                    if (ux > 1f) ux = 1f; else if (ux < -1f) ux = -1f;
-                    if (uy > 1f) uy = 1f; else if (uy < -1f) uy = -1f;
+                    // a stick player closes the loop on where the pair actually is: the deflection
+                    // is the velocity that would take it to the carrot, capped at the stick's top
+                    float du = path[k][0] - s.u, dv = path[k][1] - s.v;
+                    float vu = du * 9f, vv = dv * 9f;
+                    if (vu > Sim.STICK_MAXU) vu = Sim.STICK_MAXU; else if (vu < -Sim.STICK_MAXU) vu = -Sim.STICK_MAXU;
+                    if (vv > Sim.STICK_MAXV) vv = Sim.STICK_MAXV; else if (vv < -Sim.STICK_MAXV) vv = -Sim.STICK_MAXV;
+                    float ux = vu / Sim.STICK_MAXU;
+                    float uy = -vv / Sim.STICK_MAXV;
                     // undo the stick's dead zone: a bot (and a thumb) has to push past it to move
                     if (Math.abs(ux) > 1e-3f) ux = (ux < 0f ? -1f : 1f) * (Sim.STICK_DEAD + Math.abs(ux) * (1f - Sim.STICK_DEAD));
                     if (Math.abs(uy) > 1e-3f) uy = (uy < 0f ? -1f : 1f) * (Sim.STICK_DEAD + Math.abs(uy) * (1f - Sim.STICK_DEAD));
@@ -462,15 +462,21 @@ public class TestAll {
         cs.stickTo(cs.stickBaseX, cs.stickBaseY - cs.stickR);
         t0 = cs.tv;
         for (int i = 0; i < 60; i++) cs.step(1f / 60f);
-        check("one full second at full tilt climbs the stick's top speed", Math.abs((cs.tv - t0) - Sim.STICK_MAXV) < 0.02f, String.format("%.3f of %.3f", cs.tv - t0, Sim.STICK_MAXV));
+        float ramp = cs.tv - t0;
+        t0 = cs.tv;
+        for (int i = 0; i < 120; i++) cs.step(1f / 60f);
+        // the first second includes the swing limiter's ramp, the next two are at full tilt
+        check("two seconds at full tilt climb at the stick's top speed", Math.abs((cs.tv - t0) - Sim.STICK_MAXV * 2f) < 0.02f, String.format("%.3f of %.3f", cs.tv - t0, Sim.STICK_MAXV * 2f));
+        check("the swing limiter softens the first second", ramp < Sim.STICK_MAXV * 0.95f, String.format("%.3f in the first second, %.3f at full speed", ramp, Sim.STICK_MAXV));
         cs.stickTo(cs.stickBaseX, cs.stickBaseY - cs.stickR * (Sim.STICK_DEAD + 0.5f * (1f - Sim.STICK_DEAD)));
         t0 = cs.tv;
         for (int i = 0; i < 60; i++) cs.step(1f / 60f);
         check("half the reach gives half the speed", Math.abs((cs.tv - t0) - Sim.STICK_MAXV * 0.5f) < 0.02f, String.format("%.3f", cs.tv - t0));
         cs.stickTo(cs.stickBaseX + cs.stickR, cs.stickBaseY);
+        for (int i = 0; i < 60; i++) cs.step(1f / 60f);
         t0 = cs.tu;
-        for (int i = 0; i < 12; i++) cs.step(1f / 60f);
-        check("a fifth of a second at full tilt right crosses a fifth of the top speed", Math.abs((cs.tu - t0) - Sim.STICK_MAXU * 0.2f) < 0.03f, String.format("%.3f of %.3f", cs.tu - t0, Sim.STICK_MAXU * 0.2f));
+        for (int i = 0; i < 60; i++) cs.step(1f / 60f);
+        check("a second at full tilt right crosses at the top speed", Math.abs((cs.tu - t0) - Sim.STICK_MAXU) < 0.03f, String.format("%.3f of %.3f", cs.tu - t0, Sim.STICK_MAXU));
         cs.mirror = true;
         cs.stickTo(cs.stickBaseX + cs.stickR, cs.stickBaseY);
         t0 = cs.tu;

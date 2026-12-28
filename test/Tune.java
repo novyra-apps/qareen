@@ -1,6 +1,6 @@
 package app.novyra.tawam;
 
-/** Sweeps the stick's feel: same routes, same bot, different numbers. Prints cleared levels and time. */
+/** Sweeps the stick's reach: same routes, same bot, and how fine the steering is for a thumb. */
 public class Tune {
     static final int W = 1080, H = 2340;
 
@@ -28,18 +28,12 @@ public class Tune {
             }
         }
 
-        float[][] cfg = {
-            {0.14f, 0.130f, 1.40f, 0.90f},
-            {0.10f, 0.170f, 1.55f, 1.00f},
-            {0.18f, 0.110f, 1.25f, 0.80f},
-            {0.12f, 0.150f, 1.70f, 1.10f},
-            {0.08f, 0.200f, 1.40f, 0.90f},
-        };
-        for (int c = 0; c < cfg.length; c++) {
-            Sim.STICK_DEAD = cfg[c][0];
-            Sim.STICK_R_FRAC = cfg[c][1];
-            Sim.STICK_MAXU = cfg[c][2];
-            Sim.STICK_MAXV = cfg[c][3];
+        for (int s = 0; s < 3; s++) {
+            Sim probe = new Sim();
+            probe.layout(W, H);
+            probe.sens = s;
+            float reach = probe.reachPx(W);
+            double deg = Math.toDegrees(Math.atan2(10.0, 0.5 * reach));
             int cleared = 0;
             float total = 0f;
             StringBuilder failed = new StringBuilder();
@@ -48,12 +42,13 @@ public class Tune {
                 App app = new App();
                 app.layout(W, H);
                 app.prog.ctl = Ctl.STICK;
+                app.prog.sens = s;
                 float[] t = new float[1];
                 if (TestAll.play(app, l, paths[l - from], t)) { cleared++; total += t[0]; }
                 else failed.append(l + 1).append(' ');
             }
-            System.out.printf("cfg%d dead=%.2f reach=%.3f maxU=%.2f maxV=%.2f -> cleared %d/%d, total %.1fs, failed: %s%n",
-                    c + 1, cfg[c][0], cfg[c][1], cfg[c][2], cfg[c][3], cleared, to - from, total, failed);
+            System.out.printf("%s: reach %.3fW = %.0f px, twitch at half tilt = %.1f deg, cleared %d/%d, total %.1fs, failed: %s%n",
+                    Ctl.sensName(s), Sim.STICK_REACH[s], reach, deg, cleared, to - from, total, failed);
         }
     }
 }

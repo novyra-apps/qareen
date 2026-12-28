@@ -12,11 +12,19 @@ final class Sim {
     // ---- the stick: it appears under the thumb, nowhere else, and is gone the moment the thumb is ----
     /** Full-tilt speed of the pair, in field units per second: the same limits the level routes
      *  were proven clearable within, so a stick player can make every timed goal a drag player can. */
-    static float STICK_MAXU = 1.70f, STICK_MAXV = 1.10f;
+    static float STICK_MAXU = 1.25f, STICK_MAXV = 0.80f;
     /** The part of the reach that does nothing, so a resting thumb does not creep. */
-    static float STICK_DEAD = 0.12f;
-    /** The reach itself, as a fraction of the screen width (capped against the field height). */
-    static float STICK_R_FRAC = 0.150f;
+    static float STICK_DEAD = 0.06f;
+    /** How far the thumb travels from where it landed to full tilt, as a fraction of the screen
+     *  width: calm, medium, sharp. A longer reach is a finer one — a twitch of the thumb turns the
+     *  pair by a smaller angle — so the calm setting is the longest. */
+    static final float[] STICK_REACH = {0.34f, 0.28f, 0.22f};
+    /** How fast the stick may swing from one direction to another, in full deflections per second.
+     *  Without it a thumb that crosses the centre line snaps the pair the other way in one frame. */
+    static float STICK_SLEW = 10.0f;
+    /** How much of the pair's own radius has to be inside a hazard before it counts as a hit: the
+     *  first brush of an edge is not a death, a real overlap is. */
+    static float HIT_R = 0.35f;
     static final float START_U = 0.5f, START_V = 0.055f;
     static final float DIE_TIME = 0.15f, CLEAR_TIME = 0.52f;
     /** The play field starts where the HUD band ends, so nothing in the field can ever draw over the
@@ -42,6 +50,10 @@ final class Sim {
     /** The stick's reach in screen pixels, and the point the current touch started on: the stick is
      *  floating, so that point is wherever the thumb landed and it moves with every new touch. */
     float stickR, stickBaseX, stickBaseY;
+    /** Which sensitivity the player picked: 0 calm (longest reach), 1 medium, 2 sharp. */
+    int sens = 1;
+    /** Where the thumb is asking for, before the swing limiter: the drawn stick follows this. */
+    float stickWantDx, stickWantDy;
     /** A finger is holding the stick, and where it is asking the pair to go: -1..1 each, screen axes. */
     boolean stickOn;
     float stickDx, stickDy;
@@ -83,7 +95,7 @@ final class Sim {
         float ru = r / halfW, rv = r / fieldH;
         uMin = ru; uMax = 1f - ru;
         vMin = rv; vMax = worldH - rv;
-        stickR = Math.min(W * STICK_R_FRAC, fieldH * 0.15f);
+        stickR = reachPx(W);
         stickBaseX = W * 0.5f;
         stickBaseY = topPad + fieldH * 0.75f;
     }
@@ -203,11 +215,24 @@ final class Sim {
         stickDy = 0f;
     }
 
+    /** The reach of the stick in pixels for the chosen sensitivity. */
+    float reachPx(float W) { return Math.min(W * STICK_REACH[clampSens(sens)], fieldH * 0.34f); }
+
+    static int clampSens(int s) { return s < 0 ? 0 : (s > 2 ? 2 : s); }
+
+    /** A new sensitivity takes effect on the spot. */
+    void setSens(int s) {
+        int c = clampSens(s);
+        if (c == sens) return;
+        sens = c;
+        stickR = reachPx(halfW * 2f);
+    }
+
     /** The thumb moved: the offset from where it landed is direction and strength. */
     void stickTo(float x, float y) {
         if (!stickOn) return;
-        stickDx = axis((x - stickBaseX) / stickR);
-        stickDy = axis((y - stickBaseY) / stickR);
+        stickWantDx = axis((x - stickBaseX) / stickR);
+        stickWantDy = axis((y - stickBaseY) / stickR);
     }
 
     /** One axis of the stick: clamped to the reach, with a dead band at the centre so a resting
@@ -227,16 +252,28 @@ final class Sim {
         stickOn = false;
         stickDx = 0f;
         stickDy = 0f;
+        stickWantDx = 0f;
+        stickWantDy = 0f;
     }
 
     /** One frame of stick: the pair's target moves at the speed the thumb asks for, so holding the
      *  same spot keeps it walking instead of running out of screen. */
     private void stickStep(float dt) {
         if (!stickOn) return;
+        // the swing limiter: the pair leans into a new direction instead of snapping to it
+        float max = STICK_SLEW * dt;
+        stickDx += clampTo(stickWantDx - stickDx, max);
+        stickDy += clampTo(stickWantDy - stickDy, max);
         float mx = effMirror() ? -stickDx : stickDx;
         tu += mx * STICK_MAXU * dt;
         tv += -stickDy * STICK_MAXV * dt;
         clampTarget();
+    }
+
+    private static float clampTo(float d, float max) {
+        if (d > max) return max;
+        if (d < -max) return -max;
+        return d;
     }
 
     void drag(float dxPx, float dyPx) {
@@ -435,13 +472,15 @@ final class Sim {
             float bl = o.w * halfW, hh = o.h * halfW * 0.5f;
             float ex = Math.max(Math.max(-lx, lx - bl), 0f);
             float ey = Math.max(Math.abs(ly) - hh, 0f);
-            return ex * ex + ey * ey < r * r;
+            float rr = r * HIT_R;
+            return ex * ex + ey * ey < rr * rr;
         }
         float dx = Math.abs(u - ou) * halfW - o.w * halfW * 0.5f;
         float dy = Math.abs(v - ov) * fieldH - o.h * fieldH * 0.5f;
         if (dx < 0 && dy < 0) return true;
         float cx = dx > 0 ? dx : 0f, cy = dy > 0 ? dy : 0f;
-        return cx * cx + cy * cy < r * r;
+        float rr = r * HIT_R;
+        return cx * cx + cy * cy < rr * rr;
     }
 
     float yOf(float vv) { return topPad + (1f - (vv - camV)) * fieldH; }
