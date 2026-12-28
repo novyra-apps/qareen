@@ -123,15 +123,22 @@ final class Field {
         if (s.state != Sim.PLAY) return;
         float lw = Math.max(2f, s.r * 0.09f);
         if (s.ctl == Ctl.STICK) {
-            // the base is always faintly there, so the thumb knows where home is before it presses
-            float on = s.stickOn ? 1f : 0f;
-            g.circle(s.stickCx, s.stickCy, s.stickR, Design.alpha(Design.INK, 0.045f + 0.05f * on));
-            g.arc(s.stickCx, s.stickCy, s.stickR, 0f, 360f, Design.alpha(Design.INK, 0.16f + 0.26f * on), lw);
-            float kx = s.stickCx + s.stickDx * s.stickR * 0.60f;
-            float ky = s.stickCy + s.stickDy * s.stickR * 0.60f;
-            float kr = s.stickR * 0.34f;
-            g.circle(kx, ky, kr, Design.alpha(Design.INK, 0.14f + 0.30f * on));
-            g.arc(kx, ky, kr, 0f, 360f, Design.alpha(Design.INK, 0.28f + 0.38f * on), lw);
+            // the stick exists only while the thumb is down, and only where it landed: nothing on
+            // the field before the touch, nothing after the lift, and no dark disc over the level
+            if (s.stickOn) {
+                int ring = Design.alpha(Design.INK, 0.34f);
+                g.circle(s.stickBaseX, s.stickBaseY, s.stickR, Design.alpha(Design.INK, 0.05f));
+                g.arc(s.stickBaseX, s.stickBaseY, s.stickR, 0f, 360f, ring, lw);
+                float kx = s.stickBaseX + s.stickDx * s.stickR * 0.62f;
+                float ky = s.stickBaseY + s.stickDy * s.stickR * 0.62f;
+                float kr = s.stickR * 0.30f;
+                g.circle(kx, ky, kr, Design.alpha(Design.INK, 0.18f));
+                g.arc(kx, ky, kr, 0f, 360f, Design.alpha(Design.INK, 0.34f), lw);
+            }
+            if (!app.fingerOn) return;
+            if (covA) ghost(g, app, cxA, cy, s.r, app.accentA());
+            if (covB) ghost(g, app, cxB, cy, s.r, app.accentB());
+            return;
         }
         if (!app.fingerOn) return;
         // the thumb itself: a ring where it sits, so a drag has a visible centre

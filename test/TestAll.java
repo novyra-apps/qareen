@@ -191,7 +191,7 @@ public class TestAll {
         Sim s = app.sim;
         boolean stick = s.ctl == Ctl.STICK;
         for (int attempt = 0; attempt < 8; attempt++) {
-            float fx = stick ? s.stickCx : W * 0.5f, fy = stick ? s.stickCy : H * 0.5f;
+            float fx = W * 0.5f, fy = stick ? H * 0.62f : H * 0.5f;
             app.down(fx, fy);
             int step = 0, total = 0;
             int deaths = s.deaths;
@@ -225,8 +225,8 @@ public class TestAll {
                     // undo the stick's dead zone: a bot (and a thumb) has to push past it to move
                     if (Math.abs(ux) > 1e-3f) ux = (ux < 0f ? -1f : 1f) * (Sim.STICK_DEAD + Math.abs(ux) * (1f - Sim.STICK_DEAD));
                     if (Math.abs(uy) > 1e-3f) uy = (uy < 0f ? -1f : 1f) * (Sim.STICK_DEAD + Math.abs(uy) * (1f - Sim.STICK_DEAD));
-                    fx = s.stickCx + (s.effMirror() ? -ux : ux) * s.stickR;
-                    fy = s.stickCy + uy * s.stickR;
+                    fx = s.stickBaseX + (s.effMirror() ? -ux : ux) * s.stickR;
+                    fy = s.stickBaseY + uy * s.stickR;
                 } else {
                     float du = path[k][0] - s.tu, dv = path[k][1] - s.tv;
                     float cap = 0.030f;
@@ -455,24 +455,24 @@ public class TestAll {
         cs.layout(W, H);
         cs.setLevel(0);
         cs.shieldT = 999f;
-        cs.stickDown(cs.stickCx, cs.stickCy);
+        cs.stickDown(cs.stickBaseX, cs.stickBaseY);
         float t0 = cs.tv;
         for (int i = 0; i < 60; i++) cs.step(1f / 60f);
         check("a thumb resting on the stick's centre does not creep", Math.abs(cs.tv - t0) < 0.005f, String.format("%.3f", cs.tv - t0));
-        cs.stickTo(cs.stickCx, cs.stickCy - cs.stickR);
+        cs.stickTo(cs.stickBaseX, cs.stickBaseY - cs.stickR);
         t0 = cs.tv;
         for (int i = 0; i < 60; i++) cs.step(1f / 60f);
-        check("one full second at full tilt climbs 0.90 of a segment", Math.abs((cs.tv - t0) - Sim.STICK_MAXV) < 0.02f, String.format("%.3f", cs.tv - t0));
-        cs.stickTo(cs.stickCx, cs.stickCy - cs.stickR * (Sim.STICK_DEAD + 0.5f * (1f - Sim.STICK_DEAD)));
+        check("one full second at full tilt climbs the stick's top speed", Math.abs((cs.tv - t0) - Sim.STICK_MAXV) < 0.02f, String.format("%.3f of %.3f", cs.tv - t0, Sim.STICK_MAXV));
+        cs.stickTo(cs.stickBaseX, cs.stickBaseY - cs.stickR * (Sim.STICK_DEAD + 0.5f * (1f - Sim.STICK_DEAD)));
         t0 = cs.tv;
         for (int i = 0; i < 60; i++) cs.step(1f / 60f);
         check("half the reach gives half the speed", Math.abs((cs.tv - t0) - Sim.STICK_MAXV * 0.5f) < 0.02f, String.format("%.3f", cs.tv - t0));
-        cs.stickTo(cs.stickCx + cs.stickR, cs.stickCy);
+        cs.stickTo(cs.stickBaseX + cs.stickR, cs.stickBaseY);
         t0 = cs.tu;
         for (int i = 0; i < 12; i++) cs.step(1f / 60f);
-        check("a fifth of a second at full tilt right crosses 0.28 of the width", Math.abs((cs.tu - t0) - Sim.STICK_MAXU * 0.2f) < 0.03f, String.format("%.3f", cs.tu - t0));
+        check("a fifth of a second at full tilt right crosses a fifth of the top speed", Math.abs((cs.tu - t0) - Sim.STICK_MAXU * 0.2f) < 0.03f, String.format("%.3f of %.3f", cs.tu - t0, Sim.STICK_MAXU * 0.2f));
         cs.mirror = true;
-        cs.stickTo(cs.stickCx + cs.stickR, cs.stickCy);
+        cs.stickTo(cs.stickBaseX + cs.stickR, cs.stickBaseY);
         t0 = cs.tu;
         for (int i = 0; i < 12; i++) cs.step(1f / 60f);
         check("a mirrored level flips the stick too", Math.abs((cs.tu - t0) + Sim.STICK_MAXU * 0.2f) < 0.03f, String.format("%.3f", cs.tu - t0));
@@ -489,7 +489,8 @@ public class TestAll {
         sa.startLevel(40);
         Sim sg = sa.sim;
         sg.shieldT = 999f;
-        sa.down(sg.stickCx, sg.stickCy - sg.stickR);
+        sa.down(sg.stickBaseX, sg.stickBaseY);
+        sa.move(sg.stickBaseX, sg.stickBaseY - sg.stickR);
         float held = 0f;
         while (held < 14f && sg.state == Sim.PLAY && sg.v < sg.worldH * 0.96f) {
             sa.update(1f / 60f);
@@ -528,7 +529,7 @@ public class TestAll {
             for (int i = 0; i <= 120; i++) {
                 float vv = gs.vMin + (gs.worldH - gs.vMin) * i / 120f;
                 gs.camV = Math.max(0f, Math.min(gs.worldH - 1f, vv - 0.55f));
-                float gap = Math.abs(gs.yOf(vv) - gs.stickCy);
+                float gap = Math.abs(gs.yOf(vv) - gs.stickBaseY);
                 samples++;
                 if (gap > gs.r * 3f) clearOfThumb++;
                 if (gap < closest) closest = gap;

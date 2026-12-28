@@ -14,6 +14,16 @@ public class ShotCtl {
         if (args.length > 0) dir = args[0];
         new File(dir).mkdirs();
 
+        // 0. the field before any touch: no stick, no ring, nothing
+        App z = new App();
+        z.layout(W, H);
+        z.prog.ctl = Ctl.STICK;
+        z.startLevel(11);
+        z.sim.u = 0.32f; z.sim.tu = 0.32f; z.sim.v = 1.55f; z.sim.tv = 1.55f;
+        z.sim.camV = 1.00f; z.sim.time = 9.4f; z.sim.hasKey = true;
+        z.veil = 0f; z.appear = 0f; z.screenT = 1f; z.hint = 0f; z.tipT = 0f;
+        shot(z, "29-play-no-stick");
+
         // 1. the stick held up: base, knob, and the pair clear of the thumb
         App a = new App();
         a.layout(W, H);
@@ -21,8 +31,8 @@ public class ShotCtl {
         a.startLevel(11);
         a.sim.u = 0.32f; a.sim.tu = 0.32f; a.sim.v = 1.55f; a.sim.tv = 1.55f;
         a.sim.camV = 1.00f; a.sim.time = 9.4f; a.sim.hasKey = true;
-        a.sim.stickDown(a.sim.stickCx, a.sim.stickCy - a.sim.stickR);
-        a.fingerOn = true; a.fingerX = a.sim.stickCx; a.fingerY = a.sim.stickCy - a.sim.stickR;
+        a.sim.stickDown(W * 0.5f, H * 0.72f);
+        a.fingerOn = true; a.fingerX = a.sim.stickBaseX; a.fingerY = a.sim.stickBaseY - a.sim.stickR;
         a.sim.stickTo(a.fingerX, a.fingerY);
         a.veil = 0f; a.appear = 0f; a.screenT = 1f; a.hint = 0f; a.tipT = 0f;
         shot(a, "30-stick-held");

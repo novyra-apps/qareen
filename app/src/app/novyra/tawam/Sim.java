@@ -9,16 +9,14 @@ final class Sim {
     static final float TAU = 0.034f;
     static final float SENS = 1.16f;
 
-    // ---- the stick: one fixed base, and the finger's offset from it is direction and strength ----
+    // ---- the stick: it appears under the thumb, nowhere else, and is gone the moment the thumb is ----
     /** Full-tilt speed of the pair, in field units per second: the same limits the level routes
      *  were proven clearable within, so a stick player can make every timed goal a drag player can. */
-    static final float STICK_MAXU = 1.40f, STICK_MAXV = 0.90f;
-    /** The part of the radius that does nothing, so a resting thumb does not creep. */
-    static final float STICK_DEAD = 0.14f;
-    /** Where the control band starts, as a fraction of the field height, and where the base sits. */
-    static final float STICK_ZONE_TOP = 0.62f, STICK_BASE_V = 0.845f;
-    /** The base's radius, as a fraction of the screen width (capped against the field height). */
-    static final float STICK_R_FRAC = 0.170f;
+    static float STICK_MAXU = 1.70f, STICK_MAXV = 1.10f;
+    /** The part of the reach that does nothing, so a resting thumb does not creep. */
+    static float STICK_DEAD = 0.12f;
+    /** The reach itself, as a fraction of the screen width (capped against the field height). */
+    static float STICK_R_FRAC = 0.150f;
     static final float START_U = 0.5f, START_V = 0.055f;
     static final float DIE_TIME = 0.15f, CLEAR_TIME = 0.52f;
     /** The play field starts where the HUD band ends, so nothing in the field can ever draw over the
@@ -41,8 +39,9 @@ final class Sim {
 
     /** Which touch scheme this run uses (see Ctl). */
     int ctl = Ctl.STICK;
-    /** The stick's base and reach in screen pixels, and where the control band starts. */
-    float stickCx, stickCy, stickR, stickZoneTop;
+    /** The stick's reach in screen pixels, and the point the current touch started on: the stick is
+     *  floating, so that point is wherever the thumb landed and it moves with every new touch. */
+    float stickR, stickBaseX, stickBaseY;
     /** A finger is holding the stick, and where it is asking the pair to go: -1..1 each, screen axes. */
     boolean stickOn;
     float stickDx, stickDy;
@@ -84,10 +83,9 @@ final class Sim {
         float ru = r / halfW, rv = r / fieldH;
         uMin = ru; uMax = 1f - ru;
         vMin = rv; vMax = worldH - rv;
-        stickCx = W * 0.5f;
-        stickCy = topPad + fieldH * STICK_BASE_V;
-        stickR = Math.min(W * STICK_R_FRAC, fieldH * 0.19f);
-        stickZoneTop = topPad + fieldH * STICK_ZONE_TOP;
+        stickR = Math.min(W * STICK_R_FRAC, fieldH * 0.15f);
+        stickBaseX = W * 0.5f;
+        stickBaseY = topPad + fieldH * 0.75f;
     }
 
     /** Clock the hazards move on, so a challenge can speed them up without touching the run timer. */
@@ -195,18 +193,21 @@ final class Sim {
 
     // ---------------- the stick ----------------
 
-    /** The finger went down: the stick takes it, wherever on the field it landed. The base never
-     *  moves, so the pair keeps walking for as long as the finger stays off centre. */
+    /** The thumb went down: the stick is born there. Nothing is drawn on the field until this
+     *  happens, and the base is wherever the thumb chose, so it is always under the hand. */
     void stickDown(float x, float y) {
         stickOn = true;
-        stickTo(x, y);
+        stickBaseX = Math.max(stickR, Math.min(halfW * 2f - stickR, x));
+        stickBaseY = Math.max(topPad + stickR, Math.min(topPad + fieldH - stickR, y));
+        stickDx = 0f;
+        stickDy = 0f;
     }
 
-    /** The finger moved: the offset from the base is the direction, its length the strength. */
+    /** The thumb moved: the offset from where it landed is direction and strength. */
     void stickTo(float x, float y) {
         if (!stickOn) return;
-        stickDx = axis((x - stickCx) / stickR);
-        stickDy = axis((y - stickCy) / stickR);
+        stickDx = axis((x - stickBaseX) / stickR);
+        stickDy = axis((y - stickBaseY) / stickR);
     }
 
     /** One axis of the stick: clamped to the reach, with a dead band at the centre so a resting

@@ -62,28 +62,27 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
-## ما الجديد في ٢٫٤٫٠ — التحكم: عصا تحت الإصبع، والتحكم القديم بيضلّ
+## ما الجديد في ٢٫٤٫١ — عصا عائمة: ما في شي على الشاشة إلا وقت ما تلمس
 
-المشكلة اللي انبلغ عنها: «أثناء اللعب مضطر ترفع إيدك لفوق وترجع تنزلها لتكمل مشي، وأحياناً ما بتشوف التوأم من خلف إصبعك».
-السبب إن التحكم القديم نسبي: التوأم بيمشي مع **حركة** الإصبع، والإصبع عندو مسافة محدودة على الشاشة، فكل ما توصل فوق لازم ترفعو وترجعو تحت. مرحلة من تلات مقاطع بتكلّف ١١ سحبة و١٠ رفعات (مقيسة تحت).
+النسخة الأولى من التحكم (عصا ثابتة بقاعدة ظاهرة) ما عجبت: «التحكم صعب ومازال يغطي الشاشة». هاد اللي تغيّر:
 
-- **عصا تحكم ثابتة (الافتراضي الآن).** قاعدة بأسفل الملعب ما بتتحرك، والاتجاه والقوة من إزاحة الإصبع عنها. طول ما الإصبع ثابت فوق، التوأم بيمشي: **رفعة وحدة بتطلع مرحلة كاملة من تلات مقاطع (٩ وحدات) بـ٩٫٦ ثانية و٠ رفعة**. رفع الإصبع = وقوف. المحورين بينقرأوا كل واحد لحالو، فالمشية المايلة (diagonal) بنفس سرعة السحب القديم.
-- **السحب النسبي بيضلّ موجود** متل ما هو، والاختيار من الإعدادات: صفّ «التحكم» فيه شريحتين، «عصا» و«سحب». التبديل بيصير فوراً، حتى والمرحلة شغالة، وبيتخزّن بملف الحفظ (حقل `ct`). كل حفظ قديم بيفتح على العصا.
-- **الإصبع ما بيغطّي التوأم.** العصا ساكنة بأسفل الملعب والتوأم فوقها بمسافة: **٩٧٫٨٪ من الصعود** الإصبع بعيد عن التوأم بتلات أنصاف قطر. وإذا حطّيت إصبعك فوق توأم (بالسحب القديم)، التوأم الحقيقي بينرسم باهت، وبينطلع نسخة كاملة فوق الإصبع بخط رفيع وظلّ على مكانو الحقيقي، فبتعرف وين انت بالضبط.
-- **الانعكاس والميكانيكا:** مرحلة المرايا والتبادل بتعكس العصا متل ما بتعكس السحب، والاختبارات بتغطي الحالتين.
+- **العصا عائمة.** ولا عنصر ثابت على الشاشة: قبل اللمس الملعب نضيف، وأول ما ينزل الإصبع بتطلع العصا **بمركز اللمسة** وتشتغل من هناك، وأول ما يرفع بتختفي كلياً. بلا دايرة دائمة وبلا خلفية معتمة — دايرة رقيقة ومقبض بشفافية ~٣٤٪ وقت الاستعمال بس.
+- **الإصبع ما بيغطي التوأم.** العصا تحت الإصبع والتوأم فوقها، وإذا الإصبع فوق توأم بينرسم باهت وبتطلع نسخة كاملة فوق الإصبع بخط وظلّ على مكانو الحقيقي.
+- **الإحساس انضبط بالقياس.** جرّبت ٥ إعدادات (منطقة ميتة، مدى العصا، أقصى سرعة) على نفس المسارات بنفس اللاعب الآلي على ٢٦ مرحلة. الأفضل: **منطقة ميتة ٠٫١٢، مدى ٠٫١٥ من عرض الشاشة، سرعة ١٫٧٠/١٫١٠** وحدة بالثانية — نجح ١٤/٢٦ مقابل ١٣ و١٣ و١١ و١٣ للباقي.
+- **السرعة صارت أعلى من سرعة المسار المرجعي** (١٫٧٠/١٫١٠ بدل ١٫٤٠/٠٫٩٠)، فالمراوغات الضيقة أرحم.
 
-المراحل والقواعد والتصميم ما انلمسوا. اللي تغيّر هو كيف الإصبع بيوجّه التوأم، وشريحة بالإعدادات، وطبقة رسم فوق الملعب.
+**القياسات (TestAll):** مركز العصا ٠٫٠٠٠ حركة · ثانية كاملة بأقصى ميل = ١٫١٠٠ مقطع · نص المدى = ٠٫٥٥٠ · أقصى يمين ٠٫٣٤٠ بكل ٠٫٢ ثانية · المرايا −٠٫٣٤٠ · رفع الإصبع ٠٫٠٠٠٠٠ · رفعة وحدة بتطلع مرحلة من ٣ مقاطع (٩ وحدات) بـ٧٫٨ ثانية و٠ رفعة · السحب القديم: ١١ سحبة و١٠ رفعات لنفس المرحلة.
 
-## What is new in 2.4.0 — the touch control: a stick under the thumb, the old drag kept
+## What is new in 2.4.1 — a floating stick: nothing on the screen until the thumb lands
 
-The complaint: with the relative drag the pair only moves while the finger itself travels, and a finger runs out of screen, so a long climb costs a stroke, a lift and a re-place. On a three-segment level that is 11 strokes and 10 lifts (measured).
+The first control build (a fixed stick with a visible base) was rejected: "the control is hard and it still covers the screen". What changed:
 
-- **A fixed stick, now the default.** Its base sits in the bottom band of the field and never moves; the offset of the finger is direction and strength. Holding it still keeps the pair walking: **one hold climbs a whole three-segment level (9 units) in 9.6 s with 0 lifts.** Lifting the finger stops the pair. The two axes are read apart, so a diagonal is as fast as the drag was.
-- **The relative drag is unchanged** and both are one switch in settings: a «التحكم» row with two chips, «عصا» and «سحب». The switch takes effect on the spot, mid-level, and is saved (`ct` in the save line). Every older save opens on the stick.
-- **The thumb no longer covers the pair.** The stick sits below the pair (clear for 97.8% of a climb). If a thumb does sit on a twin (the drag scheme), the real twin is drawn faint, a full copy is drawn above the thumb with a thin line down to a shadow on the real spot.
-- **Mirror and the swap mechanic** invert the stick exactly as they invert the drag; both are covered by tests.
+- **The stick floats.** No permanent element: the field is clean until the thumb lands, the stick appears **at the touch point**, and it is gone the moment the thumb lifts. No permanent ring and no dark disc: a thin ring and a knob at about 34% while in use.
+- **The thumb never covers the pair.** The stick sits under the thumb and the pair above it; if a thumb does sit on a twin, the real twin is drawn faint and a full copy appears above the thumb, joined by a line to a shadow on the real spot.
+- **The feel was tuned by measurement.** Five settings (dead band, reach, top speed) over the same routes with the same scripted player on 26 levels. The winner: **dead band 0.12, reach 0.15 of the screen width, speed 1.70/1.10** field units per second — 14/26 levels against 13, 13, 11 and 13 for the rest.
+- **The top speed is above the route search's** (1.70/1.10 against 1.40/0.90), so tight dodges are more forgiving than the level data assumed.
 
-Levels, rules and design are untouched. What changed is how the thumb steers, one settings row, and a layer drawn over the field.
+**Measured (TestAll):** stick centre 0.000 creep · one second at full tilt = 1.100 segments · half the reach = 0.550 · full tilt right 0.340 per 0.2 s · mirrored −0.340 · lift the finger 0.00000 · one hold climbs a three-segment level (9 units) in 7.8 s with 0 lifts · the old drag needs 11 strokes and 10 lifts for the same level.
 
 ## ما الجديد في ٢٫٣٫٦ — تدرّج حقيقي لنمط «ظلام»
 
