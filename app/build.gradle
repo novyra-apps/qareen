@@ -1,0 +1,79 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.novyra.tawam'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        applicationId 'app.novyra.tawam'
+        minSdk 24
+        targetSdk 34
+        // versionCode and versionName come from app/AndroidManifest.xml, the same file build.sh reads.
+    }
+
+    // Nothing moves: this module points at the folders that already exist.
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets']
+        }
+        test {
+            java.srcDirs = ['../test']
+        }
+    }
+
+    buildTypes {
+        debug { }
+        release { minifyEnabled false }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint { abortOnError false }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// The off-device suite in ../test is a desktop harness: it uses java.awt (through DesktopGfx), so it
+// cannot compile against the mockable android.jar that Android unit tests use. It gets its own javac
+// and run, with the real android.jar on the classpath instead of the bootclasspath, and `test` waits
+// for it, so `./gradlew test` still runs everything this repo ships with.
+def desktopClasses = layout.buildDirectory.dir('desktop-suite')
+
+tasks.register('compileDesktopSuite', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the off-device suite in test/.'
+    // The suite the README documents: TestAll plus the Java2D renderer it draws through.
+    // The other files in test/ are interactive debug tools that do not compile against the
+    // current sources (Bench, Dbg, Dbg3, Dbg4, Test), so they stay out of the build.
+    source = files('../test/TestAll.java', '../test/DesktopGfx.java')
+    classpath = files(android.bootClasspath) + files(tasks.named('compileDebugJavaWithJavac').map { it.destinationDirectory })
+    destinationDirectory.set(desktopClasses)
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-nowarn'
+}
+
+tasks.register('desktopSuite', JavaExec) {
+    group = 'verification'
+    description = 'Runs the off-device suite (app.novyra.tawam.TestAll).'
+    dependsOn 'compileDesktopSuite'
+    mainClass.set('app.novyra.tawam.TestAll')
+    // No android.jar at run time: the suite picks the Java2D renderer when Android is absent,
+    // which is exactly how the README runs it.
+    classpath = files(desktopClasses) + files(tasks.named('compileDebugJavaWithJavac').map { it.destinationDirectory })
+}
+
+tasks.matching { it.name == 'test' }.configureEach {
+    dependsOn 'desktopSuite'
+}

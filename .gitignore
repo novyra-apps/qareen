@@ -8,3 +8,5 @@ __pycache__/
 *.pyc
 out/
 shots-*/
+.gradle/
+local.properties

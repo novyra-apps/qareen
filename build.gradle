@@ -1,0 +1,6 @@
+// Root build: the Android application module lives in app/.
+// The sources stay where they are (app/src, app/res, app/assets, app/AndroidManifest.xml, test/);
+// app/build.gradle only points the Android source sets at them.
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}
