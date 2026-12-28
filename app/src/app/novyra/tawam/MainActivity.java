@@ -51,6 +51,13 @@ public class MainActivity extends Activity {
         if (view != null) view.pauseApp();
     }
 
+    /** onPause is not enough on its own: an activity can be stopped without being destroyed, and
+     *  the render thread (and the music it drives) has to be off for the whole of that time. */
+    @Override protected void onStop() {
+        super.onStop();
+        if (view != null) view.pauseApp();
+    }
+
     @Override protected void onDestroy() {
         if (view != null) view.destroy();
         super.onDestroy();

@@ -115,8 +115,8 @@ final class App {
         if (veil > 0f) veil = Math.max(0f, veil - dt * 3.6f);
         if (appear > 0f) appear = Math.max(0f, appear - dt * 3.2f);
         if (ui.overlay != lastOverlay) { lastOverlay = ui.overlay; overlayT = 0f; } else overlayT += dt;
-        if (overlayOut != Ui.OV_NONE) { outT += dt; if (outT >= 0.20f) overlayOut = Ui.OV_NONE; }
-        if (screenT < 1f) screenT = Math.min(1f, screenT + dt / 0.22f);
+        if (overlayOut != Ui.OV_NONE) { outT += dt; if (outT >= 0.14f) overlayOut = Ui.OV_NONE; }
+        if (screenT < 1f) screenT = Math.min(1f, screenT + dt / 0.18f);
         if (ui.overlay == Ui.OV_CLEAR) clearAnim = Math.min(1f, clearAnim + dt * 2.2f);
         // the retry pill stays until it is used: a dead level never waits on a hidden button
         if (retryShown) retryT += dt;
@@ -280,21 +280,24 @@ final class App {
     }
 
     /** How far a sheet has slid into place: 0 just opened, 1 settled, a little past it at the end. */
+    /** A card settles in 0.18 s on a plain ease-out: fast off the mark, no overshoot, so the
+     *  player reads it as the panel arriving rather than as the screen jumping. */
     float sheetIn() {
-        float k = Math.min(1f, overlayT / 0.22f);
-        float c1 = 1.20f, c3 = c1 + 1f, u = k - 1f;
-        return 1f + c3 * u * u * u + c1 * u * u;
+        float k = Math.min(1f, overlayT / 0.18f);
+        float u = 1f - k;
+        return 1f - u * u * u;
     }
 
     /** How far a closed sheet has slid away: 0 as it starts, 1 when it is gone. */
+    /** And it leaves in 0.14 s on an ease-in, so the dismissal is quicker than the arrival. */
     float sheetOut() {
-        float k = Math.min(1f, outT / 0.20f);
+        float k = Math.min(1f, outT / 0.14f);
         return k * k;
     }
 
     /** How far a menu screen has slid into place. */
     float screenIn() {
-        float k = Math.min(1f, screenT / 0.22f);
+        float k = Math.min(1f, screenT / 0.18f);
         return 1f - (1f - k) * (1f - k) * (1f - k);
     }
 

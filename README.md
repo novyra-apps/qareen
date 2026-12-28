@@ -62,6 +62,20 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
+## ما الجديد في ٢٫٥٫١ — الصوت يقف، والكروت تدخل بلا رجّة
+
+- **الموسيقى كانت تكمل بعد ما يطلع التطبيق أو يظهر إعلان.** السبب: خفض الصوت كان بيصير بغرفة الرسم، وهاد الحلقة بتتوقف لما التطبيق يغيب أو الإعلان يغطّي. هلأ الصوت بينقطع على اللاعب نفسه لحظة `onPause`/`onStop`، وبيرجع بـ`onResume`، وبينقطع كمان لما يظهر أي إعلان كامل الشاشة (interstitial أو rewarded) وبيرجع بعده، و`onDestroy` بيفرّغ المشغّلات.
+- **أنيميشن الكروت:** صارت تدخل بـ٠٫١٨ ثانية على ease-out بلا ارتداد (كانت ٠٫٢٢ مع overshoot ٢٠٪)، وتطلع بـ٠٫١٤ ثانية، والمسافة صارت ٠٫١٠ من الشاشة بدل ٠٫١٦، والكارت صار معتم بالكامل بدل ما يبان شفاف واللعب يبين من وراه.
+- **انتقال الشاشات:** ٠٫١٨ ثانية ومسافة ٠٫٠٢٨ من الشاشة، ونجوم النتيجة صار ارتدادها ١٠٪ بدل ٦٠٪.
+- التحكم ما انلمس.
+
+## What is new in 2.5.1 — the music stops, and the cards arrive without a wobble
+
+- **The music kept playing after the app was closed and behind ads.** The volume ramp lives on the render thread, and that thread stops when the app leaves the screen or an ad covers it. The players are now paused and muted on the spot from `onPause`/`onStop`, resumed on `onResume`, cut for any full-screen ad (interstitial or rewarded) and restored after it, and released on `onDestroy`.
+- **Card animation:** in 0.18 s on an ease-out with no overshoot (was 0.22 s with a 20% overshoot), out in 0.14 s, travel 0.10 of the screen instead of 0.16, and the card is fully opaque (it used to be half-transparent, so the field showed through the buttons).
+- **Screen transitions:** 0.18 s and 0.028 of the screen; the result stars overshoot 10% instead of 60%.
+- The control is untouched.
+
 ## ما الجديد في ٢٫٤٫١ — عصا عائمة: ما في شي على الشاشة إلا وقت ما تلمس
 
 النسخة الأولى من التحكم (عصا ثابتة بقاعدة ظاهرة) ما عجبت: «التحكم صعب ومازال يغطي الشاشة». هاد اللي تغيّر:

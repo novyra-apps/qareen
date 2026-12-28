@@ -21,8 +21,8 @@ final class Renderer {
             boolean moving = p < 0.999f;
             if (moving) {
                 g.save();
-                g.translate(0f, (1f - p) * H * 0.045f);
-                g.alpha(0.18f + 0.82f * p);
+                g.translate(0f, (1f - p) * H * 0.028f);
+                g.alpha(0.55f + 0.45f * p);
             }
             if (ui.screen == Ui.HOME) home(g, app, W, H);
             else if (ui.screen == Ui.MAP) map(g, app, W, H);
@@ -40,24 +40,23 @@ final class Renderer {
         if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE && app.tipT > 0f && app.tip != null) tip(g, app, W, H);
 
         // a card rises from below with a light fade and a small bounce, and leaves the same way
+        // The card itself stays opaque: only the dim behind it and its own travel animate. A
+        // half-transparent panel let the field show through the buttons, which is what made the
+        // sheet look like a ghost rather than a card that arrived.
         if (app.overlayOut != Ui.OV_NONE) {
             float o = app.sheetOut();
             Design.dim(g, W, H, 1f - o);
             g.save();
-            g.translate(0f, o * H * 0.16f);
-            g.alpha(Math.max(0f, 1f - o * 0.95f));
+            g.translate(0f, o * H * 0.10f);
             drawSheet(g, app, app.overlayOut, W, H);
-            g.alpha(1f);
             g.restore();
         }
         if (ui.overlay != Ui.OV_NONE) {
-            float k = Math.min(1f, app.overlayT / 0.22f);
+            float k = app.sheetIn();
             Design.dim(g, W, H, k);
             g.save();
-            g.translate(0f, (1f - app.sheetIn()) * H * 0.16f);
-            g.alpha(0.60f + 0.40f * k);
+            g.translate(0f, (1f - k) * H * 0.10f);
             drawSheet(g, app, ui.overlay, W, H);
-            g.alpha(1f);
             g.restore();
         }
 
@@ -364,17 +363,18 @@ final class Renderer {
         Design.mid(g, Design.ar(app.prog.starsInWorld(app.ui.world)), c0 + cw * 3f, iy, isz, Design.TXT2, false);
 
         if (!AdsCfg.ENABLED) {
-            Design.mid(g, "قرين ٢٫٥٫٠", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+            Design.mid(g, "قرين ٢٫٥٫١", axis, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
         }
     }
 
     /** Cubic ease-out: fast at the start, soft at the end. Every hop and pop uses it. */
     static float eo(float t) { float u = 1f - Math.max(0f, Math.min(1f, t)); return 1f - u * u * u; }
 
-    /** Overshoot, for the things that should land with a little bounce. */
+    /** A light overshoot for the stars that pop in on the result card: 10% past the mark, not the
+     *  third of a bounce it used to be, which read as a wobble on a panel this small. */
     static float backOut(float t) {
         float u = Math.max(0f, Math.min(1f, t)) - 1f;
-        return 1f + 2.70158f * u * u * u + 1.70158f * u * u;
+        return 1f + 2.10f * u * u * u + 1.10f * u * u;
     }
 
     /** One twin: the same sticker as in the field, leaning by a few degrees. */
@@ -612,7 +612,7 @@ final class Renderer {
             g.roundRectStroke(ab[0], ab[1], ab[2], ab[3], abh * 0.42f, Design.INK, Math.max(2.4f, abh * 0.06f));
             Design.mid(g, "كيف تلعب", (ab[0] + ab[2]) * 0.5f, (ab[1] + ab[3]) * 0.5f, Design.body(W), Design.INK, true);
         }
-        Design.mid(g, "قرين ٢٫٥٫٠" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
+        Design.mid(g, "قرين ٢٫٥٫١" + Design.sep() + "إعلانات تجريبية" + Design.sep() + "بدون شراء", W * 0.5f, H * 0.958f, Design.tiny(W), Design.alpha(0xFFFFFFFF, 0.65f), false);
     }
 
     // ---------------- help ----------------

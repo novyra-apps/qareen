@@ -17,6 +17,8 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private final Prefs prefs;
     private Sfx sfx;
     private Music music;
+    /** True while a full-screen ad is in front and the music has already been cut for it. */
+    private boolean musicHeld;
     private Vibrator vib;
     private Thread thread;
     private volatile boolean running;
@@ -62,6 +64,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     }
 
     public void stop() {
+        if (music != null) music.silenceNow();
         running = false;
         Thread t = thread;
         thread = null;
@@ -128,6 +131,12 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
                 app.wantReward = false;
             }
             boolean hold = ads != null && ads.holding;
+            if (music != null && hold != musicHeld) {
+                musicHeld = hold;
+                // an ad covers the game: the loop has to stop now, not on the next frame, because
+                // update() does not run while it is in front
+                if (hold) music.silenceNow();
+            }
             if (!paused && !hold) {
                 app.update(dt);
                 output();
