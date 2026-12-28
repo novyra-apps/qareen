@@ -62,29 +62,27 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
-## ما الجديد في ٢٫٤٫٢ — إحساس التحكم: مدى أطول، سرعة أقل، انعطاف ناعم، وتصادم متسامح
+## ما الجديد في ٢٫٤٫١ — عصا عائمة: ما في شي على الشاشة إلا وقت ما تلمس
 
-٢٫٤٫١ حلّت التغطية (العصا عائمة وما في شي على الشاشة)، بس التحكم ضلّ صعب. هاد اللي تغيّر:
+النسخة الأولى من التحكم (عصا ثابتة بقاعدة ظاهرة) ما عجبت: «التحكم صعب ومازال يغطي الشاشة». هاد اللي تغيّر:
 
-- **المدى صار أطول.** قبل، الإصبع يوصل أقصى انحراف بعد ٠٫١٥ من عرض الشاشة، فأي اهتزاز صغير = انعطاف كامل. صار **٠٫٢٨ افتراضياً** (٣٠٢ بكسل)، يعني حركة ١٠ بكسل بترجع التوأم ٣٫٨° بس بدل ٧°.
-- **شريط حساسية بالإعدادات:** منخفضة (٠٫٣٤ = أدقّ، ٣٫١° لكل ١٠ بكسل) / **متوسطة (٠٫٢٨، الافتراضي)** / عالية (٠٫٢٢ = أسرع استجابة، ٤٫٨°). بيتخزّن بالحفظ (حقل `sn`).
-- **سرعة أقل:** ١٫٢٥ و٠٫٨٠ وحدة بالثانية بدل ١٫٧٠ و١٫١٠ — نفس سرعة المسارات المرجعية اللي انبنت عليها المراحل.
-- **انعطاف ناعم:** محدد ميل (١٠ انحرافات بالثانية) بيخلي التوأم يميل للاتجاه الجديد بـ٠٫١ ثانية بدل ما ينقلب بفريم واحد، والمنطقة الميتة نزلت من ١٢٪ لـ٦٪ (١٨ بكسل) فما بقى في «فراغ» تحت الإصبع.
-- **تصادم متسامح:** العائق ما بيقتل إلا إذا دخل ٣٥٪ من نصف قطر اللاعب جوّاه (كان ١٠٠٪). لمسة الحافة ما عادت موت.
+- **العصا عائمة.** ولا عنصر ثابت على الشاشة: قبل اللمس الملعب نضيف، وأول ما ينزل الإصبع بتطلع العصا **بمركز اللمسة** وتشتغل من هناك، وأول ما يرفع بتختفي كلياً. بلا دايرة دائمة وبلا خلفية معتمة — دايرة رقيقة ومقبض بشفافية ~٣٤٪ وقت الاستعمال بس.
+- **الإصبع ما بيغطي التوأم.** العصا تحت الإصبع والتوأم فوقها، وإذا الإصبع فوق توأم بينرسم باهت وبتطلع نسخة كاملة فوق الإصبع بخط وظلّ على مكانو الحقيقي.
+- **الإحساس انضبط بالقياس.** جرّبت ٥ إعدادات (منطقة ميتة، مدى العصا، أقصى سرعة) على نفس المسارات بنفس اللاعب الآلي على ٢٦ مرحلة. الأفضل: **منطقة ميتة ٠٫١٢، مدى ٠٫١٥ من عرض الشاشة، سرعة ١٫٧٠/١٫١٠** وحدة بالثانية — نجح ١٤/٢٦ مقابل ١٣ و١٣ و١١ و١٣ للباقي.
+- **السرعة صارت أعلى من سرعة المسار المرجعي** (١٫٧٠/١٫١٠ بدل ١٫٤٠/٠٫٩٠)، فالمراوغات الضيقة أرحم.
 
-**القياسات (TestAll):** مركز العصا ٠٫٠٠٠ حركة · ثانيتين بأقصى ميل = ١٫٦٠٠ مقطع (بالسرعة الكاملة) · أول ثانية = ٠٫٧٤٠ (الميل بيخفّف الانطلاق) · نص المدى = ٠٫٤١٣ · ثانية يمين بأقصى ميل = ١٫٢٥٠ · المرايا −١٫٢٥٠ · رفع الإصبع ٠٫٠٠٠٠٠ · رفعة وحدة بتطلع مرحلة ٣ مقاطع بـ١٠٫٨ ثانية و٠ رفعة · السحب القديم ١١ سحبة و١٠ رفعات · **اللاعب الآلي: ٨/٨ بالمراحل ١-٨، و١١/٢٠ بالمراحل ١-٢٠** (اللي بيفشل فيهن أغلبهم ميكانيكا التبديل، وبيفشل فيهن السحب كمان).
+**القياسات (TestAll):** مركز العصا ٠٫٠٠٠ حركة · ثانية كاملة بأقصى ميل = ١٫١٠٠ مقطع · نص المدى = ٠٫٥٥٠ · أقصى يمين ٠٫٣٤٠ بكل ٠٫٢ ثانية · المرايا −٠٫٣٤٠ · رفع الإصبع ٠٫٠٠٠٠٠ · رفعة وحدة بتطلع مرحلة من ٣ مقاطع (٩ وحدات) بـ٧٫٨ ثانية و٠ رفعة · السحب القديم: ١١ سحبة و١٠ رفعات لنفس المرحلة.
 
-## What is new in 2.4.2 — the feel: a longer reach, a lower speed, a soft swing and a forgiving hit
+## What is new in 2.4.1 — a floating stick: nothing on the screen until the thumb lands
 
-2.4.1 fixed the covering (the stick floats, nothing sits on the field) but the control was still hard. What changed:
+The first control build (a fixed stick with a visible base) was rejected: "the control is hard and it still covers the screen". What changed:
 
-- **A longer reach.** Full tilt used to arrive after 0.15 of the screen width, so any thumb tremor was a full turn. It is **0.28 by default** (302 px): a 10 px twitch now turns the pair 3.8° instead of 7°.
-- **A sensitivity row in settings:** low (0.34, finest, 3.1° per 10 px) / **medium (0.28, the default)** / high (0.22, quickest, 4.8°). Saved in the save line (`sn`).
-- **A lower top speed:** 1.25 and 0.80 field units per second instead of 1.70 and 1.10 — the speed the level routes were proven clearable at.
-- **A soft swing:** a swing limiter (10 deflections a second) leans the pair into a new direction over about 0.1 s instead of flipping it in one frame, and the dead band dropped from 12% to 6% (18 px) so nothing feels hollow under the thumb.
-- **A forgiving hit:** a hazard only kills once 35% of the pair's radius is inside it (it was 100%). Brushing an edge is no longer a death.
+- **The stick floats.** No permanent element: the field is clean until the thumb lands, the stick appears **at the touch point**, and it is gone the moment the thumb lifts. No permanent ring and no dark disc: a thin ring and a knob at about 34% while in use.
+- **The thumb never covers the pair.** The stick sits under the thumb and the pair above it; if a thumb does sit on a twin, the real twin is drawn faint and a full copy appears above the thumb, joined by a line to a shadow on the real spot.
+- **The feel was tuned by measurement.** Five settings (dead band, reach, top speed) over the same routes with the same scripted player on 26 levels. The winner: **dead band 0.12, reach 0.15 of the screen width, speed 1.70/1.10** field units per second — 14/26 levels against 13, 13, 11 and 13 for the rest.
+- **The top speed is above the route search's** (1.70/1.10 against 1.40/0.90), so tight dodges are more forgiving than the level data assumed.
 
-**Measured (TestAll):** stick centre 0.000 creep · two seconds at full tilt = 1.600 segments · the first second = 0.740 (the limiter softens the start) · half the reach = 0.413 · a second at full tilt right = 1.250 · mirrored −1.250 · lift the finger 0.00000 · one hold climbs a three-segment level in 10.8 s with 0 lifts · the old drag needs 11 strokes and 10 lifts · **the scripted player clears 8/8 on levels 1-8 and 11/20 on 1-20** (the failures are mostly the swap-mechanic levels, which the drag fails too).
+**Measured (TestAll):** stick centre 0.000 creep · one second at full tilt = 1.100 segments · half the reach = 0.550 · full tilt right 0.340 per 0.2 s · mirrored −0.340 · lift the finger 0.00000 · one hold climbs a three-segment level (9 units) in 7.8 s with 0 lifts · the old drag needs 11 strokes and 10 lifts for the same level.
 
 ## ما الجديد في ٢٫٣٫٦ — تدرّج حقيقي لنمط «ظلام»
 

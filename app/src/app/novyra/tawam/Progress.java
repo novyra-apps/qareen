@@ -24,7 +24,6 @@ final class Progress {
     int obsSeen = 0;                   // bit k = hazard kind k has been explained already
     int mode = Modes.NORMAL;           // the play style the player picked
     int ctl = Ctl.STICK;               // how the thumb steers: a relative drag or a stick
-    int sens = 1;                      // the stick's reach: 0 calm, 1 medium, 2 sharp
 
     boolean isCleared(int lvl) { return (cleared & (1L << lvl)) != 0; }
 
@@ -160,7 +159,7 @@ final class Progress {
         b.append(";cs=").append(challengeStreak).append(";cd=").append(lastChallengeDay);
         b.append(";cr=").append(crowns).append(";sk=").append(skin).append(";ms=").append(mechSeen);
         b.append(";ob=").append(obsSeen).append(";md=").append(mode);
-        b.append(";ct=").append(ctl).append(";sn=").append(sens);
+        b.append(";ct=").append(ctl);
         b.append(";ch=");
         boolean first = true;
         for (String k : challenges) { if (!first) b.append(','); b.append(k); first = false; }
@@ -189,7 +188,6 @@ final class Progress {
                 else if (k.equals("ob")) obsSeen = Integer.parseInt(v);
                 else if (k.equals("md")) mode = Integer.parseInt(v);
                 else if (k.equals("ct")) ctl = Ctl.clamp(Integer.parseInt(v));
-                else if (k.equals("sn")) sens = Sim.clampSens(Integer.parseInt(v));
                 else if (k.equals("m")) {
                     String[] a = v.split(",");
                     for (int i = 0; i < a.length && i < mission.length; i++) mission[i] = Integer.parseInt(a[i]);
@@ -211,6 +209,5 @@ final class Progress {
         if (lastLevel < 0 || lastLevel >= Levels.ALL.length) lastLevel = 0;
         if (skin < 0 || skin >= Design.SKIN_NAME.length) skin = 0;
         ctl = Ctl.clamp(ctl);
-        sens = Sim.clampSens(sens);
     }
 }

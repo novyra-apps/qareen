@@ -151,9 +151,8 @@ final class Lay {
      *  three cards. The theme block sits lower than it used to so the control row has room, and
      *  every row keeps the same height and gutter as the two switches above it. */
     static final float SET_CTL_TOP = 0.306f, SET_CTL_H = 0.050f;
-    static final float SET_SENS_TOP = 0.366f;
-    static final float SET_THEME_HEAD = 0.458f, SET_THEME_SUB = 0.484f, SET_THEME_TOP = 0.502f;
-    static final float SET_SKIN_TOP = 0.724f, SET_RESET_TOP = 0.788f, SET_ABOUT_TOP = 0.850f;
+    static final float SET_THEME_HEAD = 0.398f, SET_THEME_SUB = 0.424f, SET_THEME_TOP = 0.442f;
+    static final float SET_SKIN_TOP = 0.664f, SET_RESET_TOP = 0.728f, SET_ABOUT_TOP = 0.790f;
 
     private void settings() {
         back();
@@ -166,13 +165,6 @@ final class Lay {
         float cy0 = H * SET_CTL_TOP, cy1 = cy0 + H * SET_CTL_H;
         put(Hot.CTL_STICK, W - mg - cw, cy0, W - mg, cy1);
         put(Hot.CTL_DRAG, W - mg - cw - cg - cw, cy0, W - mg - cw - cg, cy1);
-        // the stick's reach: three chips, calm at the longest travel
-        float scw = W * 0.145f, scg = W * 0.010f;
-        float sy0 = H * SET_SENS_TOP, sy1 = sy0 + H * SET_CTL_H;
-        for (int i = 0; i < 3; i++) {
-            float x = W - mg - scw - i * (scw + scg);
-            put(Hot.SENS0 + i, x, sy0, x + scw, sy1);
-        }
         float sw = (W - 2 * mg - 3 * W * 0.022f) / 4f, sh = H * 0.088f;
         for (int i = 0; i < 7; i++) {
             int cx = i % 4, cy = i / 4;

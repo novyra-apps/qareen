@@ -22,9 +22,4 @@ final class Ctl {
     }
 
     static int clamp(int c) { return c == STICK ? STICK : DRAG; }
-
-    /** The stick's reach, in the player's words: calm is the longest travel, sharp the shortest. */
-    static String sensName(int s) {
-        return s == 0 ? "منخفضة" : (s == 2 ? "عالية" : "متوسطة");
-    }
 }
