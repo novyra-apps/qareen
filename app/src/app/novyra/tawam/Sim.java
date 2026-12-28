@@ -185,6 +185,10 @@ final class Sim {
         return Math.max(-lim, Math.min(lim, u));
     }
 
+    /** Everything that would end the run this frame: a hazard, or the wall while it is closed.
+     *  One call for anything that plans a route or drives a run. */
+    boolean blocked() { return hit() || wallHit(); }
+
     /** True when the finger's direction is currently inverted, by a challenge or by the swap. */
     boolean effMirror() { return mirror ^ swapOn; }
 
