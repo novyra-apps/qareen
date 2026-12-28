@@ -83,11 +83,13 @@ public class TestAll {
         for (int t = 0; t < NT2; t++) {
             p.time = t * DT;
             float floorV = -0.30f + lv.chase * p.chaseScale * (t * DT) + 0.04f;
+            // the wall keeps its own clock, and it kills while it is closed: the plan has to know
+            p.wallSolid = p.mech == Mechanic.WALL && ((t * DT) % 4.4f) >= 2.6f;
             for (int i = 0; i < NU; i++) {
                 p.u = uOf(i, base);
                 for (int j = 0; j < NV; j++) {
                     p.v = vOf(j, base);
-                    free[(t * NU + i) * NV + j] = p.v > floorV && !p.hit();
+                    free[(t * NU + i) * NV + j] = p.v > floorV && !p.blocked();
                 }
             }
         }
@@ -117,7 +119,10 @@ public class TestAll {
             int t = cur / (NU * NV), rest = cur % (NU * NV), i = rest / NV, j = rest % NV;
             if (wantKey) {
                 if (Math.abs(uOf(i, base) - lv.keyU) <= 0.035f && Math.abs(vOf(j, base) - lv.keyV) <= 0.035f) { goal = cur; break; }
-            } else if (j >= NV - 1 && Math.abs(uOf(i, base) - lv.doorU) <= lv.doorHalf) { goal = cur; break; }
+            } else if (j >= NV - 1) {
+                p.time = t * DT;
+                if (Math.abs(uOf(i, base) - p.doorU()) <= lv.doorHalf) { goal = cur; break; }
+            }
             if (t + 1 >= NT2) continue;
             for (int di = -maxDu; di <= maxDu; di++) {
                 int a2 = i + di;
@@ -130,12 +135,13 @@ public class TestAll {
                     if (t + 2 < NT2 && !free[((t + 2) * NU + a2) * NV + b2]) continue;
                     boolean segOk = true;
                     p.time = (t + 1) * DT;
+                    p.wallSolid = p.mech == Mechanic.WALL && (((t + 1) * DT) % 4.4f) >= 2.6f;
                     float u0 = uOf(i, base), v0 = vOf(j, base), u1 = uOf(a2, base), v1 = vOf(b2, base);
                     for (int f = 1; f <= 3; f++) {
                         float fr = f / 3f;
                         p.u = u0 + (u1 - u0) * fr;
                         p.v = v0 + (v1 - v0) * fr;
-                        if (p.v <= -0.30f + lv.chase * p.chaseScale * ((t + 1) * DT) + 0.04f || p.hit()) { segOk = false; break; }
+                        if (p.v <= -0.30f + lv.chase * p.chaseScale * ((t + 1) * DT) + 0.04f || p.blocked()) { segOk = false; break; }
                     }
                     if (!segOk) continue;
                     parent[nxt] = cur;
@@ -154,6 +160,36 @@ public class TestAll {
             c = parent[c];
         }
         return path;
+    }
+
+    /** True when the straight line from (ax,ay) to (bx,by) stays off the obstacles. */
+    static boolean clearLine(Sim s, float ax, float ay, float bx, float by) {
+        float su = s.u, sv = s.v;
+        int n = 8 + (int) (Math.hypot((bx - ax) * s.halfW, (by - ay) * s.fieldH) / 6f);
+        boolean ok = true;
+        for (int i = 1; i <= n; i++) {
+            float t = (float) i / n;
+            s.u = ax + (bx - ax) * t;
+            s.v = ay + (by - ay) * t;
+            if (s.hit()) { ok = false; break; }
+        }
+        s.u = su;
+        s.v = sv;
+        return ok;
+    }
+
+    /** The carrot, pulled straight: the farthest path node the pair can see, so the bot does not cut a
+     *  corner into an obstacle the way a fixed lookahead makes it do. */
+    static int carrotSmooth(float[][] path, Sim s, float ahead) {
+        int near = carrot(path, s, ahead);
+        int far = near;
+        float acc = 0f;
+        for (int i = near; i < path.length && i < near + 24; i++) {
+            acc += (float) Math.hypot((path[i][0] - s.u) * s.halfW, (path[i][1] - s.v) * s.fieldH);
+            if (acc > ahead * 4f) break;
+            if (clearLine(s, s.u, s.v, path[i][0], path[i][1])) far = i; else break;
+        }
+        return far;
     }
 
     static int carrot(float[][] path, Sim s, float ahead) {
@@ -209,6 +245,14 @@ public class TestAll {
                     // full-width button that is already under the finger
                     app.down(fx, fy);
                 }
+                // a player waits under the wall while it is closed instead of walking into it
+                if (s.mech == Mechanic.WALL && s.wallSolid && s.v < s.wallV() && s.v > s.wallV() - 0.30f) {
+                    if (stick) { app.move(s.stickBaseX, s.stickBaseY); }
+                    else { app.move(W * 0.5f, H * 0.5f); }
+                    app.update(1f / 60f);
+                    step++;
+                    continue;
+                }
                 int kc = carrot(path, s, stick ? W * 0.020f : W * 0.045f);
                 int k = kc;
                 if (stick) {
@@ -232,7 +276,7 @@ public class TestAll {
                     float cap = 0.030f;
                     if (du > cap) du = cap; else if (du < -cap) du = -cap;
                     if (dv > cap) dv = cap; else if (dv < -cap) dv = -cap;
-                    fx += du * s.halfW / Sim.SENS * (s.mirror ? -1f : 1f);
+                    fx += du * s.halfW / Sim.SENS * (s.effMirror() ? -1f : 1f);
                     fy += -dv * s.fieldH / Sim.SENS;
                 }
                 app.move(fx, fy);
@@ -241,6 +285,51 @@ public class TestAll {
             }
         }
         outTime[0] = 0f;
+        return false;
+    }
+
+    /** The same scripted player, but on the level as it already stands: used to ask whether a level's
+     *  geometry is clearable at all once the mechanic is switched off. */
+    static boolean playNoStart(App app, float[][] path, float[] outTime) {
+        Sim s = app.sim;
+        boolean stick = s.ctl == Ctl.STICK;
+        for (int attempt = 0; attempt < 8; attempt++) {
+            float fx = W * 0.5f, fy = stick ? H * 0.62f : H * 0.5f;
+            app.down(fx, fy);
+            int total = 0;
+            int deaths = s.deaths;
+            while (total < Math.round(60 * 60 * (s.worldH / Levels.LVH))) {
+                total++;
+                if (app.ui.overlay == Ui.OV_CLEAR) { outTime[0] = app.clearTime; app.up(); return true; }
+                if (s.deaths != deaths) {
+                    deaths = s.deaths;
+                    app.up();
+                    tapHot(app, Hot.RETRY_NOW);
+                    app.down(fx, fy);
+                }
+                int k = carrotSmooth(path, s, stick ? W * 0.020f : W * 0.045f);
+                if (stick) {
+                    float du = path[k][0] - s.u, dv = path[k][1] - s.v;
+                    float vu = du * 9f, vv = dv * 9f;
+                    if (vu > Sim.STICK_MAXU) vu = Sim.STICK_MAXU; else if (vu < -Sim.STICK_MAXU) vu = -Sim.STICK_MAXU;
+                    if (vv > Sim.STICK_MAXV) vv = Sim.STICK_MAXV; else if (vv < -Sim.STICK_MAXV) vv = -Sim.STICK_MAXV;
+                    float ux = vu / Sim.STICK_MAXU, uy = -vv / Sim.STICK_MAXV;
+                    if (Math.abs(ux) > 1e-3f) ux = (ux < 0f ? -1f : 1f) * (Sim.STICK_DEAD + Math.abs(ux) * (1f - Sim.STICK_DEAD));
+                    if (Math.abs(uy) > 1e-3f) uy = (uy < 0f ? -1f : 1f) * (Sim.STICK_DEAD + Math.abs(uy) * (1f - Sim.STICK_DEAD));
+                    fx = s.stickBaseX + (s.effMirror() ? -ux : ux) * s.stickR;
+                    fy = s.stickBaseY + uy * s.stickR;
+                } else {
+                    float du = path[k][0] - s.tu, dv = path[k][1] - s.tv;
+                    float cap = 0.030f;
+                    if (du > cap) du = cap; else if (du < -cap) du = -cap;
+                    if (dv > cap) dv = cap; else if (dv < -cap) dv = -cap;
+                    fx += du * s.halfW / Sim.SENS * (s.effMirror() ? -1f : 1f);
+                    fy += -dv * s.fieldH / Sim.SENS;
+                }
+                app.move(fx, fy);
+                app.update(1f / 60f);
+            }
+        }
         return false;
     }
 
