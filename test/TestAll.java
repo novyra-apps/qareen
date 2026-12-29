@@ -113,7 +113,10 @@ public class TestAll {
 
     static float[][] route(Sim base, float su, float sv, boolean wantKey, boolean keyState, float pad, float t0) {
         // a two-segment level is twice the climb, so the search gets twice the horizon
-        final int NT2 = Math.round(NT * (base.worldH / Levels.LVH));
+        // A long level needs more time than a short one, but not one horizon per segment: the pair
+        // climbs the whole three-segment floor in about ten seconds, so two horizons is already
+        // generous, and the search space is the price of every extra step.
+        final int NT2 = Math.round(NT * Math.min(2f, base.worldH / Levels.LVH));
         Sim p = base.copy();
         p.r = base.r + pad;
         p.hasKey = keyState;
@@ -157,19 +160,13 @@ public class TestAll {
         int[] parent = new int[NU * NV * NT2];
         java.util.Arrays.fill(parent, -2);
         int si = iu(su, base), sj = iv(sv, base);
-        if (!free[si * NV + sj]) {
-            int best = -1, bestD = 1 << 30;
-            for (int i = 0; i < NU; i++) for (int j = 0; j < NV; j++) {
-                if (!free[i * NV + j]) continue;
-                int d = (i - si) * (i - si) + (j - sj) * (j - sj);
-                if (d < bestD) { bestD = d; best = i * NV + j; }
-            }
-            // a start that has to be moved more than a couple of cells is not this route's start:
-            // the plan would describe a way from somewhere the pair is not, and the bot would walk
-            // straight into whatever makes its own cell unplannable
-            if (best < 0 || bestD > 9) return null;
-            si = best / NV; sj = best % NV;
-        }
+        if (si < 0) si = 0; else if (si >= NU) si = NU - 1;
+        if (sj < 0) sj = 0; else if (sj >= NV) sj = NV - 1;
+        // The search starts where the pair actually is, even when that exact grid cell reads as
+        // blocked: the grid is coarse (0.075 of the field between rows, about 140 px), and a pair
+        // standing in the gap between two hazards can sit in a cell the grid calls occupied. Moving
+        // the start to a neighbouring cell made the plan describe a way from somewhere the pair was
+        // not, and the bot walked into the hazard it was standing next to.
         int[] q = new int[NU * NV * NT2];
         int head = 0, tail = 0;
         int start = si * NV + sj;
@@ -203,8 +200,8 @@ public class TestAll {
                     p.time = t0 + (t + 1) * DT;
                     p.wallSolid = p.mech == Mechanic.WALL && ((t0 + (t + 1) * DT) % 4.4f) >= 2.6f;
                     float u0 = uOf(i, base), v0 = vOf(j, base), u1 = uOf(a2, base), v1 = vOf(b2, base);
-                    for (int f = 1; f <= 3; f++) {
-                        float fr = f / 3f;
+                    for (int f = 1; f <= 6; f++) {
+                        float fr = f / 6f;
                         p.u = u0 + (u1 - u0) * fr;
                         p.v = v0 + (v1 - v0) * fr;
                         if (p.v <= -0.30f + lv.chase * p.chaseScale * ((t + 1) * DT) + 0.04f || p.blocked()) { segOk = false; break; }
@@ -328,7 +325,7 @@ public class TestAll {
         float u0 = s.u, v0 = s.v;
         int n = Math.min(path.length - 1, idx + 12);
         for (int i = idx + 1; i <= n; i++) {
-            for (int f = 1; f <= 3; f++) {
+            for (int f = 1; f <= 6; f++) {
                 float fr = f / 3f;
                 p.u = u0 + (path[i][0] - u0) * fr;
                 p.v = v0 + (path[i][1] - v0) * fr;
@@ -338,22 +335,31 @@ public class TestAll {
         return false;
     }
 
+    /** The plan from wherever the pair is now: to the key if the level has one and it is not in
+     *  hand, otherwise to the doors. Used at the start, when the key is taken, and after a death. */
+    static float[][] planFrom(Sim s, int lvl) {
+        Levels.Lv lv = Levels.ALL[lvl];
+        if (lv.hasKey() && !s.hasKey) return routeAuto(s, s.u, s.v, true, false, s.time);
+        return routeAuto(s, s.u, s.v, false, s.hasKey, s.time);
+    }
+
     static boolean play(App app, int lvl, float[][] path, float[] outTime) {
         final float[][] firstPath = path;
         app.challengeMode = false;
         app.startLevel(lvl);
         Sim s = app.sim;
-        for (int attempt = 0; attempt < 4; attempt++) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            long attT0 = System.currentTimeMillis();
             float fx = W * 0.5f, fy = H * 0.5f;
             app.down(fx, fy);
             int step = 0, total = 0, frame = 0;
             int idx = nearestIndex(path, s);
             float phaseT0 = 0f;
-            boolean keyPhase = false;
+            boolean keyPhase = false, needPlan = false;
             int deaths = s.deaths;
             while (total < Math.round(60 * 60 * (s.worldH / Levels.LVH))) {
                 total++;
-                if (app.ui.overlay == Ui.OV_CLEAR) { outTime[0] = app.clearTime; app.up(); return true; }
+                if (app.ui.overlay == Ui.OV_CLEAR) { outTime[0] = app.clearTime; app.up(); if (TRACE) System.out.println("    cleared lvl " + (lvl+1) + " attempt " + attempt + " in " + (System.currentTimeMillis() - attT0) + "ms"); return true; }
                 if (TRACE && total % 600 == 0) System.out.println("    trace lvl " + (lvl+1) + " t=" + total + " v=" + String.format("%.2f", s.v) + " u=" + String.format("%.2f", s.u) + " idx=" + idx + " hasKey=" + s.hasKey + " chase=" + String.format("%.2f", s.chaseV));
                 if (s.deaths != deaths) {
                     if (TRACE) System.out.println("    death lvl " + (lvl+1) + " t=" + total + " v=" + String.format("%.2f", s.v) + " u=" + String.format("%.2f", s.u) + " idx=" + idx + " hit=" + s.hit() + " chase=" + String.format("%.2f", s.chaseV));
@@ -367,11 +373,9 @@ public class TestAll {
                     // full-width button that is already under the finger
                     app.down(fx, fy);
                     frame = 0;
-                    // a death puts the pair back at the bottom, so the plan is the first phase again
-                    path = firstPath;
                     keyPhase = false;
                     phaseT0 = 0f;
-                    idx = nearestIndex(path, s);
+                    needPlan = true;
                 }
                 // a player waits under the wall while it is closed instead of walking into it
                 if (s.mech == Mechanic.WALL && s.wallSolid && s.v < s.wallV() && s.v > s.wallV() - 0.30f) {
@@ -382,6 +386,14 @@ public class TestAll {
                 }
                 // the route index only moves forward, except when the pair is clearly behind it:
                 // a respawn at the bottom of a long level (or at a checkpoint) puts it back there
+                if (needPlan && s.state == Sim.PLAY) {
+                    // back on the floor after a death: a checkpoint respawn starts in the middle of
+                    // the level, so the plan has to start there too, on the run clock as it is now
+                    needPlan = false;
+                    float[][] np = planFrom(s, lvl);
+                    if (TRACE) System.out.println("    replan-after-death lvl " + (lvl+1) + " from (" + String.format("%.2f,%.2f", s.u, s.v) + ") t=" + String.format("%.2f", s.time) + " -> " + (np == null ? "NULL" : np.length + " nodes"));
+                    if (np != null) { path = np; idx = 0; }
+                }
                 if (!keyPhase && s.hasKey && Levels.ALL[lvl].hasKey()) {
                     // the key is in hand: plan the rest of the level from here, on the run clock, so
                     // every moving hazard is where the plan thinks it is
@@ -398,32 +410,35 @@ public class TestAll {
                     }
                 }
                 float elapsed = s.time;
-                int near = nearestIndex(path, s);
-                if (near > idx) idx = near; else if (near + 8 < idx) idx = near;
-                // The plan is one node per 1/60 s: the route carries its own timing, so the bot aims
-                // at the node the plan says it should be at by now (with a few frames of lead), and
-                // never behind the furthest node it has already reached.
-                // Follow the plan on its own clock: aim at the node the plan expects the pair to be
-                // at now, with a few frames of lead. Following only the shape of the route let the
-                // bot arrive early or late, and a moving hazard then sat where the plan said it
-                // would not be.
+                // Follow the plan on its own clock, and aim at the point the plan is at right now,
+                // interpolated between the two nodes it sits between: aiming at whole nodes made the
+                // thumb jump a cell at a time, and a jump cuts the corner the plan was steering round.
                 int kc = idx;
                 while (kc < path.length - 1 && path[kc][2] < elapsed) kc++;
-                // no lead: aim at the node the plan is at right now, not the next one
                 if (kc - 1 > idx) idx = kc - 1;
-                int k = kc;
-                float du = path[k][0] - s.tu, dv = path[k][1] - s.tv;
-                // The plan moves in whole grid cells per step of DT, so its own speed is
-                // cells-per-step / DT, not MAXU / MAXV. The thumb has to be allowed exactly that
-                // much per frame, or the bot falls behind its own plan and meets moving hazards at
-                // the wrong moment.
-                float duCell = (s.uMax - s.uMin) / (NU - 1f), dvCell = (s.vMax - s.vMin) / (NV - 1f);
-                float capU = Math.max(1, Math.round(MAXU * DT / duCell)) * duCell * (1f / 60f) / DT;
-                float capV = Math.max(1, Math.round(MAXV * DT / dvCell)) * dvCell * (1f / 60f) / DT;
-                if (du > capU) du = capU; else if (du < -capU) du = -capU;
-                if (dv > capV) dv = capV; else if (dv < -capV) dv = -capV;
-                fx += du * s.halfW / Sim.SENS * (s.effMirror() ? -1f : 1f);
-                fy += -dv * s.fieldH / Sim.SENS;
+                int ka = Math.max(0, kc - 1), kb = kc;
+                float ta = path[ka][2], tb = path[kb][2];
+                // the pair chases its target through a first-order lag (Sim.TAU), so it sits about
+                // TAU behind wherever the thumb points. Aim TAU ahead of the plan's clock and the lag
+                // cancels, instead of leaving the pair a fraction of a cell below the route.
+                float f = tb > ta ? (elapsed - ta) / (tb - ta) : 1f;
+                if (f < 0f) f = 0f; else if (f > 1f) f = 1f;
+                float wantU = path[ka][0] + (path[kb][0] - path[ka][0]) * f;
+                float wantV = path[ka][1] + (path[kb][1] - path[ka][1]) * f;
+                // Drive the pair by inverting its own motion model instead of nudging the thumb and
+                // hoping: the pair moves a fraction k of the way to its target each frame, so aiming
+                // the target at v + (want - v)/k lands it on the plan's point next frame. A bot that
+                // only pushes toward the point lags behind it by a fraction of a cell, and that lag
+                // is what kept clipping the hazard the plan was steering round.
+                float k = 1f - (float) Math.exp(-(1f / 60f) / Sim.TAU);
+                float wantTu = s.u + (wantU - s.u) / k;
+                float wantTv = s.v + (wantV - s.v) / k;
+                float dtu = wantTu - s.tu, dtv = wantTv - s.tv;
+                float stepU = 0.060f, stepV = 0.060f;
+                if (dtu > stepU) dtu = stepU; else if (dtu < -stepU) dtu = -stepU;
+                if (dtv > stepV) dtv = stepV; else if (dtv < -stepV) dtv = -stepV;
+                fx += dtu * s.halfW / Sim.SENS * (s.effMirror() ? -1f : 1f);
+                fy += -dtv * s.fieldH / Sim.SENS;
                 app.move(fx, fy);
                 app.update(1f / 60f);
                 step++; frame++;
