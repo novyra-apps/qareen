@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (view != null) view.destroy();
+        if (ads != null) ads.destroy();
         super.onDestroy();
     }
 

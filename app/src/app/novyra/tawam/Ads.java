@@ -41,6 +41,9 @@ final class Ads {
     volatile boolean rewardEarned;
     /** True while a full-screen ad is in front: the game holds still behind it. */
     volatile boolean holding;
+    /** The activity is gone. A load callback or a queued view change can still arrive after that,
+     *  and touching a view or a destroyed AdView then takes the app down on the way out. */
+    private volatile boolean destroyed;
 
     Ads(Activity a, FrameLayout r) {
         act = a;
@@ -54,6 +57,7 @@ final class Ads {
 
     /** Called from the render thread. Never touches a View directly. */
     void tick(boolean wantBanner) {
+        if (destroyed) return;
         if (wantBanner != bannerWanted) {
             bannerWanted = wantBanner;
             act.runOnUiThread(new Runnable() { public void run() { applyBanner(); } });
@@ -62,8 +66,10 @@ final class Ads {
 
     /** The rewarded ad the player asked for by tapping the pill. Never shown on its own. */
     void showRewarded() {
+        if (destroyed) return;
         act.runOnUiThread(new Runnable() {
             public void run() {
+                if (destroyed) return;
                 try {
                     if (reward == null) { AdsCfg.rewardShowing = false; preloadReward(); return; }
                     final RewardedAd ad = reward;
@@ -88,17 +94,19 @@ final class Ads {
     }
 
     private void preloadReward() {
-        if (reward != null || loadingReward) return;
+        if (destroyed || reward != null || loadingReward) return;
         loadingReward = true;
         try {
             RewardedAd.load(act, AdsCfg.REWARDED_ID, new AdRequest.Builder().build(),
                     new RewardedAdLoadCallback() {
                         @Override public void onAdLoaded(RewardedAd ad) {
+                            if (destroyed) return;
                             reward = ad;
                             loadingReward = false;
                             AdsCfg.rewardReady = true;
                         }
                         @Override public void onAdFailedToLoad(LoadAdError e) {
+                            if (destroyed) return;
                             reward = null;
                             loadingReward = false;
                             AdsCfg.rewardReady = false;
@@ -108,6 +116,7 @@ final class Ads {
     }
 
     private void applyBanner() {
+        if (destroyed) return;
         try {
             if (bannerWanted) {
                 if (banner == null) {
@@ -131,20 +140,22 @@ final class Ads {
     }
 
     private void preloadFull() {
-        if (full != null || loadingFull) return;
+        if (destroyed || full != null || loadingFull) return;
         loadingFull = true;
         try {
             InterstitialAd.load(act, INTERSTITIAL_ID, new AdRequest.Builder().build(),
                     new InterstitialAdLoadCallback() {
-                        @Override public void onAdLoaded(InterstitialAd ad) { full = ad; loadingFull = false; }
-                        @Override public void onAdFailedToLoad(LoadAdError e) { full = null; loadingFull = false; }
+                        @Override public void onAdLoaded(InterstitialAd ad) { if (destroyed) return; full = ad; loadingFull = false; }
+                        @Override public void onAdFailedToLoad(LoadAdError e) { if (destroyed) return; full = null; loadingFull = false; }
                     });
         } catch (Throwable t) { loadingFull = false; }
     }
 
     void showInterstitial() {
+        if (destroyed) return;
         act.runOnUiThread(new Runnable() {
             public void run() {
+                if (destroyed) return;
                 try {
                     if (full == null) { preloadFull(); return; }
                     final InterstitialAd ad = full;
@@ -161,5 +172,23 @@ final class Ads {
                 } catch (Throwable t) { holding = false; AdsCfg.rewardShowing = false; }
             }
         });
+    }
+
+    /** The activity is on its way out: stop touching views, release the banner and drop the loaded
+     *  ads. Anything that arrives after this is ignored instead of reaching a dead activity. */
+    void destroy() {
+        destroyed = true;
+        holding = false;
+        AdsCfg.rewardShowing = false;
+        AdsCfg.rewardReady = false;
+        try {
+            if (banner != null) {
+                root.removeView(banner);
+                banner.destroy();
+            }
+        } catch (Throwable t) { }
+        banner = null;
+        full = null;
+        reward = null;
     }
 }

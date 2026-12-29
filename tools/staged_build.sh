@@ -29,11 +29,16 @@ res)
     [ -f "build/aar/$n/classes.jar" ] && cp "build/aar/$n/classes.jar" "build/lib/$n.jar"
   done
   for f in "$LIBS"/*.jar; do [ -f "$f" ] && cp "$f" "build/lib/$(basename "$f")"; done
+  echo "$PKGS" > build/pkgs.txt
+  echo RES_OK; ls build/libres/*.zip | wc -l; ls build/lib/*.jar | wc -l
+  ;;
+res2)
+  PKGS=$(cat build/pkgs.txt)
   python3 tools/merge_aar.py app/AndroidManifest.xml app.novyra.tawam build/AndroidManifest.xml $(ls -d build/aar/*/ 2>/dev/null) > build/merge.log
   $BT/aapt2 link -o build/base.apk -I "$AJ" --manifest build/AndroidManifest.xml \
     --min-sdk-version 24 --target-sdk-version 34 --java build/gen -A app/assets \
     --auto-add-overlay $PKGS $(ls build/libres/*.zip 2>/dev/null) build/res.zip
-  echo RES_OK; ls -la build/base.apk
+  echo RES2_OK; ls -la build/base.apk
   ;;
 java)
   CP="$AJ"; for f in build/lib/*.jar; do CP="$CP:$f"; done

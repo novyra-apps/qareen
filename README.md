@@ -62,12 +62,36 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
+## ما الجديد في ٢٫٦ — استقرار الإعلانات، والبوت يمشي على كل المراحل
+
+- **الإعلانات ما بتلمس شي بعد ما التطبيق يخلص.** كان ممكن يوصل رد تحميل إعلان بعد ما تنتهي
+  الشاشة، فيلمس AdView ميت. صار في علم `destroyed`: كل رد بعد الخروج بينتجاهل، والبانر بينحذف
+  ويتحرّر مع الخروج.
+- **البوت الآلي صار يمشي على المراحل ٤١–٦٠ كاملة.** المشكلة كانت بالاختبار مش باللعبة: هامش
+  ٣٠ بكسل فوق نصف القطر كان بيخلي خانة المفتاح تقرا مسدودة، والخطة كانت بتمشي على ساعة خاصة
+  فيها بينما العوائق المتحركة بتمشي على ساعة الجولة. صار البوت يعكس نموذج حركة التوأم
+  (`Sim.TAU`) بدل ما يدفش الإصبع نحو نقطة، ويتبع الخطة على وقت الجولة، ويعيد التخطيط بعد الموت
+  من مكان الرجوع (نقطة الحفظ وسط المرحلة).
+- **كل المراحل الستين صارت مفحوصة آلياً**: مسار موجود + البوت بيوصل للأبواب، من ١ لـ٦٠.
+
 ## ما الجديد في ٢٫٥٫١ — الصوت يقف، والكروت تدخل بلا رجّة
 
 - **الموسيقى كانت تكمل بعد ما يطلع التطبيق أو يظهر إعلان.** السبب: خفض الصوت كان بيصير بغرفة الرسم، وهاد الحلقة بتتوقف لما التطبيق يغيب أو الإعلان يغطّي. هلأ الصوت بينقطع على اللاعب نفسه لحظة `onPause`/`onStop`، وبيرجع بـ`onResume`، وبينقطع كمان لما يظهر أي إعلان كامل الشاشة (interstitial أو rewarded) وبيرجع بعده، و`onDestroy` بيفرّغ المشغّلات.
 - **أنيميشن الكروت:** صارت تدخل بـ٠٫١٨ ثانية على ease-out بلا ارتداد (كانت ٠٫٢٢ مع overshoot ٢٠٪)، وتطلع بـ٠٫١٤ ثانية، والمسافة صارت ٠٫١٠ من الشاشة بدل ٠٫١٦، والكارت صار معتم بالكامل بدل ما يبان شفاف واللعب يبين من وراه.
 - **انتقال الشاشات:** ٠٫١٨ ثانية ومسافة ٠٫٠٢٨ من الشاشة، ونجوم النتيجة صار ارتدادها ١٠٪ بدل ٦٠٪.
 - التحكم ما انلمس.
+
+## What is new in 2.6 — ads that let go, and a bot that walks every level
+
+- **Ads stop touching the app once it is gone.** A load callback could still arrive after the
+  activity was on its way out and reach a destroyed AdView. There is a `destroyed` flag now: every
+  callback after that is ignored, and the banner is removed and released on the way out.
+- **The bot walks levels 41-60.** The fault was in the test, not the game: a 30 px margin over the
+  pair's real radius made a long level's key cell read as blocked, and the plan ran on a clock of its
+  own while every moving hazard runs on the run clock. The bot now drives the pair by inverting its
+  motion model (`Sim.TAU`) instead of pushing the thumb toward a point, follows the plan on the run
+  clock, and replans after a death from wherever the pair comes back (a checkpoint is mid-level).
+- **All sixty levels are covered**: a route exists and the bot reaches the doors, 1 through 60.
 
 ## What is new in 2.5.1 — the music stops, and the cards arrive without a wobble
 
@@ -557,7 +581,9 @@ and the APK are not in this repo.
 
 ```
 SRC=$(find app/src -name '*.java' ! -name 'GameView.java' ! -name 'MainActivity.java' \
-      ! -name 'Sfx.java' ! -name 'Music.java' ! -name 'Prefs.java' ! -name 'AndroidGfx.java')
+      ! -name 'Sfx.java' ! -name 'Music.java' ! -name 'Prefs.java' ! -name 'AndroidGfx.java' \
+      ! -name 'Ads.java')   # Ads.java needs android.app and the ads SDK, so it stays out of the
+                            # off-device build; the Android build compiles it with the AARs
 java -jar $ECJ -source 8 -target 8 -encoding UTF-8 -d out/classes $SRC \
      test/DesktopGfx.java test/Shots.java test/TestAll.java
 java -cp out/classes app.novyra.tawam.TestAll          # the suite
