@@ -21,7 +21,7 @@ public class TestAll {
             float[][] path;
             if (lv.hasKey()) {
                 float[][] p1 = routeAuto(s0, Sim.START_U, Sim.START_V, true, false);
-                float[][] p2 = p1 == null ? null : routeAuto(s0, lv.keyU, lv.keyV, false, true);
+                float[][] p2 = p1 == null ? null : routeToDoors(s0, lv.keyU, lv.keyV);
                 if (p1 == null || p2 == null) path = null;
                 else {
                     path = new float[p1.length + p2.length - 1][];
@@ -333,6 +333,17 @@ public class TestAll {
             }
         }
         return false;
+    }
+
+    /** The way from the key to the doors. A key can sit inside the sweep of a moving hazard, so the
+     *  first moment tried may be one where the pair is standing in it and cannot leave: the plan is
+     *  tried again a few tenths of a second later, the way a player waits for the gap. */
+    static float[][] routeToDoors(Sim s, float keyU, float keyV) {
+        for (float t0 : new float[]{0f, 0.3f, 0.6f, 0.9f, 1.2f, 1.5f, 1.8f, 2.1f}) {
+            float[][] r = routeAuto(s, keyU, keyV, false, true, t0);
+            if (r != null) return r;
+        }
+        return null;
     }
 
     /** The plan from wherever the pair is now: to the key if the level has one and it is not in
@@ -673,7 +684,7 @@ public class TestAll {
             float[][] path;
             if (lv.hasKey()) {
                 float[][] p1 = routeAuto(s0, Sim.START_U, Sim.START_V, true, false);
-                float[][] p2 = p1 == null ? null : routeAuto(s0, lv.keyU, lv.keyV, false, true);
+                float[][] p2 = p1 == null ? null : routeToDoors(s0, lv.keyU, lv.keyV);
                 if (p1 == null || p2 == null) path = null;
                 else {
                     path = new float[p1.length + p2.length - 1][];
