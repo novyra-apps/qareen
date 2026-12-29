@@ -20,8 +20,8 @@ public class TestAll {
             Levels.Lv lv = Levels.ALL[l];
             float[][] path;
             if (lv.hasKey()) {
-                float[][] p1 = route(s0, Sim.START_U, Sim.START_V, true, false);
-                float[][] p2 = p1 == null ? null : route(s0, lv.keyU, lv.keyV, false, true);
+                float[][] p1 = routeAuto(s0, Sim.START_U, Sim.START_V, true, false);
+                float[][] p2 = p1 == null ? null : routeAuto(s0, lv.keyU, lv.keyV, false, true);
                 if (p1 == null || p2 == null) path = null;
                 else {
                     path = new float[p1.length + p2.length - 1][];
@@ -29,7 +29,7 @@ public class TestAll {
                     System.arraycopy(p2, 1, path, p1.length, p2.length - 1);
                 }
             } else {
-                path = route(s0, Sim.START_U, Sim.START_V, false, false);
+                path = routeAuto(s0, Sim.START_U, Sim.START_V, false, false);
             }
             if (path == null) { check("level " + (l + 1) + " has a route", false, "NO ROUTE"); continue; }
             routed++;
@@ -71,11 +71,30 @@ public class TestAll {
     static float uOf(int i, Sim s) { return s.uMin + (s.uMax - s.uMin) * i / (NU - 1f); }
     static float vOf(int j, Sim s) { return s.vMin + (s.vMax - s.vMin) * j / (NV - 1f); }
 
+    /** The margin the route search gives the pair over its real radius. A plan with margin is a
+     *  safer plan, but the key of a long level is placed close to a hazard on purpose: with the full
+     *  margin that cell reads as blocked and the whole level looks unreachable. So the search tries
+     *  the comfortable margin first and only relaxes it when it has to (see routeAuto). */
+    static final float[] PADS = {30f, 14f, 6f, 0f};
+
     static float[][] route(Sim base, float su, float sv, boolean wantKey, boolean keyState) {
+        return route(base, su, sv, wantKey, keyState, 30f);
+    }
+
+    /** The route at the first margin that finds one, and the margin it took. */
+    static float[][] routeAuto(Sim base, float su, float sv, boolean wantKey, boolean keyState) {
+        for (float pad : PADS) {
+            float[][] r = route(base, su, sv, wantKey, keyState, pad);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    static float[][] route(Sim base, float su, float sv, boolean wantKey, boolean keyState, float pad) {
         // a two-segment level is twice the climb, so the search gets twice the horizon
         final int NT2 = Math.round(NT * (base.worldH / Levels.LVH));
         Sim p = base.copy();
-        p.r = base.r + 30f;
+        p.r = base.r + pad;
         p.hasKey = keyState;
         Levels.Lv lv = Levels.ALL[base.level];
         boolean[] free = new boolean[NU * NV * NT2];
@@ -491,8 +510,8 @@ public class TestAll {
             Levels.Lv lv = Levels.ALL[l];
             float[][] path;
             if (lv.hasKey()) {
-                float[][] p1 = route(s0, Sim.START_U, Sim.START_V, true, false);
-                float[][] p2 = p1 == null ? null : route(s0, lv.keyU, lv.keyV, false, true);
+                float[][] p1 = routeAuto(s0, Sim.START_U, Sim.START_V, true, false);
+                float[][] p2 = p1 == null ? null : routeAuto(s0, lv.keyU, lv.keyV, false, true);
                 if (p1 == null || p2 == null) path = null;
                 else {
                     path = new float[p1.length + p2.length - 1][];
@@ -500,7 +519,7 @@ public class TestAll {
                     System.arraycopy(p2, 1, path, p1.length, p2.length - 1);
                 }
             } else {
-                path = route(s0, Sim.START_U, Sim.START_V, false, false);
+                path = routeAuto(s0, Sim.START_U, Sim.START_V, false, false);
             }
             if (path == null) {
                 check("level " + (l + 1) + " has a route", false, "NO ROUTE");
