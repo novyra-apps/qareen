@@ -20,6 +20,10 @@ public class MainActivity extends Activity {
             getWindow().setNavigationBarColor(0xFF05070D);
         }
         hideBars();
+        // the footer shows the version the package actually carries, never a copy of it
+        try {
+            Ver.NAME = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable t) { Ver.NAME = ""; }
         view = new GameView(this);
         FrameLayout root = new FrameLayout(this);
         root.addView(view, new FrameLayout.LayoutParams(

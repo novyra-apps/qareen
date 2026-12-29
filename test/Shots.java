@@ -12,6 +12,7 @@ public class Shots {
     static String dir = "out/shots";
 
     public static void main(String[] args) throws Exception {
+        Ver.loadFromManifest("app/AndroidManifest.xml");
         if (args.length > 0) dir = args[0];
         new File(dir).mkdirs();
 

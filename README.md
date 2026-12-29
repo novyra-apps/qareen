@@ -62,6 +62,12 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
+## ما الجديد في ٢٫٦٫١ — الفوتر بيقول النسخة الحقيقية
+
+- **الفوتر ما عاد بيقول نسخة قديمة.** كان مكتوب بالرندر «٢٫٥٫١» بالثابت، فطلع ٢٫٦٫٠ بفوتر
+  بيقول ٢٫٥٫١. صار الفوتر يقرأ النسخة من الـpackage manager على الجهاز، ومن المانيفست بالأدوات
+  خارج الجهاز (`Ver`)، فما في نسختين بيتناقضوا.
+
 ## ما الجديد في ٢٫٦ — استقرار الإعلانات، والبوت يمشي على كل المراحل
 
 - **الإعلانات ما بتلمس شي بعد ما التطبيق يخلص.** كان ممكن يوصل رد تحميل إعلان بعد ما تنتهي
@@ -80,6 +86,12 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 - **أنيميشن الكروت:** صارت تدخل بـ٠٫١٨ ثانية على ease-out بلا ارتداد (كانت ٠٫٢٢ مع overshoot ٢٠٪)، وتطلع بـ٠٫١٤ ثانية، والمسافة صارت ٠٫١٠ من الشاشة بدل ٠٫١٦، والكارت صار معتم بالكامل بدل ما يبان شفاف واللعب يبين من وراه.
 - **انتقال الشاشات:** ٠٫١٨ ثانية ومسافة ٠٫٠٢٨ من الشاشة، ونجوم النتيجة صار ارتدادها ١٠٪ بدل ٦٠٪.
 - التحكم ما انلمس.
+
+## What is new in 2.6.1 — the footer says the real version
+
+- **The footer no longer says an old version.** The renderer had 2.5.1 written into it, so 2.6.0
+  shipped with a footer reading 2.5.1. It now reads the version from the package manager on the
+  phone and from the manifest in the off-device tools (`Ver`), so the two can never disagree.
 
 ## What is new in 2.6 — ads that let go, and a bot that walks every level
 

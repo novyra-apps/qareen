@@ -481,6 +481,7 @@ public class TestAll {
     }
 
     public static void main(String[] args) {
+        Ver.loadFromManifest("app/AndroidManifest.xml");
         if (args.length >= 2) { playRange(args); return; }
         System.out.println("== layout: every screen and sheet fits, no two buttons overlap ==");
         App app = new App();
