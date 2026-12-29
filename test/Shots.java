@@ -70,7 +70,7 @@ public class Shots {
         app.sim.time = 17.2f; app.sim.runShards = 3; app.sim.deaths = 1;
         app.missionNow[0] = true; app.missionNow[1] = true; app.missionNow[2] = false;
         app.clearTime = 17.2f; app.clearShards = 3; app.clearDeaths = 1;
-        app.clearAnim = 1f; app.newBest = true;
+        app.newBest = true;
         app.prog.best[11] = 17.2f;
         app.ui.overlay = Ui.OV_CLEAR;
         rebuild(app);
@@ -101,9 +101,9 @@ public class Shots {
         rebuild(app);
         shot(app, "16-near-miss");
 
-        app.veil = 0.62f;
+
         shot(app, "17-transition");
-        app.veil = 0f;
+
         app.fx.reset();
 
         // a new mechanic, with the one line it gets the first time it appears
@@ -230,26 +230,16 @@ public class Shots {
         rebuild(app);
         shot(app, "28-wall-closed");
 
-        // the sheet animation, caught mid-slide on the way in and on the way out
+        // the result card, sitting on its scrim
         app.ui.overlay = Ui.OV_CLEAR;
-        app.overlayT = 0.07f;
         rebuild(app);
-        shot(app, "21-sheet-opening");
+        shot(app, "21-result-card");
 
         app.ui.overlay = Ui.OV_NONE;
-        app.overlayOut = Ui.OV_CLEAR;
-        app.outT = 0.09f;
-        rebuild(app);
-        shot(app, "22-sheet-closing");
-        app.overlayOut = Ui.OV_NONE;
-        app.overlayT = 1f;
-
-        // settings on entry: the content is still sliding up
         app.ui.screen = Ui.SET;
         rebuild(app);
-        app.screenT = 0.07f;
-        shot(app, "23-settings-entry");
-        app.screenT = 1f;
+        shot(app, "23-settings");
+
 
         System.out.println("wrote " + dir);
     }
@@ -261,8 +251,8 @@ public class Shots {
         return 1f;
     }
 
-    /** Relayout and drop the transition veil, so a still shows the settled screen. */
-    static void rebuild(App app) { app.rebuild(); app.veil = 0f; app.screenT = 1f; }
+    /** Relayout, so a still shows the settled screen. */
+    static void rebuild(App app) { app.rebuild(); }
 
     static void shot(App app, String name) throws Exception {
         BufferedImage img = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);

@@ -33,7 +33,7 @@ final class App {
     final boolean[] missionNow = new boolean[3];
     final boolean[] missionBefore = new boolean[3];
 
-    float clock = 0f, appear = 1f, hint = 1f, clearAnim = 0f, toastT = 0f, pressedT = 0f;
+    float clock = 0f, appear = 1f, hint = 1f, toastT = 0f, pressedT = 0f;
     /** How long the twins keep hopping after a tap on them. */
     static final float TWINS_T = 0.62f;
     float twinsT = 0f;
@@ -47,9 +47,6 @@ final class App {
     private float downX, downY;
     private boolean moved = false;
 
-    /** A soft white veil over a change of screen or level: it lifts in about a quarter of a
-     *  second while the new screen is already live, so the change is smooth but never waits. */
-    float veil = 0f;
     /** The ring that spreads from the finger on every tap. */
     float rippleT = 0f, rippleX = 0f, rippleY = 0f;
     /** The one line a new mechanic gets the first time it appears, and nothing else. */
@@ -64,19 +61,8 @@ final class App {
     /** Set when the player asked for the rewarded ad; the shell shows it and clears this. */
     boolean wantReward = false;
     private int clearsForAd = 0;
-    private int lastOverlay = Ui.OV_NONE;
-    float overlayT = 1f;
     /** The sheet sliding away after it was closed, and how far it has gone. */
-    int overlayOut = Ui.OV_NONE;
-    float outT = 0f;
-    /** How far a menu screen has slid into place: 0 on entry, 1 settled. */
-    float screenT = 1f;
-    /** The screen that is on its way out, and how long it has been going: a navigation draws the
-     *  old screen sliding away under the new one instead of cutting to it. -1 means none. */
-    int prevScreen = -1;
-    float exitT = 0f;
-    /** +1 when going deeper into the game, -1 when coming back: the direction of the move. */
-    int inDir = 1;
+
 
     // ---------------- lifecycle ----------------
 
@@ -118,16 +104,7 @@ final class App {
             }
         }
         if (rippleT > 0f) rippleT = Math.max(0f, rippleT - dt);
-        if (veil > 0f) veil = Math.max(0f, veil - dt * 3.6f);
         if (appear > 0f) appear = Math.max(0f, appear - dt * 3.2f);
-        if (ui.overlay != lastOverlay) { lastOverlay = ui.overlay; overlayT = 0f; } else overlayT += dt;
-        if (overlayOut != Ui.OV_NONE) { outT += dt; if (outT >= 0.14f) overlayOut = Ui.OV_NONE; }
-        if (screenT < 1f) screenT = Math.min(1f, screenT + dt / Motion.dur(Motion.IN));
-        if (prevScreen >= 0) {
-            exitT += dt;
-            if (exitT >= Motion.dur(Motion.OUT)) prevScreen = -1;
-        }
-        if (ui.overlay == Ui.OV_CLEAR) clearAnim = Math.min(1f, clearAnim + dt * 2.2f);
         // the retry pill stays until it is used: a dead level never waits on a hidden button
         if (retryShown) retryT += dt;
         if (ui.screen != Ui.PLAY || ui.overlay != Ui.OV_NONE) { hint = Math.max(0f, hint - dt * 0.8f); return; }
@@ -207,7 +184,6 @@ final class App {
         clearTime = sim.time;
         clearShards = sim.runShards;
         clearDeaths = sim.deaths;
-        clearAnim = 0f;
         if (sim.hasCrown) prog.markCrown(sim.level);
         if (challengeMode && ch != null) {
             challengeWon = Challenge.done(ch, clearShards, clearTime, clearDeaths);
@@ -297,42 +273,12 @@ final class App {
         lay.build(ui, lay.W, lay.H);
     }
 
-    /** How far a sheet has slid into place: 0 just opened, 1 settled, a little past it at the end. */
-    /** A card settles in 0.18 s on a plain ease-out: fast off the mark, no overshoot, so the
-     *  player reads it as the panel arriving rather than as the screen jumping. */
-    float sheetIn() {
-        return Motion.out(Motion.progress(overlayT, Motion.IN));
-    }
-
-    /** How far a closed sheet has slid away: 0 as it starts, 1 when it is gone. */
-    /** And it leaves in 0.14 s on an ease-in, so the dismissal is quicker than the arrival. */
-    float sheetOut() {
-        return Motion.in(Motion.progress(outT, Motion.OUT));
-    }
-
-    /** How far the content inside an open sheet has come in: it starts a beat after the sheet
-     *  itself, so the panel arrives first and what is on it follows. */
-    float sheetContentIn() {
-        float t = overlayT - Motion.CONTENT_DELAY;
-        return Motion.out(Motion.progress(t < 0f ? 0f : t, Motion.CONTENT));
-    }
-
-    /** How far a menu screen has slid into place. */
-    float screenIn() {
-        return Motion.out(Motion.progress(screenT, Motion.IN));
-    }
-
-    /** How far the screen that is leaving has gone: 0 as it starts, 1 when it is gone. */
-    float screenOut() {
-        return Motion.in(Motion.progress(exitT, Motion.OUT));
-    }
-
-    /** Close the open sheet with its slide-away animation instead of a hard cut. */
+    /** Close the open sheet. It goes at once: a sheet that lingers on its way out is the one thing
+     *  between a tap and the screen the player asked for. */
     void closeOverlay() {
         if (ui.overlay == Ui.OV_NONE) return;
-        overlayOut = ui.overlay;
-        outT = 0f;
         ui.overlay = Ui.OV_NONE;
+        rebuild();
     }
 
     /** Which world's music should be playing: the level in play, the world on show otherwise. */
@@ -341,19 +287,29 @@ final class App {
         return Math.max(0, Math.min(Levels.WORLD_NAMES.length - 1, w));
     }
 
-    private void go(int screen) { go(screen, 1); }
+    /** A change of screen is a switch, not a performance: the new screen is drawn on the next frame
+     *  and nothing is animated on the way. The screen stack decides where back goes; see back(). */
+    /** The system back gesture and the on-screen back arrow both land here, and every screen and
+     *  every card has an answer. The answer lands on the next frame: nothing waits for a sheet to
+     *  finish closing. */
+    boolean back() {
+        if (ui.overlay != Ui.OV_NONE) {
+            // the cards that end a run go back to the map they came from; the ones that sit over the
+            // level (briefing, pause, the reset question) just close
+            if (ui.overlay == Ui.OV_CLEAR || ui.overlay == Ui.OV_WORLD || ui.overlay == Ui.OV_END) toMap();
+            else closeOverlay();
+            return true;
+        }
+        if (ui.screen == Ui.PLAY) { ui.overlay = Ui.OV_PAUSE; rebuild(); return true; }
+        if (ui.screen != Ui.HOME) { go(Ui.HOME); return true; }
+        return false;
+    }
 
-    /** A change of screen: the old one leaves the way the new one came in from, so going in and
-     *  coming back are mirror images of each other. No white veil here any more: a menu change is a
-     *  move, not a flash. */
-    private void go(int screen, int dir) {
+    private void go(int screen) {
         if (ui.screen == screen) return;
-        prevScreen = ui.screen;
-        exitT = 0f;
-        inDir = dir;
         ui.screen = screen;
-        overlayOut = Ui.OV_NONE;
-        screenT = 0f;
+        ui.overlay = Ui.OV_NONE;
+        rebuild();
     }
 
     private void press(int id) {
@@ -389,7 +345,7 @@ final class App {
         }
         if (id == Hot.BACK) {
             if (ui.screen == Ui.PLAY) { ui.overlay = Ui.OV_PAUSE; return; }
-            go(Ui.HOME, -1);
+            go(Ui.HOME);
             return;
         }
         if (ui.screen == Ui.MAP) {
@@ -448,7 +404,7 @@ final class App {
             return;
         }
         if (ui.screen == Ui.HELP) {
-            if (id == Hot.START || id == Hot.BACK) { go(Ui.HOME, -1); return; }
+            if (id == Hot.START || id == Hot.BACK) { go(Ui.HOME); return; }
             return;
         }
         if (ui.screen == Ui.PLAY) {
@@ -507,8 +463,7 @@ final class App {
                 prog.opened = 0;
                 persist();
                 ui.overlay = Ui.OV_NONE;
-                overlayOut = Ui.OV_NONE;
-                go(Ui.HOME, -1);
+                go(Ui.HOME);
                 toast("انصفّر التقدم");
                 return;
             }
@@ -518,10 +473,9 @@ final class App {
     }
 
     private void toMap() {
-        go(Ui.MAP, -1);
+        go(Ui.MAP);
         ui.world = sim.level / Levels.PER_WORLD;
         ui.overlay = Ui.OV_NONE;
-        overlayOut = Ui.OV_NONE;
         challengeMode = false;
         ch = null;
     }
@@ -538,7 +492,7 @@ final class App {
     void openInfo(int lvl) {
         ui.level = lvl;
         ui.world = lvl / Levels.PER_WORLD;
-        if (ui.screen == Ui.PLAY) go(Ui.MAP, -1);
+        if (ui.screen == Ui.PLAY) go(Ui.MAP);
         ui.overlay = Ui.OV_INFO;
         rebuild();
     }
@@ -548,20 +502,18 @@ final class App {
         if (lvl >= Levels.ALL.length) lvl = Levels.ALL.length - 1;
         ui.level = lvl;
         ui.world = lvl / Levels.PER_WORLD;
-        go(Ui.PLAY);
-        ui.overlay = Ui.OV_NONE;
-        overlayOut = Ui.OV_NONE;
+        // the level is set up before the screen switches to it: the render thread can draw a frame
+        // between the two lines, and a play screen drawn against a level that is not loaded yet is a
+        // frame of nothing (or a crash, when the field asks for obstacles that are not there)
         sim.setLevel(lvl);
         sim.mode = prog.mode;
+        go(Ui.PLAY);
+        ui.overlay = Ui.OV_NONE;
         Challenge.apply(sim, challengeMode ? ch : null);
         runCleared = false;
         newBest = false;
         challengeWon = false;
-        clearAnim = 0f;
         appear = 1f;
-        // a level change gets a light lift from the background, never a white flash, and nothing at
-        // all when the system asks for less motion
-        veil = Motion.reduced ? 0f : 0.35f;
         retryShown = false;
         retrySticky = false;
         retryT = 0f;

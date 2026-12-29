@@ -30,6 +30,10 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private long bgKey = Long.MIN_VALUE;
     /** Set by the activity when ads are in the build. */
     Ads ads;
+    /** Frame cost of the last 300 frames on the drawing thread, and when to log the next summary. */
+    private final long[] ft = new long[300];
+    private int ftN, ftI;
+    private long ftNextLog;
 
     public GameView(Context c) {
         super(c);
@@ -87,27 +91,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     /** Release the audio players; called when the activity is going away for good. */
     void destroy() { if (music != null) music.release(); }
 
-    public boolean back() {
-        if (app.ui.overlay != Ui.OV_NONE) {
-            if (app.ui.overlay == Ui.OV_PAUSE) app.ui.overlay = Ui.OV_NONE;
-            else if (app.ui.overlay == Ui.OV_INFO) app.ui.overlay = Ui.OV_NONE;
-            else if (app.ui.overlay == Ui.OV_CLEAR) { app.ui.overlay = Ui.OV_NONE; app.startLevel(app.sim.level); }
-            else app.ui.overlay = Ui.OV_NONE;
-            app.lay.build(app.ui, getWidth(), getHeight());
-            return true;
-        }
-        if (app.ui.screen == Ui.PLAY) {
-            app.ui.overlay = Ui.OV_PAUSE;
-            app.lay.build(app.ui, getWidth(), getHeight());
-            return true;
-        }
-        if (app.ui.screen != Ui.HOME) {
-            app.ui.screen = Ui.HOME;
-            app.lay.build(app.ui, getWidth(), getHeight());
-            return true;
-        }
-        return false;
-    }
+    public boolean back() { return app.back(); }
 
     @Override public void run() {
         long last = System.nanoTime();
@@ -161,6 +145,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
                     try { holder.unlockCanvasAndPost(c); } catch (Throwable t) { }
                 }
             }
+            frameCost(System.nanoTime() - now);
             // hold the loop to one frame per vsync: without this the thread can spin a second frame
             // into the same refresh, which shows up as uneven motion and costs battery
             long spent = (System.nanoTime() - now) / 1000000L;
@@ -168,6 +153,27 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
                 try { Thread.sleep(16L - spent); } catch (InterruptedException e) { }
             }
         }
+    }
+
+    /** What one frame cost on the drawing thread, logged every five seconds. The UI thread never
+     *  draws, so a slow frame cannot hold up a touch; these numbers say how slow the drawing gets. */
+    private void frameCost(long ns) {
+        ft[ftI] = ns;
+        ftI = (ftI + 1) % ft.length;
+        if (ftN < ft.length) ftN++;
+        long nowMs = System.currentTimeMillis();
+        if (nowMs < ftNextLog) return;
+        ftNextLog = nowMs + 5000L;
+        if (ftN <= 0) return;
+        long[] a = java.util.Arrays.copyOf(ft, ftN);
+        java.util.Arrays.sort(a);
+        long sum = 0;
+        for (long v : a) sum += v;
+        int jank = 0;
+        for (long v : a) if (v > 16666667L) jank++;
+        android.util.Log.i("QAREEN", String.format(java.util.Locale.US,
+                "frames=%d avg=%.1fms p95=%.1fms max=%.1fms jank=%d(>16.7ms)",
+                a.length, sum / 1e6 / a.length, a[(int) (a.length * 0.95f) - 1] / 1e6, a[a.length - 1] / 1e6, jank));
     }
 
     /** Draw the static background once into a bitmap, then blit it. Everything that never moves for

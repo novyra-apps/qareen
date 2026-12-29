@@ -286,7 +286,7 @@ final class Design {
      *  top of the screen instead of as part of it. */
     static void scrim(Gfx g, float W, float H, float k) {
         if (k <= 0.004f) return;
-        g.rect(0, -H * 0.06f, W, H * 1.06f, alpha(0xFF000000, Motion.SCRIM * Math.min(1f, k)));
+        g.rect(0, -H * 0.06f, W, H * 1.06f, alpha(0xFF000000, 0.48f * Math.min(1f, k)));
     }
 
     static void dim(Gfx g, float W, float H, float k) {

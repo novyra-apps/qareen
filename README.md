@@ -8,8 +8,8 @@ Portrait one-thumb arcade game. Your finger moves the cyan character; the magent
 across the centre line, so dragging right sends one right and the other left. Every level is built
 so a move that saves one can kill the other. Both must reach their own door at the top.
 
-- Package `app.novyra.tawam` · versionName **2.6.3** · versionCode **40** · the app is named **قرين** · minSdk 24 · targetSdk 34 · portrait
-- This README describes **2.6.3**. The "what is new" sections below run newest first, so an older
+- Package `app.novyra.tawam` · versionName **2.7.0** · versionCode **41** · the app is named **قرين** · minSdk 24 · targetSdk 34 · portrait
+- This README describes **2.7.0**. The "what is new" sections below run newest first, so an older
   heading is history, not the current version.
 - **2.0 is the ads test build.** It carries the real Google Mobile Ads SDK with Google's sample test
   units, so it needs `INTERNET` and `ACCESS_NETWORK_STATE`. The ad-free build is 1.9 (versionCode 21).
@@ -23,9 +23,9 @@ so a move that saves one can kill the other. Both must reach their own door at t
 
 لعبة قرين: إصبع واحد يحرّك شخصيتين توأم، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
 
-- الإصدار **٢٫٦٫٣**، versionName `2.6.3`، versionCode `40`، واسم اللعبة الظاهر **قرين**، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
+- الإصدار **٢٫٧٫٠**، versionName `2.7.0`، versionCode `41`، واسم اللعبة الظاهر **قرين**، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
 - المستودع صار `novyra-apps/qareen` من ٢٫٦٫٣؛ الحزمة ومفتاح التوقيع ما انلمسوا، فكل بناء بينزل فوق اللي قبله.
-- هالـREADME بيوصف **٢٫٦٫٣**. أقسام «ما الجديد» تحت مرتبة من الأحدث للأقدم، فعنوان نسخة قديمة هو تاريخ، مش الإصدار الحالي.
+- هالـREADME بيوصف **٢٫٧٫٠**. أقسام «ما الجديد» تحت مرتبة من الأحدث للأقدم، فعنوان نسخة قديمة هو تاريخ، مش الإصدار الحالي.
 - ٥٠ مرحلة في ٥ عوالم، كل مرحلة ثلاث شاشات، جدران بفتحتين متقابلتين، عقبات متحركة، مفتاح وحاجز ذهبي، ٣ قطع، وأرضية صاعدة تطاردك.
 - ثلاث مهمات لكل مرحلة: القطع الثلاث، الوقت، وبلا موت. المهمات تعطي نجوم، والنجوم تفتح الألوان.
 - الشاشات: الرئيسية، الخريطة، بطاقة المرحلة، اللعب، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، الإعدادات، طريقة اللعب.
@@ -63,6 +63,21 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 `build.sh` بيرفض يبني إذا اسم ملف `OUT` ما بيطابق نسخة `AndroidManifest.xml`، وبيرفض يبني إذا الخط مش جوّا الـAPK. مفتاح التوقيع وملف الـAPK مش موجودين بالمستودع.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
+
+## ما الجديد في ٢٫٧ — التنقل صار تنقّل النظام، بلا أي حركة من عندنا
+
+شلت نظام الانتقال كله. ما ضل ولا منحنى ولا مدة ولا ستارة متحركة ولا تأخير للمحتوى:
+
+- `Motion.java` انحذف. كل شي كان يمرق منه راح: الستارة المتحركة، السحب الأفقي بين الشاشات، تكبير النوافذ، وتأخير دخول محتوى الشيت.
+- ضغطة على أي زر = الشاشة الجديدة على الفريم اللي بعدها. ما في فريم واحد فيه شاشتين.
+- الشيت كرت ثابت فوق الشاشة، والستارة خلفه ثابتة ٠٫٤٨ أسود. ما بترتفع ولا بتنزل ولا بتتلاشى. ضغطة برّا الكرت بتسكّره.
+- كرت النتيجة بيطلع كامل من أول فريم: النجوم ما بتنبثق واحد ورا الثاني.
+- الخلفية الثابتة صارت تنحفظ ببتماب وتنبلط مرة كل فريم؛ قبل كانت تنرسم مرتين كل فريم (مرة بالبتماب ومرة فوقها).
+- المرحلة صارت تتحمّل قبل ما تظهر شاشة اللعب، مش بعدها.
+- الرجوع: زر الرجوع أو سحبة الرجوع بترجع من كل شاشة وكل كرت. من الشاشات الفرعية للرئيسية، من اللعب لكرت الإيقاف، ومن الكرت للعب. صار `App.back()` واحد، وزر الرجوع على الشاشة والزر الفيزيائي بيمرقوا من نفس المكان.
+- سطر أرقام بالـlogcat تحت وسم `QAREEN` كل ٥ ثواني: معدّل الفريم وp95 والأعلى وعدد الفريمات اللي فوق ١٦٫٧ م.ث.
+
+الأرقام (نفس كود الرسم، متنفّذ على سطح المكتب ١٠٨٠×٢٣٤٠ بمحرك Java2D — أبطأ من Canvas على الموبايل، فالأرقام سقف مش وعد): معدّل الفريم ١٠٫٤–١٧٫٥ م.ث على شاشات القوائم، ١٦٫١ على اللعب، و١٤٫٨–٢٣٫١ على الكروت. أعلى قيمة p95 على كرت النتيجة ٤١٫٨ م.ث، وكل انتقال (ضغطة أو رجوع) بيوصل الشاشة الجديدة على أول فريم بزمن ٦٫٢–٢٢ م.ث، والفريم اللي بيبني فيه الخلفية من جديد هو الأعلى.
 
 ## ما الجديد في ٢٫٦٫٣ — كل سطح له نوعه
 
@@ -113,6 +128,21 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 - **أنيميشن الكروت:** صارت تدخل بـ٠٫١٨ ثانية على ease-out بلا ارتداد (كانت ٠٫٢٢ مع overshoot ٢٠٪)، وتطلع بـ٠٫١٤ ثانية، والمسافة صارت ٠٫١٠ من الشاشة بدل ٠٫١٦، والكارت صار معتم بالكامل بدل ما يبان شفاف واللعب يبين من وراه.
 - **انتقال الشاشات:** ٠٫١٨ ثانية ومسافة ٠٫٠٢٨ من الشاشة، ونجوم النتيجة صار ارتدادها ١٠٪ بدل ٦٠٪.
 - التحكم ما انلمس.
+
+## What is new in 2.7 — navigation is the platform's, with nothing of ours on top
+
+The whole transition system is gone. No curve, no duration, no animated scrim, no content delay:
+
+- `Motion.java` is deleted. Everything that used to route through it went with it: the moving veil, the horizontal cross-slide between screens, the dialog scale, and the delay before a sheet's content appeared.
+- A tap on any button puts the new screen on the very next frame. There is no frame that shows two screens.
+- A sheet is a still card over the screen with a fixed 0.48 black scrim. It does not rise, drop or fade. A tap beside the card closes it.
+- The result card is drawn complete on its first frame: the stars no longer pop in one after another.
+- The still background is kept in a bitmap and blitted once a frame; it used to be drawn twice a frame (the bitmap, then the same background painted over it).
+- The level is loaded before the play screen appears, not after it.
+- Back: the back gesture or button leaves every screen and closes every card. A sub-screen goes to home, play opens the pause card, the pause card returns to the level. Both the on-screen arrow and the system back go through one `App.back()`.
+- A frame line in logcat under the tag `QAREEN` every five seconds: average frame, p95, the highest, and how many frames went over 16.7 ms.
+
+The numbers (the same drawing code, run off-device at 1080x2340 on Java2D, which is slower than Canvas on a phone, so these are a ceiling and not a promise): 10.4-17.5 ms average on the menu screens, 16.1 ms in play, 14.8-23.1 ms on the cards. The worst p95 is the result card at 41.8 ms. Every navigation, by tap or by back, has the new screen on the first frame at 6.2-22 ms; the frame that rebuilds the background bitmap is the expensive one.
 
 ## What is new in 2.6.3 — every surface moves its own way
 

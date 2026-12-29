@@ -11,26 +11,7 @@ final class Renderer {
         Ui ui = app.ui;
         int a = app.accentA(), b = app.accentB();
 
-        // The screen that is on its way out slides away under the one arriving, the opposite way,
-        // so a move never cuts. It is skipped when the system asks for less motion.
-        if (app.prevScreen >= 0 && !Motion.reduced) {
-            float o = app.screenOut();
-            g.save();
-            g.translate(-app.inDir * o * W * Motion.SLIDE, 0f);
-            g.alpha(1f - 0.55f * o);
-            drawScreen(g, app, app.prevScreen, W, H);
-            g.alpha(1f);
-            g.restore();
-        }
-        float p = app.screenIn();
-        boolean moving = p < 0.999f && !Motion.reduced;
-        if (moving) {
-            g.save();
-            g.translate(app.inDir * (1f - p) * W * Motion.SLIDE, 0f);
-            g.alpha(0.45f + 0.55f * p);
-        }
         drawScreen(g, app, ui.screen, W, H);
-        if (moving) { g.alpha(1f); g.restore(); }
 
         if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE && app.retryShown) {
             retryPill(g, app, W, H);
@@ -42,44 +23,17 @@ final class Renderer {
         // The card itself stays opaque: only the dim behind it and its own travel animate. A
         // half-transparent panel let the field show through the buttons, which is what made the
         // sheet look like a ghost rather than a card that arrived.
-        if (app.overlayOut != Ui.OV_NONE) {
-            float o = app.sheetOut();
-            Design.scrim(g, W, H, 1f - o);
-            g.save();
-            if (isDialog(app.overlayOut)) dialog(g, W, H, 1f - o);
-            else g.translate(0f, o * H * Motion.RISE);
-            drawSheet(g, app, app.overlayOut, W, H);
-            g.restore();
-        }
         if (ui.overlay != Ui.OV_NONE) {
-            float k = app.sheetIn();
-            Design.scrim(g, W, H, k);
-            g.save();
-            if (isDialog(ui.overlay)) {
-                dialog(g, W, H, k);
-                drawSheet(g, app, ui.overlay, W, H);
-            } else {
-                // a sheet rises from the bottom edge, straight up: never from the side, and never
-                // sideways, whatever the page behind it is doing
-                g.translate(0f, (1f - k) * H * Motion.RISE);
-                // the content follows the panel in, a beat later and a little further up
-                float ck = app.sheetContentIn();
-                g.save();
-                g.translate(0f, (1f - ck) * H * Motion.CONTENT_RISE);
-                drawSheet(g, app, ui.overlay, W, H);
-                g.restore();
-            }
-            g.restore();
+            // the sheet lies on the screen: the screen behind it is dimmed once, and the sheet is
+            // drawn where it sits. Nothing here moves.
+            Design.scrim(g, W, H, 1f);
+            drawSheet(g, app, ui.overlay, W, H);
         }
 
         if (app.rippleT > 0f) ripple(g, app, W);
 
         if (app.toastT > 0f && app.toast != null) toast(g, app, W, H);
 
-        // the veil: a level change lifts out of the background instead of cutting to it
-        if (app.veil > 0.004f && !Motion.reduced) {
-            g.rect(0f, 0f, W, H, Design.alpha(0xFFFFFFFF, Math.min(1f, app.veil)));
-        }
     }
 
     /** Any screen, drawn on its own: the one arriving and the one leaving go through the same call,
@@ -90,23 +44,15 @@ final class Renderer {
             hud(g, app, W, H);
             return;
         }
-        Design.screenStatic(g, W, H, app.accentA(), app.accentB(), climb(app));
+        // the view keeps the still background in a bitmap and blits it; drawing it again on top of
+        // that was a full-screen gradient, a radial glow, the hills and the confetti twice a frame
+        if (!app.bgCached) Design.screenStatic(g, W, H, app.accentA(), app.accentB(), climb(app));
         if (screen == Ui.HOME) home(g, app, W, H);
         else if (screen == Ui.MAP) map(g, app, W, H);
         else if (screen == Ui.CHAL) challenges(g, app, W, H);
         else if (screen == Ui.SET) settings(g, app, W, H);
         else if (screen == Ui.HELP) help(g, app, W, H);
         else if (screen == Ui.SKIN) skins(g, app, W, H);
-    }
-
-    /** A dialog is not a sheet: it does not come from an edge, it grows the last few percent into
-     *  place where it stands. */
-    private static boolean isDialog(int overlay) { return overlay == Ui.OV_RESET; }
-
-    private static void dialog(Gfx g, float W, float H, float k) {
-        float sc = 0.92f + 0.08f * k;
-        g.translate(W * 0.5f * (1f - sc), H * 0.5f * (1f - sc));
-        g.scale(sc, sc);
     }
 
     private static void drawSheet(Gfx g, App app, int overlay, float W, float H) {
@@ -411,10 +357,6 @@ final class Renderer {
 
     /** A light overshoot for the stars that pop in on the result card: 10% past the mark, not the
      *  third of a bounce it used to be, which read as a wobble on a panel this small. */
-    static float backOut(float t) {
-        float u = Math.max(0f, Math.min(1f, t)) - 1f;
-        return 1f + 2.10f * u * u * u + 1.10f * u * u;
-    }
 
     /** One twin: the same sticker as in the field, leaning by a few degrees. */
     private static void twin(Gfx g, float cx, float cy, float r, int col, int skin, float tilt) {
