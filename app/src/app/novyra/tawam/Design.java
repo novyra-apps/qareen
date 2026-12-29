@@ -282,6 +282,13 @@ final class Design {
 
     static void dim(Gfx g, float W, float H) { dim(g, W, H, 1f); }
 
+    /** The screen behind a sheet or a dialog: near-black, so the panel reads as a surface lying on
+     *  top of the screen instead of as part of it. */
+    static void scrim(Gfx g, float W, float H, float k) {
+        if (k <= 0.004f) return;
+        g.rect(0, -H * 0.06f, W, H * 1.06f, alpha(0xFF000000, Motion.SCRIM * Math.min(1f, k)));
+    }
+
     static void dim(Gfx g, float W, float H, float k) {
         // overscanned: cards slide in, and the dim must not leave a bright strip behind
         if (k <= 0.004f) return;

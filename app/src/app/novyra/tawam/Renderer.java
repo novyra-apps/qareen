@@ -44,18 +44,31 @@ final class Renderer {
         // sheet look like a ghost rather than a card that arrived.
         if (app.overlayOut != Ui.OV_NONE) {
             float o = app.sheetOut();
-            Design.dim(g, W, H, 1f - o);
+            Design.scrim(g, W, H, 1f - o);
             g.save();
-            g.translate(0f, o * H * 0.10f);
+            if (isDialog(app.overlayOut)) dialog(g, W, H, 1f - o);
+            else g.translate(0f, o * H * Motion.RISE);
             drawSheet(g, app, app.overlayOut, W, H);
             g.restore();
         }
         if (ui.overlay != Ui.OV_NONE) {
             float k = app.sheetIn();
-            Design.dim(g, W, H, k);
+            Design.scrim(g, W, H, k);
             g.save();
-            g.translate(0f, (1f - k) * H * 0.10f);
-            drawSheet(g, app, ui.overlay, W, H);
+            if (isDialog(ui.overlay)) {
+                dialog(g, W, H, k);
+                drawSheet(g, app, ui.overlay, W, H);
+            } else {
+                // a sheet rises from the bottom edge, straight up: never from the side, and never
+                // sideways, whatever the page behind it is doing
+                g.translate(0f, (1f - k) * H * Motion.RISE);
+                // the content follows the panel in, a beat later and a little further up
+                float ck = app.sheetContentIn();
+                g.save();
+                g.translate(0f, (1f - ck) * H * Motion.CONTENT_RISE);
+                drawSheet(g, app, ui.overlay, W, H);
+                g.restore();
+            }
             g.restore();
         }
 
@@ -84,6 +97,16 @@ final class Renderer {
         else if (screen == Ui.SET) settings(g, app, W, H);
         else if (screen == Ui.HELP) help(g, app, W, H);
         else if (screen == Ui.SKIN) skins(g, app, W, H);
+    }
+
+    /** A dialog is not a sheet: it does not come from an edge, it grows the last few percent into
+     *  place where it stands. */
+    private static boolean isDialog(int overlay) { return overlay == Ui.OV_RESET; }
+
+    private static void dialog(Gfx g, float W, float H, float k) {
+        float sc = 0.92f + 0.08f * k;
+        g.translate(W * 0.5f * (1f - sc), H * 0.5f * (1f - sc));
+        g.scale(sc, sc);
     }
 
     private static void drawSheet(Gfx g, App app, int overlay, float W, float H) {

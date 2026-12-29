@@ -1,15 +1,16 @@
 # قرين / Qareen — one thumb, two characters
 
-*(was Tawam until 2.1: the package id `app.novyra.tawam`, the repo name and the signing key are
-unchanged on purpose, so every build still installs over the last one.)*
+*(was Tawam until 2.1. The repo is `novyra-apps/qareen` since 2.6.3; the package id
+`app.novyra.tawam` and the signing key stay as they are on purpose, so every build still installs
+over the last one without an uninstall.)*
 
 Portrait one-thumb arcade game. Your finger moves the cyan character; the magenta one mirrors it
 across the centre line, so dragging right sends one right and the other left. Every level is built
 so a move that saves one can kill the other. Both must reach their own door at the top.
 
-- Package `app.novyra.tawam` · versionName **2.1** · versionCode **23** · the app is named **قرين** · minSdk 24 · targetSdk 34 · portrait
-- This README describes **1.9**. The "what is new" sections below run newest first: 1.9, then 1.8, 1.7, 1.6,
-  1.5 and so on, so an older heading is history, not the current version.
+- Package `app.novyra.tawam` · versionName **2.6.3** · versionCode **40** · the app is named **قرين** · minSdk 24 · targetSdk 34 · portrait
+- This README describes **2.6.3**. The "what is new" sections below run newest first, so an older
+  heading is history, not the current version.
 - **2.0 is the ads test build.** It carries the real Google Mobile Ads SDK with Google's sample test
   units, so it needs `INTERNET` and `ACCESS_NETWORK_STATE`. The ad-free build is 1.9 (versionCode 21).
   No purchases, no analytics of our own: the only other permission is `VIBRATE`.
@@ -20,10 +21,11 @@ so a move that saves one can kill the other. Both must reach their own door at t
 
 ## بالعربي
 
-لعبة توأم: إصبع واحد يحرّك شخصيتين، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
+لعبة قرين: إصبع واحد يحرّك شخصيتين توأم، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
 
-- الإصدار **٢٫١**، versionName `2.1`، versionCode `23`، واسم اللعبة الظاهر **قرين**، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
-- هالـREADME بيوصف **١٫٩**. أقسام «ما الجديد» تحت مرتبة من الأحدث للأقدم: ١٫٨، بعده ١٫٧، ١٫٦، ١٫٥… فعنوان نسخة قديمة هو تاريخ، مش الإصدار الحالي.
+- الإصدار **٢٫٦٫٣**، versionName `2.6.3`، versionCode `40`، واسم اللعبة الظاهر **قرين**، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
+- المستودع صار `novyra-apps/qareen` من ٢٫٦٫٣؛ الحزمة ومفتاح التوقيع ما انلمسوا، فكل بناء بينزل فوق اللي قبله.
+- هالـREADME بيوصف **٢٫٦٫٣**. أقسام «ما الجديد» تحت مرتبة من الأحدث للأقدم، فعنوان نسخة قديمة هو تاريخ، مش الإصدار الحالي.
 - ٥٠ مرحلة في ٥ عوالم، كل مرحلة ثلاث شاشات، جدران بفتحتين متقابلتين، عقبات متحركة، مفتاح وحاجز ذهبي، ٣ قطع، وأرضية صاعدة تطاردك.
 - ثلاث مهمات لكل مرحلة: القطع الثلاث، الوقت، وبلا موت. المهمات تعطي نجوم، والنجوم تفتح الألوان.
 - الشاشات: الرئيسية، الخريطة، بطاقة المرحلة، اللعب، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، الإعدادات، طريقة اللعب.
@@ -62,6 +64,18 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
+## ما الجديد في ٢٫٦٫٣ — كل سطح له نوعه
+
+- **الشيت السفلي بينزل ويطلع عمودي بس**، من تحت لفوق عند الفتح ومن فوق لتحت عند الإغلاق. قبل،
+  كان نفس منطق الصفحة (أفقي حسب العمق) بينطبق عليه، فكان بيّن إنه بيركب من الجنب.
+- **تعتيم ورا الشيت**: طبقة سوداء ٠٫٤٨ بتطلع مع حركة الشيت وبتختفي معها، واللمس عليها بيسكّر
+  الشيت — إلا كروت النتيجة، إلها أزرارها.
+- **محتوى الشيت بيدخل بعد الشيت**: بيستنى ٥٠ مللي وبعدها بيرتفع رفعة صغيرة (٠٫٠٢ من الشاشة)
+  خلال ١٢٠ مللي، فما بيّن إنه لصقة جاهزة.
+- **الحوار (تأكيد التصفير) بيكبر مش بينزلق**: من ٠٫٩٢ لـ١ مكانه، مع نفس التعتيم.
+- القاعدة صارت واحدة بالكود: صفحة كاملة = انزلاق أفقي حسب العمق، شيت = عمودي + تعتيم، حوار =
+  تكبير + تعتيم.
+
 ## ما الجديد في ٢٫٦٫٢ — حركة القائمة والتنقل
 
 - **الانتقالات صارت حركة، مش وميض.** كان كل تغيير شاشة بيمرّ بشبكة بيضاء (فيل) ٠٫٧٥، فبيحسّك
@@ -99,6 +113,20 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 - **أنيميشن الكروت:** صارت تدخل بـ٠٫١٨ ثانية على ease-out بلا ارتداد (كانت ٠٫٢٢ مع overshoot ٢٠٪)، وتطلع بـ٠٫١٤ ثانية، والمسافة صارت ٠٫١٠ من الشاشة بدل ٠٫١٦، والكارت صار معتم بالكامل بدل ما يبان شفاف واللعب يبين من وراه.
 - **انتقال الشاشات:** ٠٫١٨ ثانية ومسافة ٠٫٠٢٨ من الشاشة، ونجوم النتيجة صار ارتدادها ١٠٪ بدل ٦٠٪.
 - التحكم ما انلمس.
+
+## What is new in 2.6.3 — every surface moves its own way
+
+- **A bottom sheet only ever moves vertically**: up from the bottom edge to open, down to close. It
+  used to inherit the page rule (horizontal, by depth), which made it look like it mounted from the
+  side.
+- **A scrim behind the sheet**: black at 0.48, fading in and out with the sheet, and a tap on it
+  closes the sheet (the result cards keep their own buttons).
+- **The sheet's content follows it in**: a 50 ms beat, then a small 0.02 H rise over 120 ms, so the
+  panel does not land already finished.
+- **A dialog grows instead of sliding**: the reset confirmation scales 0.92 to 1 in place, over the
+  same scrim.
+- One rule in the code now: a full page slides horizontally by depth, a sheet rises vertically with
+  a scrim, a dialog scales with a scrim.
 
 ## What is new in 2.6.2 — how the menus move
 

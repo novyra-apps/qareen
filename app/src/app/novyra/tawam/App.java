@@ -275,7 +275,15 @@ final class App {
 
     void tap(float x, float y) {
         int id = lay.hit(x, y);
-        if (id == Hot.NONE) return;
+        if (id == Hot.NONE) {
+            // a tap that misses every button, with a sheet open, lands on the scrim behind it: the
+            // sheet closes, the way a bottom sheet is expected to. The result cards keep their own
+            // buttons, so a tap beside them changes nothing.
+            if (ui.overlay == Ui.OV_INFO || ui.overlay == Ui.OV_PAUSE || ui.overlay == Ui.OV_RESET) {
+                closeOverlay();
+            }
+            return;
+        }
         rippleX = x; rippleY = y; rippleT = 0.30f;
         press(id);
         act(id);
@@ -300,6 +308,13 @@ final class App {
     /** And it leaves in 0.14 s on an ease-in, so the dismissal is quicker than the arrival. */
     float sheetOut() {
         return Motion.in(Motion.progress(outT, Motion.OUT));
+    }
+
+    /** How far the content inside an open sheet has come in: it starts a beat after the sheet
+     *  itself, so the panel arrives first and what is on it follows. */
+    float sheetContentIn() {
+        float t = overlayT - Motion.CONTENT_DELAY;
+        return Motion.out(Motion.progress(t < 0f ? 0f : t, Motion.CONTENT));
     }
 
     /** How far a menu screen has slid into place. */

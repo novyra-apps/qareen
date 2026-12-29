@@ -55,6 +55,17 @@ public class Trans {
         app.rebuild();
         frames(app, "05-clear-card", 18);
 
+        // 6. the level briefing sheet, opened from the map, and 7. closed again
+        app.ui.overlay = Ui.OV_NONE;
+        app.ui.screen = Ui.MAP;
+        app.ui.world = 1;
+        app.rebuild();
+        app.screenT = 1f;
+        app.openInfo(11);
+        frames(app, "06-info-open", 16);
+        app.closeOverlay();
+        frames(app, "07-info-close", 14);
+
         System.out.println("wrote " + n + " frames to " + dir);
     }
 

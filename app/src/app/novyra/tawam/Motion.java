@@ -22,6 +22,20 @@ final class Motion {
     /** How far a menu screen travels as it comes in, as a fraction of the width. */
     static final float SLIDE = 0.055f;
 
+    /** How far a sheet travels as it rises: vertical only, a fraction of the height. A sheet comes
+     *  up from the bottom edge of the screen, it never comes in from the side. */
+    static final float RISE = 0.16f;
+
+    /** The content inside a sheet waits this long after the sheet starts moving, then rises the
+     *  last little way on its own: a panel that is already finished when it lands reads as a
+     *  screenshot rather than as a surface that arrived. */
+    static final float CONTENT_DELAY = 0.05f;
+    static final float CONTENT = 0.12f;
+    static final float CONTENT_RISE = 0.02f;
+
+    /** How dark the screen goes behind a sheet or a dialog. */
+    static final float SCRIM = 0.48f;
+
     private Motion() { }
 
     /** The length of a move, or almost nothing when the system asks for no animation. */
