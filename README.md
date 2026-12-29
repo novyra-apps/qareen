@@ -62,6 +62,19 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
 
+## ما الجديد في ٢٫٦٫٢ — حركة القائمة والتنقل
+
+- **الانتقالات صارت حركة، مش وميض.** كان كل تغيير شاشة بيمرّ بشبكة بيضاء (فيل) ٠٫٧٥، فبيحسّك
+  بوميض. الفيل انشال من التنقل كله وبقي بس خفيف (٠٫٣٥) عند بداية المرحلة.
+- **الشاشة القديمة بتطلع والشاشة الجديدة بتدخل مكانها.** قبل، الشاشة القديمة كانت تختفي بلحظة.
+  هلق بتنزلق بالاتجاه المعاكس وتخفت تحت الجديدة، فالتغيير متداخل بدل ما يكون قطع.
+- **اتجاه للحركة**: الدخول للعمق (رئيسية ← خريطة ← لعبة) بيدخل من اليمين، والرجوع بيدخل من
+  اليسار — نفس الحركة معكوسة، ومدة الرجوع ١٣٠ مللي بدل ٢٠٠.
+- **منحنى واحد لكل شي** (`Motion`): ease-out للدخول، ease-in للخروج، ما في شي أطول من ٢٠٠ مللي.
+  الكروت والأوراق والانتقالات كلها من نفس المكان، فما في شاشة بتخترع توقيتها.
+- **احترام «تقليل الحركة»**: إذا كان مقياس مدة الرسوم المتحركة بالنظام صفر أو خيار تقليل الحركة
+  مفعّل، كل الانتقالات بتصير لحظية والفيل بينطفي — من غير إعادة تشغيل، بينقرأ بكل رجوع للتطبيق.
+
 ## ما الجديد في ٢٫٦٫١ — الفوتر بيقول النسخة الحقيقية
 
 - **الفوتر ما عاد بيقول نسخة قديمة.** كان مكتوب بالرندر «٢٫٥٫١» بالثابت، فطلع ٢٫٦٫٠ بفوتر
@@ -86,6 +99,20 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 - **أنيميشن الكروت:** صارت تدخل بـ٠٫١٨ ثانية على ease-out بلا ارتداد (كانت ٠٫٢٢ مع overshoot ٢٠٪)، وتطلع بـ٠٫١٤ ثانية، والمسافة صارت ٠٫١٠ من الشاشة بدل ٠٫١٦، والكارت صار معتم بالكامل بدل ما يبان شفاف واللعب يبين من وراه.
 - **انتقال الشاشات:** ٠٫١٨ ثانية ومسافة ٠٫٠٢٨ من الشاشة، ونجوم النتيجة صار ارتدادها ١٠٪ بدل ٦٠٪.
 - التحكم ما انلمس.
+
+## What is new in 2.6.2 — how the menus move
+
+- **Transitions are a move now, not a flash.** Every screen change went through a 0.75 white veil,
+  which read as a flicker. The veil is gone from navigation; a light 0.35 lift is left only at the
+  start of a level.
+- **The old screen leaves while the new one arrives.** It used to vanish in one frame; now it slides
+  the other way and fades under the arriving screen, so a change overlaps instead of cutting.
+- **Direction**: going deeper (home -> map -> play) enters from the right, coming back enters from
+  the left, and the way back takes 130 ms instead of 200.
+- **One curve for everything** (`Motion`): ease-out in, ease-in out, nothing longer than 200 ms.
+  Cards, sheets and screens all take their timing from there.
+- **"Remove animations" is honoured**: a zero animator duration scale or the accessibility toggle
+  makes every transition instant and drops the veil, re-read each time the game comes back to front.
 
 ## What is new in 2.6.1 — the footer says the real version
 

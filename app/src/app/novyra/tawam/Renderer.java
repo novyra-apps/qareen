@@ -11,27 +11,26 @@ final class Renderer {
         Ui ui = app.ui;
         int a = app.accentA(), b = app.accentB();
 
-        if (ui.screen == Ui.PLAY) {
-            Field.draw(g, app, W, H);
-            hud(g, app, W, H);
-        } else {
-            if (!app.bgCached) Design.screenStatic(g, W, H, a, b, climb(app));
-            // every menu screen enters the same way: a short rise with an eased fade
-            float p = app.screenIn();
-            boolean moving = p < 0.999f;
-            if (moving) {
-                g.save();
-                g.translate(0f, (1f - p) * H * 0.028f);
-                g.alpha(0.55f + 0.45f * p);
-            }
-            if (ui.screen == Ui.HOME) home(g, app, W, H);
-            else if (ui.screen == Ui.MAP) map(g, app, W, H);
-            else if (ui.screen == Ui.CHAL) challenges(g, app, W, H);
-            else if (ui.screen == Ui.SET) settings(g, app, W, H);
-            else if (ui.screen == Ui.HELP) help(g, app, W, H);
-            else if (ui.screen == Ui.SKIN) skins(g, app, W, H);
-            if (moving) { g.alpha(1f); g.restore(); }
+        // The screen that is on its way out slides away under the one arriving, the opposite way,
+        // so a move never cuts. It is skipped when the system asks for less motion.
+        if (app.prevScreen >= 0 && !Motion.reduced) {
+            float o = app.screenOut();
+            g.save();
+            g.translate(-app.inDir * o * W * Motion.SLIDE, 0f);
+            g.alpha(1f - 0.55f * o);
+            drawScreen(g, app, app.prevScreen, W, H);
+            g.alpha(1f);
+            g.restore();
         }
+        float p = app.screenIn();
+        boolean moving = p < 0.999f && !Motion.reduced;
+        if (moving) {
+            g.save();
+            g.translate(app.inDir * (1f - p) * W * Motion.SLIDE, 0f);
+            g.alpha(0.45f + 0.55f * p);
+        }
+        drawScreen(g, app, ui.screen, W, H);
+        if (moving) { g.alpha(1f); g.restore(); }
 
         if (ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE && app.retryShown) {
             retryPill(g, app, W, H);
@@ -64,10 +63,27 @@ final class Renderer {
 
         if (app.toastT > 0f && app.toast != null) toast(g, app, W, H);
 
-        // the veil: a change of level or screen lifts from white instead of cutting
-        if (app.veil > 0.004f) {
-            g.rect(0f, 0f, W, H, Design.alpha(0xFFFFFFFF, Math.min(1f, app.veil) * 0.94f));
+        // the veil: a level change lifts out of the background instead of cutting to it
+        if (app.veil > 0.004f && !Motion.reduced) {
+            g.rect(0f, 0f, W, H, Design.alpha(0xFFFFFFFF, Math.min(1f, app.veil)));
         }
+    }
+
+    /** Any screen, drawn on its own: the one arriving and the one leaving go through the same call,
+     *  so a transition can never show two different ideas of the same screen. */
+    private static void drawScreen(Gfx g, App app, int screen, float W, float H) {
+        if (screen == Ui.PLAY) {
+            Field.draw(g, app, W, H);
+            hud(g, app, W, H);
+            return;
+        }
+        Design.screenStatic(g, W, H, app.accentA(), app.accentB(), climb(app));
+        if (screen == Ui.HOME) home(g, app, W, H);
+        else if (screen == Ui.MAP) map(g, app, W, H);
+        else if (screen == Ui.CHAL) challenges(g, app, W, H);
+        else if (screen == Ui.SET) settings(g, app, W, H);
+        else if (screen == Ui.HELP) help(g, app, W, H);
+        else if (screen == Ui.SKIN) skins(g, app, W, H);
     }
 
     private static void drawSheet(Gfx g, App app, int overlay, float W, float H) {

@@ -3,6 +3,7 @@ package app.novyra.tawam;
 import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -20,6 +21,7 @@ public class MainActivity extends Activity {
             getWindow().setNavigationBarColor(0xFF05070D);
         }
         hideBars();
+        readMotion();
         // the footer shows the version the package actually carries, never a copy of it
         try {
             Ver.NAME = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
@@ -70,7 +72,22 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        readMotion();
         if (view != null) view.resumeApp();
+    }
+
+    /** The system's "remove animations" setting, read every time the game comes back to the front so
+     *  a change in settings takes effect without a restart. A zero animator duration scale is what
+     *  the accessibility toggle and the developer setting both write, and it is the one signal every
+     *  Android version the game supports carries. */
+    private void readMotion() {
+        boolean off = false;
+        try {
+            float scale = Settings.Global.getFloat(getContentResolver(),
+                    Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+            if (scale == 0f) off = true;
+        } catch (Throwable t) { }
+        Motion.reduced = off;
     }
 
     @Override public void onBackPressed() {

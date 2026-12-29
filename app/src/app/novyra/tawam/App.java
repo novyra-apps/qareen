@@ -71,6 +71,12 @@ final class App {
     float outT = 0f;
     /** How far a menu screen has slid into place: 0 on entry, 1 settled. */
     float screenT = 1f;
+    /** The screen that is on its way out, and how long it has been going: a navigation draws the
+     *  old screen sliding away under the new one instead of cutting to it. -1 means none. */
+    int prevScreen = -1;
+    float exitT = 0f;
+    /** +1 when going deeper into the game, -1 when coming back: the direction of the move. */
+    int inDir = 1;
 
     // ---------------- lifecycle ----------------
 
@@ -116,7 +122,11 @@ final class App {
         if (appear > 0f) appear = Math.max(0f, appear - dt * 3.2f);
         if (ui.overlay != lastOverlay) { lastOverlay = ui.overlay; overlayT = 0f; } else overlayT += dt;
         if (overlayOut != Ui.OV_NONE) { outT += dt; if (outT >= 0.14f) overlayOut = Ui.OV_NONE; }
-        if (screenT < 1f) screenT = Math.min(1f, screenT + dt / 0.18f);
+        if (screenT < 1f) screenT = Math.min(1f, screenT + dt / Motion.dur(Motion.IN));
+        if (prevScreen >= 0) {
+            exitT += dt;
+            if (exitT >= Motion.dur(Motion.OUT)) prevScreen = -1;
+        }
         if (ui.overlay == Ui.OV_CLEAR) clearAnim = Math.min(1f, clearAnim + dt * 2.2f);
         // the retry pill stays until it is used: a dead level never waits on a hidden button
         if (retryShown) retryT += dt;
@@ -283,22 +293,23 @@ final class App {
     /** A card settles in 0.18 s on a plain ease-out: fast off the mark, no overshoot, so the
      *  player reads it as the panel arriving rather than as the screen jumping. */
     float sheetIn() {
-        float k = Math.min(1f, overlayT / 0.18f);
-        float u = 1f - k;
-        return 1f - u * u * u;
+        return Motion.out(Motion.progress(overlayT, Motion.IN));
     }
 
     /** How far a closed sheet has slid away: 0 as it starts, 1 when it is gone. */
     /** And it leaves in 0.14 s on an ease-in, so the dismissal is quicker than the arrival. */
     float sheetOut() {
-        float k = Math.min(1f, outT / 0.14f);
-        return k * k;
+        return Motion.in(Motion.progress(outT, Motion.OUT));
     }
 
     /** How far a menu screen has slid into place. */
     float screenIn() {
-        float k = Math.min(1f, screenT / 0.18f);
-        return 1f - (1f - k) * (1f - k) * (1f - k);
+        return Motion.out(Motion.progress(screenT, Motion.IN));
+    }
+
+    /** How far the screen that is leaving has gone: 0 as it starts, 1 when it is gone. */
+    float screenOut() {
+        return Motion.in(Motion.progress(exitT, Motion.OUT));
     }
 
     /** Close the open sheet with its slide-away animation instead of a hard cut. */
@@ -315,12 +326,19 @@ final class App {
         return Math.max(0, Math.min(Levels.WORLD_NAMES.length - 1, w));
     }
 
-    private void go(int screen) {
+    private void go(int screen) { go(screen, 1); }
+
+    /** A change of screen: the old one leaves the way the new one came in from, so going in and
+     *  coming back are mirror images of each other. No white veil here any more: a menu change is a
+     *  move, not a flash. */
+    private void go(int screen, int dir) {
         if (ui.screen == screen) return;
+        prevScreen = ui.screen;
+        exitT = 0f;
+        inDir = dir;
         ui.screen = screen;
         overlayOut = Ui.OV_NONE;
         screenT = 0f;
-        if (veil < 0.75f) veil = 0.75f;
     }
 
     private void press(int id) {
@@ -356,7 +374,7 @@ final class App {
         }
         if (id == Hot.BACK) {
             if (ui.screen == Ui.PLAY) { ui.overlay = Ui.OV_PAUSE; return; }
-            go(Ui.HOME);
+            go(Ui.HOME, -1);
             return;
         }
         if (ui.screen == Ui.MAP) {
@@ -400,7 +418,7 @@ final class App {
             }
             if (id == Hot.SKIN_BTN) { go(Ui.SKIN); return; }
             if (id == Hot.RESET) { ui.overlay = Ui.OV_RESET; return; }
-            if (id == Hot.ABOUT) { ui.screen = Ui.HELP; return; }
+            if (id == Hot.ABOUT) { go(Ui.HELP); return; }
             return;
         }
         if (ui.screen == Ui.SKIN) {
@@ -415,7 +433,7 @@ final class App {
             return;
         }
         if (ui.screen == Ui.HELP) {
-            if (id == Hot.START || id == Hot.BACK) { ui.screen = Ui.HOME; return; }
+            if (id == Hot.START || id == Hot.BACK) { go(Ui.HOME, -1); return; }
             return;
         }
         if (ui.screen == Ui.PLAY) {
@@ -475,7 +493,7 @@ final class App {
                 persist();
                 ui.overlay = Ui.OV_NONE;
                 overlayOut = Ui.OV_NONE;
-                ui.screen = Ui.HOME;
+                go(Ui.HOME, -1);
                 toast("انصفّر التقدم");
                 return;
             }
@@ -485,7 +503,7 @@ final class App {
     }
 
     private void toMap() {
-        go(Ui.MAP);
+        go(Ui.MAP, -1);
         ui.world = sim.level / Levels.PER_WORLD;
         ui.overlay = Ui.OV_NONE;
         overlayOut = Ui.OV_NONE;
@@ -505,7 +523,7 @@ final class App {
     void openInfo(int lvl) {
         ui.level = lvl;
         ui.world = lvl / Levels.PER_WORLD;
-        if (ui.screen == Ui.PLAY) go(Ui.MAP);
+        if (ui.screen == Ui.PLAY) go(Ui.MAP, -1);
         ui.overlay = Ui.OV_INFO;
         rebuild();
     }
@@ -526,7 +544,9 @@ final class App {
         challengeWon = false;
         clearAnim = 0f;
         appear = 1f;
-        veil = 1f;
+        // a level change gets a light lift from the background, never a white flash, and nothing at
+        // all when the system asks for less motion
+        veil = Motion.reduced ? 0f : 0.35f;
         retryShown = false;
         retrySticky = false;
         retryT = 0f;
