@@ -7,11 +7,17 @@ final class Missions {
 
     private Missions() { }
 
-    /** The time to beat. A two-segment level is twice the climb, so its goal is stretched with it. */
-    static float goal(int lvl) {
+    /** The level's own clock: the run ends when this runs out. A two-segment level is twice the
+     *  climb, so the clock is stretched with it. */
+    static float limit(int lvl) {
         int segs = Levels.segs(lvl);
         return Goals.T[lvl] * (segs == 1 ? 1f : (segs == 2 ? 1.9f : 2.8f));
     }
+
+    /** The time to beat. The limit itself cannot be the goal: the run ends when the clock reaches
+     *  it, so a goal set there was met by every clear that happened at all. Three quarters of the
+     *  clock leaves room to play well and still miss it. */
+    static float goal(int lvl) { return limit(lvl) * 0.72f; }
 
     static String title(int kind) {
         if (kind == SHARDS) return "اجمع القطع الثلاث";

@@ -37,6 +37,10 @@ final class App {
     /** How long the twins keep hopping after a tap on them. */
     static final float TWINS_T = 0.62f;
     float twinsT = 0f;
+    /** How far the open card has been pulled down by the finger, and whether a finger holds it. */
+    float sheetDrag = 0f;
+    boolean sheetDragging = false;
+    float sheetDownY = 0f;
     /** How long the rewarded pill waits for an ad before it hands out the demo shield. */
     static final float REWARD_WAIT = 2.0f, REWARD_WAIT_READY = 8.0f;
     float rewardWait = 0f;
@@ -227,10 +231,30 @@ final class App {
             hint = 0f;
             return;
         }
+        downX = x; downY = y;
+        sheetDrag = 0f;
+        sheetDragging = false;
         tap(x, y);
+        // a button acted on the press; a press on the card itself (the handle, the title, the
+        // padding) holds the card, and pulling it down is how a bottom sheet is dismissed
+        if (ui.overlay != Ui.OV_NONE && lay.hit(x, y) == Hot.NONE && onSheet(x, y)) sheetDragging = true;
+    }
+
+    /** Whether a point is on the open card rather than on the dimmed screen behind it. */
+    boolean onSheet(float x, float y) {
+        if (ui.overlay == Ui.OV_NONE) return false;
+        boolean lost = challengeMode && ch != null && !challengeWon;
+        float[] r = Sheets.panel(ui.overlay, lay.W, lay.H, lost);
+        return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
     }
 
     void move(float x, float y) {
+        if (sheetDragging) {
+            float dy = y - downY;
+            sheetDrag = dy > 0f ? dy : 0f;
+            lastX = x; lastY = y;
+            return;
+        }
         if (!dragging || ui.screen != Ui.PLAY || ui.overlay != Ui.OV_NONE) { lastX = x; lastY = y; return; }
         float dx = x - lastX;
         sim.drag(sim.effMirror() ? -dx : dx, y - lastY);
@@ -240,6 +264,14 @@ final class App {
     }
 
     void up() {
+        if (sheetDragging) {
+            boolean dismiss = sheetDrag > lay.H * 0.16f;
+            sheetDragging = false;
+            sheetDrag = 0f;
+            dragging = false;
+            if (dismiss) closeOverlay();
+            return;
+        }
         dragging = false;
         // a finger that went down on the retry pill and did not drag is a retry, not a move
         if (!moved && retryShown && ui.screen == Ui.PLAY && ui.overlay == Ui.OV_NONE
@@ -255,7 +287,8 @@ final class App {
             // a tap that misses every button, with a sheet open, lands on the scrim behind it: the
             // sheet closes, the way a bottom sheet is expected to. The result cards keep their own
             // buttons, so a tap beside them changes nothing.
-            if (ui.overlay == Ui.OV_INFO || ui.overlay == Ui.OV_PAUSE || ui.overlay == Ui.OV_RESET) {
+            if ((ui.overlay == Ui.OV_INFO || ui.overlay == Ui.OV_PAUSE || ui.overlay == Ui.OV_RESET)
+                    && !onSheet(x, y)) {
                 closeOverlay();
             }
             return;
@@ -278,6 +311,8 @@ final class App {
     void closeOverlay() {
         if (ui.overlay == Ui.OV_NONE) return;
         ui.overlay = Ui.OV_NONE;
+        sheetDrag = 0f;
+        sheetDragging = false;
         rebuild();
     }
 

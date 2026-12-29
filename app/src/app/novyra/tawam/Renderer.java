@@ -27,7 +27,14 @@ final class Renderer {
             // the sheet lies on the screen: the screen behind it is dimmed once, and the sheet is
             // drawn where it sits. Nothing here moves.
             Design.scrim(g, W, H, 1f);
-            drawSheet(g, app, ui.overlay, W, H);
+            if (app.sheetDrag > 0f) {
+                g.save();
+                g.translate(0f, app.sheetDrag);
+                drawSheet(g, app, ui.overlay, W, H);
+                g.restore();
+            } else {
+                drawSheet(g, app, ui.overlay, W, H);
+            }
         }
 
         if (app.rippleT > 0f) ripple(g, app, W);
@@ -692,7 +699,10 @@ final class Renderer {
         g.roundRect(tl, tt + th * 0.12f, tl + tw, tt + th + th * 0.12f, th * 0.5f, Design.alpha(Design.SHADOW, 0.55f));
         g.roundRect(tl, tt, tl + tw, tt + th, th * 0.5f, Design.PINK);
         g.roundRectStroke(tl, tt, tl + tw, tt + th, th * 0.5f, Design.INK, Math.max(2.2f, th * 0.06f));
-        Design.mid(g, Design.secs(s.time), tl + tw * 0.60f, cy, Design.body(W) * 1.02f, 0xFFFFFFFF, true);
+        // the result card shows the finished run's time; the chip over it shows the same number, so
+        // one screen can never carry two times
+        float hudTime = app.ui.overlay == Ui.OV_CLEAR ? app.clearTime : s.time;
+        Design.mid(g, Design.secs(hudTime), tl + tw * 0.60f, cy, Design.body(W) * 1.02f, 0xFFFFFFFF, true);
         g.arc(tl + th * 0.55f, cy, th * 0.24f, 0, 360, 0xFFFFFFFF, Math.max(2f, th * 0.055f));
         g.line(tl + th * 0.55f, cy, tl + th * 0.55f, cy - th * 0.13f, 0xFFFFFFFF, Math.max(2f, th * 0.055f));
         g.line(tl + th * 0.55f, cy, tl + th * 0.65f, cy + th * 0.05f, 0xFFFFFFFF, Math.max(2f, th * 0.055f));

@@ -165,15 +165,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         if (nowMs < ftNextLog) return;
         ftNextLog = nowMs + 5000L;
         if (ftN <= 0) return;
-        long[] a = java.util.Arrays.copyOf(ft, ftN);
-        java.util.Arrays.sort(a);
-        long sum = 0;
-        for (long v : a) sum += v;
-        int jank = 0;
-        for (long v : a) if (v > 16666667L) jank++;
-        android.util.Log.i("QAREEN", String.format(java.util.Locale.US,
-                "frames=%d avg=%.1fms p95=%.1fms max=%.1fms jank=%d(>16.7ms)",
-                a.length, sum / 1e6 / a.length, a[(int) (a.length * 0.95f) - 1] / 1e6, a[a.length - 1] / 1e6, jank));
+        android.util.Log.i("QAREEN", FrameStats.line(java.util.Arrays.copyOf(ft, ftN)));
     }
 
     /** Draw the static background once into a bitmap, then blit it. Everything that never moves for

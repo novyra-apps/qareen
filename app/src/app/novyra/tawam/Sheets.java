@@ -11,6 +11,20 @@ final class Sheets {
         g.roundRect(mg + W * 0.32f, top + H * 0.015f, W - mg - W * 0.32f, top + H * 0.021f, H * 0.004f, Design.alpha(Design.TXT, 0.20f));
     }
 
+    /** The card's panel on screen: the same fractions the card is drawn with, so a press that
+     *  lands on the card is not a press on the scrim behind it. */
+    static float[] panel(int overlay, float W, float H, boolean lost) {
+        float top, bottom;
+        if (overlay == Ui.OV_INFO) { top = 0.255f; bottom = 0.845f; }
+        else if (overlay == Ui.OV_PAUSE) { top = 0.288f; bottom = 0.690f; }
+        else if (overlay == Ui.OV_CLEAR) { top = lost ? 0.300f : 0.160f; bottom = 0.900f; }
+        else if (overlay == Ui.OV_WORLD) { top = 0.220f; bottom = 0.870f; }
+        else if (overlay == Ui.OV_END) { top = 0.300f; bottom = 0.800f; }
+        else { top = 0.400f; bottom = 0.650f; }
+        float mg = W * 0.06f;
+        return new float[]{mg, H * top, W - mg, H * bottom};
+    }
+
     private static void missionRow(Gfx g, App app, float W, float x, float y, int kind, int lvl, boolean done, boolean known) {
         float size = Design.body(W);
         float icx = x - W * 0.030f;

@@ -8,8 +8,8 @@ Portrait one-thumb arcade game. Your finger moves the cyan character; the magent
 across the centre line, so dragging right sends one right and the other left. Every level is built
 so a move that saves one can kill the other. Both must reach their own door at the top.
 
-- Package `app.novyra.tawam` · versionName **2.7.0** · versionCode **41** · the app is named **قرين** · minSdk 24 · targetSdk 34 · portrait
-- This README describes **2.7.0**. The "what is new" sections below run newest first, so an older
+- Package `app.novyra.tawam` · versionName **2.7.1** · versionCode **42** · the app is named **قرين** · minSdk 24 · targetSdk 34 · portrait
+- This README describes **2.7.1**. The "what is new" sections below run newest first, so an older
   heading is history, not the current version.
 - **2.0 is the ads test build.** It carries the real Google Mobile Ads SDK with Google's sample test
   units, so it needs `INTERNET` and `ACCESS_NETWORK_STATE`. The ad-free build is 1.9 (versionCode 21).
@@ -23,9 +23,9 @@ so a move that saves one can kill the other. Both must reach their own door at t
 
 لعبة قرين: إصبع واحد يحرّك شخصيتين توأم، واحدة مرآة الثانية. لازم توصل الاثنين لبابهم.
 
-- الإصدار **٢٫٧٫٠**، versionName `2.7.0`، versionCode `41`، واسم اللعبة الظاهر **قرين**، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
+- الإصدار **٢٫٧٫٠**، versionName `2.7.1`، versionCode `42`، واسم اللعبة الظاهر **قرين**، الحزمة `app.novyra.tawam`، أندرويد ٧ فأعلى (minSdk 24)، عمودي.
 - المستودع صار `novyra-apps/qareen` من ٢٫٦٫٣؛ الحزمة ومفتاح التوقيع ما انلمسوا، فكل بناء بينزل فوق اللي قبله.
-- هالـREADME بيوصف **٢٫٧٫٠**. أقسام «ما الجديد» تحت مرتبة من الأحدث للأقدم، فعنوان نسخة قديمة هو تاريخ، مش الإصدار الحالي.
+- هالـREADME بيوصف **٢٫٧٫١**. أقسام «ما الجديد» تحت مرتبة من الأحدث للأقدم، فعنوان نسخة قديمة هو تاريخ، مش الإصدار الحالي.
 - ٥٠ مرحلة في ٥ عوالم، كل مرحلة ثلاث شاشات، جدران بفتحتين متقابلتين، عقبات متحركة، مفتاح وحاجز ذهبي، ٣ قطع، وأرضية صاعدة تطاردك.
 - ثلاث مهمات لكل مرحلة: القطع الثلاث، الوقت، وبلا موت. المهمات تعطي نجوم، والنجوم تفتح الألوان.
 - الشاشات: الرئيسية، الخريطة، بطاقة المرحلة، اللعب، الإيقاف، النتيجة، نهاية العالم، نهاية اللعبة، الإعدادات، طريقة اللعب.
@@ -63,6 +63,18 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 `build.sh` بيرفض يبني إذا اسم ملف `OUT` ما بيطابق نسخة `AndroidManifest.xml`، وبيرفض يبني إذا الخط مش جوّا الـAPK. مفتاح التوقيع وملف الـAPK مش موجودين بالمستودع.
 
 **الاختبارات** بدون جهاز: `java -cp out/classes app.novyra.tawam.TestAll` بعد تصريف `app/src` و`test/`، و`Shots` يرسم كل الشاشات إلى صور PNG.
+
+## ما الجديد في ٢٫٧٫١ — التطبيق بيفتح من جديد، ومهمة الوقت بقت مهمة
+
+- **سبب الانهيار عند الإقلاع:** سطر أرقام الفريم اللي ضفته بـ٢٫٧٫٠ كان يحسب p95 بفهرس `(int)(n*0.95)-1`، وأول فريم بعد الإقلاع عنده عيّنة وحدة، فالفهرس بيطلع `-1` ويرمي `ArrayIndexOutOfBoundsException` على خيط الرسم — وأندرويد بيكتل العملية، فالتطبيق بيسكّر فورًا. صار الفهرس محمي، والمنطق انتقل لـ`FrameStats` مع اختبار على كل عدد عيّنات من ١ لـ٣٠٠ (٣٠٠/٣٠٠ ناجح).
+- **معالج انهيار:** أي استثناء غير ملتقط بينكتب بملف `crash.txt` قبل ما تموت العملية، وبعدها بيفتح التطبيق حوار فيه نص الانهيار وزر «انسخ». من هلق أي انهيار بيوصل نصّه.
+- **التخزين ما تغيّر:** `Progress.java` ما انلمس ولا سطر من ٢٫٦٫٣ (فرق git فاضي)، ودوال الحفظ/التحميل بـ`App.java` كمان — فبيانات ٢٫٦٫٣ بتنقرا زي ما هي.
+
+- **مهمة الوقت كانت مجانية.** عتبتها كانت مساوية لساعة المرحلة نفسها، والساعة لما تخلص بيخلص الشوط — يعني كل من خلّص المرحلة كان لازم ياخد النجمة. صارت العتبة ٧٢٪ من الساعة: المرحلة ١٢ ساعتها ٢٠ ثانية وعتبتها ١٤٫٤، والمرحلة ٤١ ساعتها ٥٨٫٨ وعتبتها ٤٢٫٣. كل المراحل صارت عتبتها جوّا ساعتها (أعلى نسبة ٠٫٧٢).
+- **الشيت صار ينزل مع الإصبع.** اضغط على الكرت نفسه (المقبض، العنوان، الحاشية) واسحب لتحت: الكرت بيتابع إصبعك، وإذا نزل أكتر من ١٦٪ من الشاشة بيسكّر، وإذا أقل بيرجع مكانه فورًا بلا أنيميشن. الضغط على زر بيمشي على الضغط زي ما هو، والضغط برّا الكرت بيسكّره.
+- **قبل هيك، الضغط على الكرت نفسه (مش على زر) كان بيسكّره** — يعني المقبض ما كان إله معنى. هلق الكرت بيمسك الضغط، والستارة بس هي اللي بتسكّر.
+- **الوقت بالنتيجة صار هو نفسه اللي فوق.** شريحة الوقت بالهيدر بترسم وقت الشوط المنتهي لما يكون كرت النتيجة مفتوح، فما في شاشة بتحمل رقمين.
+- **الستارة كانت وما زالت على كل الشاشة.** قِسناها: كل بكسل بالستيل بيتضرب بـ٠٫٥٢ (٠٫٤٨ أسود)، الهيدر والأزرار جوّا التعتيم نفسه.
 
 ## ما الجديد في ٢٫٧ — التنقل صار تنقّل النظام، بلا أي حركة من عندنا
 
@@ -128,6 +140,19 @@ fetch for `com.google.android.gms:play-services-ads:23.6.0`.
 - **أنيميشن الكروت:** صارت تدخل بـ٠٫١٨ ثانية على ease-out بلا ارتداد (كانت ٠٫٢٢ مع overshoot ٢٠٪)، وتطلع بـ٠٫١٤ ثانية، والمسافة صارت ٠٫١٠ من الشاشة بدل ٠٫١٦، والكارت صار معتم بالكامل بدل ما يبان شفاف واللعب يبين من وراه.
 - **انتقال الشاشات:** ٠٫١٨ ثانية ومسافة ٠٫٠٢٨ من الشاشة، ونجوم النتيجة صار ارتدادها ١٠٪ بدل ٦٠٪.
 - التحكم ما انلمس.
+
+## What is new in 2.7.1 — the app opens again, and the time mission is a mission
+
+- **Why 2.7.0 closed at launch:** the frame-numbers line added in 2.7.0 worked out p95 with the index `(int)(n*0.95)-1`. The first frame after launch has one sample, so the index was `-1`, and reading it threw `ArrayIndexOutOfBoundsException` on the drawing thread, which Android turns into a process kill. The index is guarded now, and the arithmetic moved into `FrameStats` with a check over every sample count from 1 to 300 (300/300 pass).
+- **Crash handler:** an uncaught exception is written to `crash.txt` before the process goes, and the next launch shows the trace with a copy button. From here a crash arrives as text.
+- **The save format did not change:** `Progress.java` has no diff at all from 2.6.3, and neither do the save/load paths in `App.java`, so a 2.6.3 save reads exactly as it did.
+
+
+- **The time mission was free.** Its goal was the level's own clock, and the run ends when that clock runs out, so every clear that happened at all collected the star. The goal is now 72% of the clock: level 12 has a 20 s clock and a 14.4 s goal, level 41 a 58.8 s clock and a 42.3 s goal. Every level's goal now sits inside its clock (worst case 0.72).
+- **The sheet follows the finger.** Press the card itself (the handle, the title, the padding) and pull down: the card tracks your finger, and past 16% of the screen it closes; short of that it goes straight back where it was, with no animation. A button still acts on the press, and a press beside the card closes it.
+- **Before this, a press on the card itself (not on a button) closed it**, so the handle promised something the card could not do. The card now holds the press; only the scrim closes it.
+- **The result card's time is the header's time.** The timer chip draws the finished run's time while the result card is open, so one screen can no longer carry two numbers.
+- **The scrim covers the whole screen and already did.** Measured: every pixel in the stills is multiplied by 0.52 (0.48 black), the header and the buttons included.
 
 ## What is new in 2.7 — navigation is the platform's, with nothing of ours on top
 
