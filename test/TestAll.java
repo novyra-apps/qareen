@@ -316,25 +316,6 @@ public class TestAll {
 
     static final boolean TRACE = System.getenv("TRACE") != null;
 
-    /** True when the route just ahead runs through a hazard as the hazards stand right now.
-     *  The plan is a route through time: it counted on a moving hazard being somewhere else when the
-     *  pair gets there. A bot that is a little faster or slower than the plan walks into it, so it
-     *  waits for the gap instead, the way a player does. */
-    static boolean aheadBlocked(Sim s, float[][] path, int idx) {
-        Sim p = s.copy();
-        float u0 = s.u, v0 = s.v;
-        int n = Math.min(path.length - 1, idx + 12);
-        for (int i = idx + 1; i <= n; i++) {
-            for (int f = 1; f <= 6; f++) {
-                float fr = f / 3f;
-                p.u = u0 + (path[i][0] - u0) * fr;
-                p.v = v0 + (path[i][1] - v0) * fr;
-                if (p.blocked()) return true;
-            }
-        }
-        return false;
-    }
-
     /** The way from the key to the doors. A key can sit inside the sweep of a moving hazard, so the
      *  first moment tried may be one where the pair is standing in it and cannot leave: the plan is
      *  tried again a few tenths of a second later, the way a player waits for the gap. */
@@ -355,7 +336,6 @@ public class TestAll {
     }
 
     static boolean play(App app, int lvl, float[][] path, float[] outTime) {
-        final float[][] firstPath = path;
         app.challengeMode = false;
         app.startLevel(lvl);
         Sim s = app.sim;
@@ -363,9 +343,8 @@ public class TestAll {
             long attT0 = System.currentTimeMillis();
             float fx = W * 0.5f, fy = H * 0.5f;
             app.down(fx, fy);
-            int step = 0, total = 0, frame = 0;
+            int step = 0, total = 0;
             int idx = nearestIndex(path, s);
-            float phaseT0 = 0f;
             boolean keyPhase = false, needPlan = false;
             int deaths = s.deaths;
             while (total < Math.round(60 * 60 * (s.worldH / Levels.LVH))) {
@@ -383,9 +362,7 @@ public class TestAll {
                     // the thumb stays where it was: a player does not move it to press a
                     // full-width button that is already under the finger
                     app.down(fx, fy);
-                    frame = 0;
                     keyPhase = false;
-                    phaseT0 = 0f;
                     needPlan = true;
                 }
                 // a player waits under the wall while it is closed instead of walking into it
@@ -409,7 +386,6 @@ public class TestAll {
                     // the key is in hand: plan the rest of the level from here, on the run clock, so
                     // every moving hazard is where the plan thinks it is
                     keyPhase = true;
-                    phaseT0 = s.time;
                     float[][] p2 = routeAuto(s, s.u, s.v, false, true, s.time);
                     if (p2 != null) {
                         path = p2; idx = 0;
@@ -452,7 +428,7 @@ public class TestAll {
                 fy += -dtv * s.fieldH / Sim.SENS;
                 app.move(fx, fy);
                 app.update(1f / 60f);
-                step++; frame++;
+                step++;
             }
         }
         outTime[0] = 0f;
